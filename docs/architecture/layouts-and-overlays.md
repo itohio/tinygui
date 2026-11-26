@@ -41,7 +41,7 @@ Owner (2026-11-12): "utilise layout algorithms properly (we should have all usef
 |---|---|
 | `container.Overlay` | wraps a tree; draws up to `MaxOverlays` (4) layers over it; the top layer is modal; closing a layer closes those opened after it; `DrawLayers` for apps that paint chrome first. No damage tracking: what a layer covered is redrawn by the next frame (owner: "rendering layer business", later) |
 | `ui.OverlayHost`, `ui.FindOverlayHost` | widgets reach the host through their parents |
-| `widget.Dialog` | title, text lines, options: none = **popup**, two = **modal dialog** (button row), more = **choice question** (list); closes itself before calling back, so callbacks chain dialogs |
+| `widget.Dialog` | title, text lines, options: none = **popup**, two = **modal dialog** (button row), more = **choice question** (list); closes itself before calling back, so callbacks chain dialogs; a kept dialog opens at its first option every time (reset in `SetParent`, which `Overlay.Open` calls), however it was closed |
 | `widget.Dropdown` | **combo box**: shows the choice; ENTER opens its list under itself, above when there's no room |
 | `widget.OverlayStyle` | font, row height, colours |
 
