@@ -35,7 +35,7 @@ func g(button uint8, k gesture.Kind, at uint32) gesture.Gesture {
 // A press and release under LongMs, left alone for DoubleMs, is one Short
 // at the release time, emitted only once Tick passes the double window.
 func TestShortWaitsOutTheDoubleWindow(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1100)
 	check.Equal(t, 0, len(drain(d)), "nothing at the release: a double may follow")
@@ -50,7 +50,7 @@ func TestShortWaitsOutTheDoubleWindow(t *testing.T) {
 // Long fires from Tick while the button is still held, at press + LongMs
 // whatever the Tick time, and the release then emits nothing.
 func TestLongFiresWhileHeldAndReleaseIsSilent(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	d.Tick(1599)
 	check.Equal(t, 0, len(drain(d)), "held 599 ms")
@@ -67,7 +67,7 @@ func TestLongFiresWhileHeldAndReleaseIsSilent(t *testing.T) {
 // A release at or past LongMs that no Tick saw first is still a Long, not a
 // Short, and is not repeated by a later Tick.
 func TestLongReleasedBeforeAnyTickStillLong(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1700)
 	check.Equal(t, []gesture.Gesture{g(0, gesture.Long, 1600)}, drain(d))
@@ -78,7 +78,7 @@ func TestLongReleasedBeforeAnyTickStillLong(t *testing.T) {
 // A second press within DoubleMs of the first release is a Double, stamped
 // with the second release, and nothing else follows.
 func TestDouble(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1100)
 	press(d, 0, 1250)
@@ -93,7 +93,7 @@ func TestDouble(t *testing.T) {
 // release is too late (Tick would already have flushed the Short), one ms
 // earlier is a Double.
 func TestDoubleWindowBoundary(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1100)
 	press(d, 0, 1100+299)
@@ -112,7 +112,7 @@ func TestDoubleWindowBoundary(t *testing.T) {
 // A second press held to LongMs: the first press is a Short, the hold a
 // Long, in that order; the release is silent.
 func TestSecondPressHeldIsShortThenLong(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1100)
 	press(d, 0, 1250)
@@ -135,7 +135,7 @@ func TestSecondPressHeldIsShortThenLong(t *testing.T) {
 // Buttons keep separate state: one held to Long while another double-clicks
 // and a third is short.
 func TestButtonsAreIndependent(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000) // held
 	press(d, 1, 1100)
 	release(d, 1, 1200)
@@ -159,7 +159,7 @@ func TestButtonsAreIndependent(t *testing.T) {
 func TestClockWrap(t *testing.T) {
 	near := uint32(0xFFFFFF00) // 256 ms before the wrap (a variable: constants would not wrap)
 
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, near)
 	d.Tick(near + 100) // before the wrap: the threshold is already past the wrap, still not reached
 	check.Equal(t, 0, len(drain(d)), "held 100 ms, clock not wrapped yet")
@@ -198,7 +198,7 @@ func TestClockWrap(t *testing.T) {
 
 // An id at or past MaxButtons is ignored by Feed and affects nothing else.
 func TestOutOfRangeButtonIgnored(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	for _, b := range []uint8{gesture.MaxButtons, gesture.MaxButtons + 1, 255} {
 		press(d, b, 1000)
 		d.Tick(2000)
@@ -215,7 +215,7 @@ func TestOutOfRangeButtonIgnored(t *testing.T) {
 // Repeated or stray edges (a lost release, a release with no press) do not
 // make gestures or corrupt the state.
 func TestStrayEdgesAreIgnored(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	release(d, 0, 900) // release with no press
 	press(d, 0, 1000)
 	press(d, 0, 1010) // press while held
@@ -228,7 +228,7 @@ func TestStrayEdgesAreIgnored(t *testing.T) {
 // The output queue is a fixed ring of QueueLen entries: when it overflows
 // the oldest gesture is dropped, the newest QueueLen stay, in order.
 func TestQueueOverflowDropsOldest(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	total := gesture.QueueLen + 3
 	for i := range total {
 		at := uint32(1000 * (i + 1))
@@ -246,7 +246,7 @@ func TestQueueOverflowDropsOldest(t *testing.T) {
 
 // Next returns one gesture per call, oldest first.
 func TestNextReturnsOneAtATime(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	press(d, 0, 1000)
 	release(d, 0, 1050)
 	press(d, 1, 1000)
@@ -262,9 +262,9 @@ func TestNextReturnsOneAtATime(t *testing.T) {
 	check.True(t, !ok)
 }
 
-// Config times replace the defaults (600 / 300); zero means the default.
-func TestConfig(t *testing.T) {
-	d := gesture.New(gesture.Config{LongMs: 1000, DoubleMs: 100})
+// The options set the times; an option left out keeps its default (600 / 300).
+func TestOptionsSetTheTimes(t *testing.T) {
+	d := gesture.New(gesture.WithLongMs(1000), gesture.WithDoubleMs(100))
 	press(d, 0, 0)
 	d.Tick(999)
 	check.Equal(t, 0, len(drain(d)))
@@ -279,21 +279,120 @@ func TestConfig(t *testing.T) {
 	d.Tick(2150)
 	check.Equal(t, []gesture.Gesture{g(1, gesture.Short, 2050)}, drain(d))
 
-	// only one field set: the other keeps its default
-	d = gesture.New(gesture.Config{DoubleMs: 100})
+	// only the double window set: Long keeps its default
+	d = gesture.New(gesture.WithDoubleMs(100))
 	press(d, 0, 0)
 	d.Tick(599)
 	check.Equal(t, 0, len(drain(d)))
 	d.Tick(600)
 	check.Equal(t, []gesture.Gesture{g(0, gesture.Long, 600)}, drain(d))
+
+	// only LongMs set: the double window keeps its default
+	d = gesture.New(gesture.WithLongMs(1000))
+	press(d, 0, 0)
+	release(d, 0, 50)
+	d.Tick(349)
+	check.Equal(t, 0, len(drain(d)))
+	d.Tick(350)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 50)}, drain(d))
+
+	check.Equal(t, uint32(600), uint32(gesture.DefaultLongMs))
+	check.Equal(t, uint32(300), uint32(gesture.DefaultDoubleMs))
 }
 
-// The zero Detector works with the default times.
-func TestZeroValueUsesDefaults(t *testing.T) {
-	var d gesture.Detector
-	press(&d, 0, 100)
-	d.Tick(700)
-	check.Equal(t, []gesture.Gesture{g(0, gesture.Long, 700)}, drain(&d))
+// WithoutDouble: a release under LongMs is a Short at the release edge,
+// stamped with the release time, with no Tick; a second quick press is a
+// second Short, never a Double. Long is unchanged.
+func TestWithoutDoubleShortAtRelease(t *testing.T) {
+	d := gesture.New(gesture.WithoutDouble())
+	press(d, 0, 1000)
+	check.Equal(t, 0, len(drain(d)), "nothing while held")
+	release(d, 0, 1100)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 1100)}, drain(d), "Short at the release, no Tick")
+
+	press(d, 0, 1150) // would be a Double with the window on
+	release(d, 0, 1200)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 1200)}, drain(d), "a quick second press is its own Short")
+	d.Tick(9000)
+	check.Equal(t, 0, len(drain(d)), "Tick adds nothing")
+
+	press(d, 1, 2000)
+	d.Tick(2599)
+	check.Equal(t, 0, len(drain(d)))
+	d.Tick(2600)
+	check.Equal(t, []gesture.Gesture{g(1, gesture.Long, 2600)}, drain(d), "Long fires while held")
+	release(d, 1, 3000)
+	d.Tick(9000)
+	check.Equal(t, 0, len(drain(d)), "release after Long is silent")
+
+	press(d, 2, 4000)
+	release(d, 2, 4700) // released past LongMs before any Tick: Long, not Short
+	check.Equal(t, []gesture.Gesture{g(2, gesture.Long, 4600)}, drain(d))
+}
+
+// With doubles off a Short does not wait for Tick across the clock wrap
+// either.
+func TestWithoutDoubleAcrossTheClockWrap(t *testing.T) {
+	near := uint32(0xFFFFFFF0)
+	d := gesture.New(gesture.WithoutDouble())
+	press(d, 0, near)
+	release(d, 0, near+40)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, near+40)}, drain(d))
+}
+
+// The last of WithDoubleMs and WithoutDouble wins.
+func TestDoubleOptionsLastOneWins(t *testing.T) {
+	d := gesture.New(gesture.WithoutDouble(), gesture.WithDoubleMs(100))
+	press(d, 0, 0)
+	release(d, 0, 50)
+	check.Equal(t, 0, len(drain(d)), "doubles on again: the Short waits for its window")
+	d.Tick(150)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 50)}, drain(d))
+
+	d = gesture.New(gesture.WithDoubleMs(100), gesture.WithoutDouble())
+	press(d, 0, 0)
+	release(d, 0, 50)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 50)}, drain(d), "doubles off")
+}
+
+// New clamps both times to 1 ms .. 2^31-1 ms. A time at or above 2^31 would
+// read as a negative limit in the signed comparison and make every press
+// instantly Long (or every Short instant).
+func TestTimesAreClamped(t *testing.T) {
+	for _, huge := range []uint32{1 << 31, 1<<31 + 5, 0xFFFFFFFF} {
+		d := gesture.New(gesture.WithLongMs(huge))
+		press(d, 0, 1000)
+		d.Tick(1000 + 5000)
+		check.Equal(t, 0, len(drain(d)), "a 5 s hold is not Long with LongMs=%d (clamped to 2^31-1)", huge)
+		release(d, 0, 1000+5000)
+		check.Equal(t, 0, len(drain(d)), "released before the clamped limit: a Short waiting for its window")
+		d.Tick(1000 + 5000 + 300)
+		check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 1000+5000)}, drain(d))
+
+		d = gesture.New(gesture.WithDoubleMs(huge))
+		press(d, 0, 1000)
+		release(d, 0, 1100)
+		d.Tick(1100 + 300)
+		check.Equal(t, 0, len(drain(d)), "a huge DoubleMs=%d is a long window, not an instant Short", huge)
+		d.Tick(1100 + (1<<31 - 1))
+		check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 1100)}, drain(d), "Short at the clamped limit")
+	}
+
+	// zero is clamped up to 1 ms, not read as "default"
+	d := gesture.New(gesture.WithLongMs(0))
+	press(d, 0, 1000)
+	d.Tick(1000)
+	check.Equal(t, 0, len(drain(d)), "held 0 ms")
+	d.Tick(1001)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Long, 1001)}, drain(d), "LongMs=0 is 1 ms")
+
+	d = gesture.New(gesture.WithDoubleMs(0))
+	press(d, 0, 1000)
+	release(d, 0, 1100)
+	d.Tick(1100)
+	check.Equal(t, 0, len(drain(d)))
+	d.Tick(1101)
+	check.Equal(t, []gesture.Gesture{g(0, gesture.Short, 1100)}, drain(d), "DoubleMs=0 is 1 ms")
 }
 
 func TestKindString(t *testing.T) {
@@ -305,7 +404,7 @@ func TestKindString(t *testing.T) {
 // Feed, Tick and Next allocate nothing: one cycle of every gesture, with the
 // queue drained, run many times.
 func TestNoAllocations(t *testing.T) {
-	d := gesture.New(gesture.Config{})
+	d := gesture.New()
 	now := uint32(0xFFFFF000) // runs across the clock wrap too
 	cycle := func() {
 		// short
@@ -337,4 +436,24 @@ func TestNoAllocations(t *testing.T) {
 		now += 3000
 	}
 	check.Zero(t, testing.AllocsPerRun(200, cycle), "allocations per cycle of Feed, Tick and Next")
+}
+
+// The doubles-off path allocates nothing either.
+func TestNoAllocationsWithoutDouble(t *testing.T) {
+	d := gesture.New(gesture.WithoutDouble(), gesture.WithLongMs(500))
+	now := uint32(0xFFFFF000)
+	cycle := func() {
+		d.Feed(gesture.Edge{Button: 0, Pressed: true, AtMs: now})
+		d.Feed(gesture.Edge{Button: 0, Pressed: false, AtMs: now + 50})
+		d.Feed(gesture.Edge{Button: 1, Pressed: true, AtMs: now + 100})
+		d.Tick(now + 700)
+		d.Feed(gesture.Edge{Button: 1, Pressed: false, AtMs: now + 800})
+		for {
+			if _, ok := d.Next(); !ok {
+				break
+			}
+		}
+		now += 1000
+	}
+	check.Zero(t, testing.AllocsPerRun(200, cycle), "allocations per cycle of Feed, Tick and Next with doubles off")
 }

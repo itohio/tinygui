@@ -9,7 +9,7 @@
 //
 // # Use
 //
-//	d := gesture.New(gesture.Config{})
+//	d := gesture.New() // or gesture.New(gesture.WithLongMs(800), gesture.WithoutDouble())
 //	// on each debounced edge:  d.Feed(gesture.Edge{Button: 2, Pressed: true, AtMs: now})
 //	// every poll or frame:     d.Tick(now)
 //	// then drain:              for g, ok := d.Next(); ok; g, ok = d.Next() { ... }
@@ -27,7 +27,8 @@
 //     second release.
 //   - A press and release shorter than LongMs with no second press in time
 //     is a Short, emitted when Tick sees DoubleMs pass after the release (or
-//     when a later press arrives after the window).
+//     when a later press arrives after the window). With WithoutDouble the
+//     Short is emitted at the release itself.
 //   - A second press held to LongMs is two gestures, in this order: the
 //     first press as Short, then the hold as Long. It is not a Double.
 //
@@ -42,15 +43,29 @@
 //
 // Every comparison is a uint32 subtraction read as a signed difference, so a
 // clock that wraps at 2^32 ms works, and a Tick stamped slightly before an
-// edge (poll jitter) counts as "not yet". LongMs and DoubleMs must be below
-// 2^31.
+// edge (poll jitter) counts as "not yet". New clamps LongMs and DoubleMs to
+// 1 ms .. 2^31-1 ms.
+//
+// # Timestamps and loops
+//
+//   - Edge.AtMs should be when the edge happened, not when it was noticed:
+//     the hold and window lengths are measured from it. A source that
+//     debounces by polling stamps the poll time and adds up to one poll
+//     period of error to every length.
+//   - DoubleMs must exceed about three poll periods, or a second press can
+//     never arrive inside the window; with doubles off (WithoutDouble) the
+//     window does not exist.
+//   - Feed from the same loop that calls Tick and Next. A detector has no
+//     lock: an interrupt handler must hand edges over through its own ring
+//     first.
 //
 // # Allocation
 //
-// New allocates the Detector; Feed, Tick and Next allocate nothing. Gestures
-// wait in a fixed ring of QueueLen entries: when it is full, the oldest
-// entry is dropped to make room, so a consumer that stops polling keeps the
-// newest QueueLen gestures. Detector is not safe for concurrent use.
+// New allocates the Detector (and its options allocate at setup); Feed, Tick
+// and Next allocate nothing. Gestures wait in a fixed ring of QueueLen
+// entries: when it is full, the oldest entry is dropped to make room, so a
+// consumer that stops polling keeps the newest QueueLen gestures. Detector is
+// not safe for concurrent use; see Timestamps and loops.
 package gesture
 
 const (
@@ -60,7 +75,7 @@ const (
 	// QueueLen is the size of the output ring.
 	QueueLen = 8
 
-	// DefaultLongMs and DefaultDoubleMs apply to a zero Config field.
+	// DefaultLongMs and DefaultDoubleMs are the times New uses without options.
 	DefaultLongMs   = 600
 	DefaultDoubleMs = 300
 )
@@ -69,7 +84,7 @@ const (
 type Edge struct {
 	Button  uint8
 	Pressed bool   // true: the button went down; false: it came up
-	AtMs    uint32 // millisecond clock when the edge was seen
+	AtMs    uint32 // millisecond clock when the edge happened (see Timestamps and loops)
 }
 
 // Kind is what a Gesture was.
@@ -102,12 +117,6 @@ type Gesture struct {
 	AtMs   uint32
 }
 
-// Config sets the times. A zero field takes its default.
-type Config struct {
-	LongMs   uint32 // hold time that makes a Long (default 600)
-	DoubleMs uint32 // window after a release for a second press (default 300)
-}
-
 type state uint8
 
 const (
@@ -123,37 +132,60 @@ type button struct {
 	pressAt, releaseAt uint32
 }
 
-// Detector recognises gestures on up to MaxButtons buttons. The zero value
-// works with the default times; New sets others.
+// Detector recognises gestures on up to MaxButtons buttons. Build it with
+// New: the zero value has no times and is not usable.
 type Detector struct {
-	cfg  Config
-	btn  [MaxButtons]button
-	ring [QueueLen]Gesture
-	head int // index of the oldest queued gesture
-	n    int // queued gestures
+	long, double uint32 // LongMs, DoubleMs (clamped by New)
+	doubles      bool   // double click on
+	btn          [MaxButtons]button
+	ring         [QueueLen]Gesture
+	head         int // index of the oldest queued gesture
+	n            int // queued gestures
 }
 
-// New returns a Detector with cfg, zero fields defaulted.
-func New(cfg Config) *Detector {
-	return &Detector{cfg: cfg}
+// Option sets one optional knob of a Detector; pass options to New.
+type Option func(*Detector)
+
+// WithLongMs sets the hold time that makes a Long (default DefaultLongMs).
+func WithLongMs(ms uint32) Option {
+	return func(d *Detector) { d.long = ms }
 }
 
-func (d *Detector) longMs() uint32 {
-	if d.cfg.LongMs == 0 {
-		return DefaultLongMs
+// WithDoubleMs sets the window after a release for a second press and turns
+// double click on (default DefaultDoubleMs). The last of WithDoubleMs and
+// WithoutDouble wins.
+func WithDoubleMs(ms uint32) Option {
+	return func(d *Detector) { d.double, d.doubles = ms, true }
+}
+
+// WithoutDouble turns double click off: a release shorter than LongMs is a
+// Short at the release edge, stamped with the release time, with no Tick
+// needed, and a second quick press is a second Short. Long is unchanged. The
+// last of WithDoubleMs and WithoutDouble wins.
+func WithoutDouble() Option {
+	return func(d *Detector) { d.doubles = false }
+}
+
+// maxMs is the largest time New accepts: every comparison reads a uint32
+// difference as signed, so a limit of 2^31 or more would read as negative.
+const maxMs = 1<<31 - 1
+
+// New returns a Detector with the defaults, changed by opts. It is the one
+// construction path: both times are clamped here, once, to 1 ms .. 2^31-1
+// ms (an option of 0 means 1 ms, not the default).
+func New(opts ...Option) *Detector {
+	d := new(Detector)
+	d.long, d.double, d.doubles = DefaultLongMs, DefaultDoubleMs, true
+	for _, o := range opts {
+		o(d)
 	}
-	return d.cfg.LongMs
-}
-
-func (d *Detector) doubleMs() uint32 {
-	if d.cfg.DoubleMs == 0 {
-		return DefaultDoubleMs
-	}
-	return d.cfg.DoubleMs
+	d.long = min(max(d.long, 1), maxMs)
+	d.double = min(max(d.double, 1), maxMs)
+	return d
 }
 
 // reached reports whether now is at least limit ms after since, wrap-safe;
-// a now before since is false.
+// a now before since is false. limit is below 2^31 (New clamps it).
 func reached(now, since, limit uint32) bool {
 	return int32(now-since) >= int32(limit)
 }
@@ -187,7 +219,7 @@ func (d *Detector) pressed(id uint8, b *button, at uint32) {
 	case idle:
 		b.st = held
 	case waiting:
-		if reached(at, b.releaseAt, d.doubleMs()) {
+		if reached(at, b.releaseAt, d.double) {
 			// the window closed before this press and no Tick saw it
 			d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
 			b.st = held
@@ -201,11 +233,15 @@ func (d *Detector) pressed(id uint8, b *button, at uint32) {
 }
 
 func (d *Detector) released(id uint8, b *button, at uint32) {
-	long := d.longMs()
+	long := d.long
 	switch b.st {
 	case held:
 		if reached(at, b.pressAt, long) {
 			d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+			b.st = idle
+		} else if !d.doubles {
+			// doubles off: the release settles a Short at once, no Tick needed
+			d.push(Gesture{Button: id, Kind: Short, AtMs: at})
 			b.st = idle
 		} else {
 			b.st = waiting
@@ -230,7 +266,7 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 // at least as often as the shortest time you need to resolve, typically on
 // every poll or frame.
 func (d *Detector) Tick(nowMs uint32) {
-	long, double := d.longMs(), d.doubleMs()
+	long, double := d.long, d.double
 	for i := range d.btn {
 		b := &d.btn[i]
 		id := uint8(i)

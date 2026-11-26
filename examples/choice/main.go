@@ -90,7 +90,7 @@ func main() {
 
 	selectButton := newButton(buttonSelect, m5stick.BtnSide, true)
 	adjustButton := newButton(buttonAdjust, m5stick.BtnMain, true)
-	detector := gesture.New(gesture.Config{})
+	detector := gesture.New()
 
 	modes := []string{"Manual", "Schedule", "Vacation"}
 	modeIndex := 0

@@ -128,7 +128,9 @@ func main() {
 
 	selectButton := newButton(buttonSelect, m5stick.BtnSide, true)
 	adjustButton := newButton(buttonAdjust, m5stick.BtnMain, true)
-	detector := gesture.New(gesture.Config{})
+	// gauge binds no Double, so double click is off and a Short fires at the
+	// release instead of waiting out the double-click window.
+	detector := gesture.New(gesture.WithoutDouble())
 
 	zones := []*zoneModel{
 		buildZone("Herbs", 42, 30, 60, 5, 2),
