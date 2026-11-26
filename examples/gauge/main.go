@@ -12,6 +12,7 @@ import (
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/container"
 	m5stick "github.com/itohio/tinygui/examples/m5stick"
+	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -21,53 +22,35 @@ const (
 	displayWidth  = 240
 	displayHeight = 135
 
-	shortPressThreshold = 150 * time.Millisecond
-	longPressThreshold  = 600 * time.Millisecond
+	// button ids in the gesture detector
+	buttonSelect uint8 = 0
+	buttonAdjust uint8 = 1
 )
 
-type buttonEvent uint8
-
-const (
-	eventNone buttonEvent = iota
-	eventShort
-	eventLong
-)
-
-type buttonTracker struct {
+// pinReader turns one pin's level changes into press and release edges for
+// the gesture detector. The 33 ms loop period is the debounce: the level is
+// read once per loop, so a change is taken as an edge when two consecutive
+// reads differ.
+type pinReader struct {
+	id        uint8
 	pin       machine.Pin
 	activeLow bool
 	pressed   bool
-	pressedAt time.Time
 }
 
-func newButton(pin machine.Pin, activeLow bool) *buttonTracker {
+func newButton(id uint8, pin machine.Pin, activeLow bool) *pinReader {
 	pin.Configure(machine.PinConfig{Mode: machine.PinInputPullup})
-	return &buttonTracker{pin: pin, activeLow: activeLow}
+	return &pinReader{id: id, pin: pin, activeLow: activeLow}
 }
 
-func (b *buttonTracker) Update(now time.Time) buttonEvent {
-	level := b.pin.Get()
-	pressed := level
-	if b.activeLow {
-		pressed = !level
+// poll feeds the detector an edge when the pin changed since the last call.
+func (b *pinReader) poll(d *gesture.Detector, nowMs uint32) {
+	pressed := b.pin.Get() != b.activeLow
+	if pressed == b.pressed {
+		return
 	}
-	if pressed && !b.pressed {
-		b.pressed = true
-		b.pressedAt = now
-		return eventNone
-	}
-	if !pressed && b.pressed {
-		duration := now.Sub(b.pressedAt)
-		b.pressed = false
-		if duration >= longPressThreshold {
-			return eventLong
-		}
-		if duration >= shortPressThreshold {
-			return eventShort
-		}
-		return eventShort
-	}
-	return eventNone
+	b.pressed = pressed
+	d.Feed(gesture.Edge{Button: b.id, Pressed: pressed, AtMs: nowMs})
 }
 
 func configureDisplay() ui.Displayer {
@@ -143,8 +126,9 @@ func buildZone(name string, moisture, low, high, pump, soak float32) *zoneModel 
 func main() {
 	display := configureDisplay()
 
-	selectButton := newButton(m5stick.BtnSide, true)
-	adjustButton := newButton(m5stick.BtnMain, true)
+	selectButton := newButton(buttonSelect, m5stick.BtnSide, true)
+	adjustButton := newButton(buttonAdjust, m5stick.BtnMain, true)
+	detector := gesture.New(gesture.Config{})
 
 	zones := []*zoneModel{
 		buildZone("Herbs", 42, 30, 60, 5, 2),
@@ -235,48 +219,53 @@ func main() {
 	}
 
 	for {
-		now := time.Now()
+		nowMs := uint32(time.Now().UnixMilli())
+		selectButton.poll(detector, nowMs)
+		adjustButton.poll(detector, nowMs)
+		detector.Tick(nowMs)
 
-		if ev := selectButton.Update(now); ev != eventNone {
-			switch ev {
-			case eventShort:
-				if navigator.Depth() > 1 {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.ENTER)
-					}
-					navigator.Next()
-				} else {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.NEXT)
-					}
-				}
-				updateStatus()
-			case eventLong:
-				if navigator.Depth() > 1 {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.ENTER)
-					}
-					navigator.Back()
+		// gesture.Double is not used in this example.
+		for g, ok := detector.Next(); ok; g, ok = detector.Next() {
+			switch g.Button {
+			case buttonSelect:
+				switch g.Kind {
+				case gesture.Short:
 					if navigator.Depth() > 1 {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.ENTER)
+						}
+						navigator.Next()
+					} else {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.NEXT)
+						}
+					}
+					updateStatus()
+				case gesture.Long: // fires while the button is held, not on release
+					if navigator.Depth() > 1 {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.ENTER)
+						}
 						navigator.Back()
+						if navigator.Depth() > 1 {
+							navigator.Back()
+						}
+					} else {
+						navigator.Enter()
 					}
-				} else {
-					navigator.Enter()
+					updateStatus()
 				}
-				updateStatus()
-			}
-		}
-
-		if ev := adjustButton.Update(now); ev != eventNone {
-			if navigator.Depth() > 1 {
-				switch ev {
-				case eventShort:
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.UP)
-					}
-				case eventLong:
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.DOWN)
+			case buttonAdjust:
+				if navigator.Depth() > 1 {
+					switch g.Kind {
+					case gesture.Short:
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.UP)
+						}
+					case gesture.Long: // fires while the button is held, not on release
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.DOWN)
+						}
 					}
 				}
 			}

@@ -13,6 +13,7 @@ import (
 	"github.com/itohio/tinygui/container"
 	"github.com/itohio/tinygui/examples/choice/icons"
 	m5stick "github.com/itohio/tinygui/examples/m5stick"
+	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -22,59 +23,35 @@ const (
 	displayWidth  = 240
 	displayHeight = 135
 
-	shortPressThreshold = 150 * time.Millisecond
-	longPressThreshold  = 600 * time.Millisecond
-	ultraPressThreshold = 1500 * time.Millisecond
+	// button ids in the gesture detector
+	buttonSelect uint8 = 0
+	buttonAdjust uint8 = 1
 )
 
-type buttonEvent uint8
-
-const (
-	eventNone buttonEvent = iota
-	eventShort
-	eventLong
-	eventUltra
-)
-
-type buttonTracker struct {
+// pinReader turns one pin's level changes into press and release edges for
+// the gesture detector. The 33 ms loop period is the debounce: the level is
+// read once per loop, so a change is taken as an edge when two consecutive
+// reads differ.
+type pinReader struct {
+	id        uint8
 	pin       machine.Pin
 	activeLow bool
 	pressed   bool
-	pressedAt time.Time
 }
 
-func newButton(pin machine.Pin, activeLow bool) *buttonTracker {
+func newButton(id uint8, pin machine.Pin, activeLow bool) *pinReader {
 	pin.Configure(machine.PinConfig{Mode: machine.PinInputPullup})
-	return &buttonTracker{pin: pin, activeLow: activeLow}
+	return &pinReader{id: id, pin: pin, activeLow: activeLow}
 }
 
-func (b *buttonTracker) Update(now time.Time) buttonEvent {
-	level := b.pin.Get()
-	pressed := level
-	if b.activeLow {
-		pressed = !level
+// poll feeds the detector an edge when the pin changed since the last call.
+func (b *pinReader) poll(d *gesture.Detector, nowMs uint32) {
+	pressed := b.pin.Get() != b.activeLow
+	if pressed == b.pressed {
+		return
 	}
-
-	if pressed && !b.pressed {
-		b.pressed = true
-		b.pressedAt = now
-		return eventNone
-	}
-	if !pressed && b.pressed {
-		duration := now.Sub(b.pressedAt)
-		b.pressed = false
-		switch {
-		case duration >= ultraPressThreshold:
-			return eventUltra
-		case duration >= longPressThreshold:
-			return eventLong
-		case duration >= shortPressThreshold:
-			return eventShort
-		default:
-			return eventShort
-		}
-	}
-	return eventNone
+	b.pressed = pressed
+	d.Feed(gesture.Edge{Button: b.id, Pressed: pressed, AtMs: nowMs})
 }
 
 func configureDisplay() ui.Displayer {
@@ -111,8 +88,9 @@ func (s navigatorStatus) OnNavigatorEvent(ev ui.NavigatorEvent) {
 func main() {
 	display := configureDisplay()
 
-	selectButton := newButton(m5stick.BtnSide, true)
-	adjustButton := newButton(m5stick.BtnMain, true)
+	selectButton := newButton(buttonSelect, m5stick.BtnSide, true)
+	adjustButton := newButton(buttonAdjust, m5stick.BtnMain, true)
+	detector := gesture.New(gesture.Config{})
 
 	modes := []string{"Manual", "Schedule", "Vacation"}
 	modeIndex := 0
@@ -189,56 +167,68 @@ func main() {
 	}
 
 	for {
-		now := time.Now()
+		nowMs := uint32(time.Now().UnixMilli())
+		selectButton.poll(detector, nowMs)
+		adjustButton.poll(detector, nowMs)
+		detector.Tick(nowMs)
 
-		if ev := selectButton.Update(now); ev != eventNone {
-			switch ev {
-			case eventShort:
-				if current := navigator.Current(); current != nil && !choices.Active() {
-					current.Interact(ui.NEXT)
-				}
-			case eventLong:
-				if choices.Active() {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.ENTER)
+		for g, ok := detector.Next(); ok; g, ok = detector.Next() {
+			switch g.Button {
+			case buttonSelect:
+				// Inverted against the old tracker, which fired on release: a hold
+				// used to mean cancel (1500 ms or more, Ultra, ESC). Now a hold
+				// commits at 600 ms, while still held (Long, ENTER), and cancel
+				// (ESC) is a double click (Double).
+				switch g.Kind {
+				case gesture.Short:
+					if current := navigator.Current(); current != nil && !choices.Active() {
+						current.Interact(ui.NEXT)
 					}
-					navigator.Back()
-					updateFocusStatus()
-				} else {
-					navigator.Enter()
-				}
-			case eventUltra:
-				if choices.Active() {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.ESC)
+				case gesture.Long: // fires while the button is held, not on release
+					if choices.Active() {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.ENTER)
+						}
+						navigator.Back()
+						updateFocusStatus()
+					} else {
+						navigator.Enter()
 					}
-					navigator.Back()
-					updateFocusStatus()
-				}
-			}
-		}
-
-		if ev := adjustButton.Update(now); ev != eventNone {
-			switch ev {
-			case eventShort:
-				if choices.Active() {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.UP)
+				case gesture.Double:
+					if choices.Active() {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.ESC)
+						}
+						navigator.Back()
+						updateFocusStatus()
 					}
 				}
-			case eventLong:
-				if choices.Active() {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.DOWN)
+			case buttonAdjust:
+				// Inverted against the old tracker, which fired on release: a hold
+				// used to mean cancel (1500 ms or more, Ultra, BACK). Now a hold
+				// steps down at 600 ms, while still held (Long, DOWN), and cancel
+				// (BACK) is a double click (Double).
+				switch g.Kind {
+				case gesture.Short:
+					if choices.Active() {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.UP)
+						}
 					}
-				}
-			case eventUltra:
-				if choices.Active() {
-					if current := navigator.Current(); current != nil {
-						current.Interact(ui.BACK)
+				case gesture.Long: // fires while the button is held, not on release
+					if choices.Active() {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.DOWN)
+						}
 					}
-					navigator.Back()
-					updateFocusStatus()
+				case gesture.Double:
+					if choices.Active() {
+						if current := navigator.Current(); current != nil {
+							current.Interact(ui.BACK)
+						}
+						navigator.Back()
+						updateFocusStatus()
+					}
 				}
 			}
 		}
