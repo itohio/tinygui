@@ -114,3 +114,37 @@ func TestTableMeasure(t *testing.T) {
 		check.LessOrEqual(t, r.Y+int16(r.H), int16(h), "child %d inside the measured height", i)
 	}
 }
+
+// Three weights 1:2:1 share the whole row (every child weighted): cells 25,
+// 50 and the last takes the remainder (25); children at the cell starts.
+func TestRowThreeWeights(t *testing.T) {
+	s := sizes{{4, 4}, {4, 4}, {4, 4}}
+	check.Equal(t, [][2]int16{{0, 0}, {25, 0}, {75, 0}}, pos(arrange(Row(0, Start, Start, 1, 2, 1), 100, 4, s)))
+	// with an odd width the remainder goes to the last cell: 101 → 25, 50, 26
+	r := arrange(Row(0, End, Start, 1, 2, 1), 101, 4, s)
+	check.Equal(t, int16(25-4), r[0].X)
+	check.Equal(t, int16(25+50-4), r[1].X)
+	check.Equal(t, int16(101-4), r[2].X)
+}
+
+// A row that fits exactly stays one row; one pixel more wraps.
+func TestWrapExactFitBoundary(t *testing.T) {
+	s := sizes{{48, 10}, {48, 10}}
+	check.Equal(t, [][2]int16{{0, 0}, {52, 0}}, pos(arrange(&Wrap{Gap: 4}, 100, 50, s)), "48+4+48 = 100: one row")
+	s = sizes{{49, 10}, {48, 10}}
+	check.Equal(t, [][2]int16{{0, 0}, {0, 14}}, pos(arrange(&Wrap{Gap: 4}, 100, 50, s)), "49+4+48 = 101: wraps")
+}
+
+// SpaceBetween spreads each row's free space between its children; a row of
+// one child starts at the left.
+func TestWrapSpaceBetween(t *testing.T) {
+	s := sizes{{20, 10}, {20, 10}, {20, 10}, {90, 10}}
+	got := pos(arrange(&Wrap{Main: SpaceBetween}, 100, 50, s))
+	check.Equal(t, [][2]int16{{0, 0}, {40, 0}, {80, 0}, {0, 10}}, got)
+}
+
+// Anchor measures the largest child on each axis (children stack).
+func TestAnchorMeasure(t *testing.T) {
+	w, h := (&Anchor{}).Measure(sizes{{10, 40}, {30, 5}})
+	check.Equal(t, [2]uint16{30, 40}, [2]uint16{w, h})
+}
