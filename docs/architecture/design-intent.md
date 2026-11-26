@@ -29,6 +29,22 @@ TinyGUI is a minimal widget toolkit for TinyGo targets that emphasizes determini
 - Allow projects to mix rendering backends that implement `drivers.Displayer` with optional accelerated drawing interfaces (e.g., `RectangleDisplayer`, `LineDisplayer`).
 - Enable command-driven interaction (serial, button matrices) that maps to a small set of `UserCommand` values.
 
+## Constructor convention
+
+One rule decides how a constructor takes its inputs, by the role of each input — so the choice isn't random (the review found five styles side by side). Every new or changed constructor follows it, and reviews check it.
+
+| Role of the input | Form | Use it when | Example |
+|---|---|---|---|
+| **Required**: the size and what the widget shows or edits | positional parameters, in that order (size, then content or bound value) | the widget can't be drawn or used without it | `widget.NewInteractiveLabelChoice(width, height, items, opts...)` |
+| **Optional knob**: a behaviour or setting with a sensible default | functional option (`With…`) after the positional ones | it has a default, or only some callers set it (ranges, steps, callbacks such as on-change) | `widget.WithRange(10, 100)` on `NewInteractiveLabel` |
+| **Shared appearance**: font, colours, line height used by many widgets alike | a Style/Theme struct, passed whole (positional when the widget needs it, else an option) | several widgets should look the same and change together | `widget.OverlayStyle{Font, LineH, FG, BG, Accent, Border}` for dialogs and dropdowns |
+| **A list of items**, each with several fields | a slice of Spec structs | the items are data (a name, a builder, a value) rather than separate widgets | `container.PageSpec{Name, Build}` for `NewPages` |
+| **App or board wiring**: hardware, sinks, clocks the app plugs in | a Config struct — only in apps and board code, never for a library widget's knobs | it describes the environment, not the widget | `tinytufty2040` `app.Config{Sampler, Log, DurationAdd, …}` |
+
+Order: positional size, positional content, then the Style when required, then options (`New…(w, h, content…, style, opts...)`). A constructor with more than about five positional parameters is a sign that some of them are knobs or appearance.
+
+Migration (one small commit each): `Toggle` (10 positional), `CellGrid` (8), `Dialog`, `Dropdown`. Done: `Pages` (`PagesConfig` → `WithKeep`/`WithHistory`/`WithOnRelease`, default keeps every page), `Scope` (five colours → `ScopeStyle`).
+
 ## Planned (not built at `b140156`)
 
 - Tab/pager components layered on `Base` and wired into the navigator.
@@ -44,7 +60,7 @@ TinyGUI is a minimal widget toolkit for TinyGo targets that emphasizes determini
 
 - Maintain lightweight footprint compatible with TinyGo and microcontroller constraints.
 - Gradually expand layout and widget set while preserving deterministic behavior.
-- Introduce configuration patterns (options structs, interfaces) instead of inheritance for future features.
+- Introduce configuration patterns instead of inheritance for future features: constructors follow [[#Constructor convention]] (positional size and content, options, Style structs, Spec lists; Config only for app wiring).
 - Encourage asynchronous-safe APIs (non-blocking input, rendering triggers) to match embedded runtime patterns.
 - Navigation is device-independent: hardware adapters push abstract `UserCommand`s into the navigator, and focus/activation changes propagate via callback interfaces instead of concrete types.
 - Clipping discipline: containers calculate child bounds before draw; if a child lies outside the current viewport it is skipped, with navigator still tracking it for structural completeness.
