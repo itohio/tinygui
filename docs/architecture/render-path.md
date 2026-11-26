@@ -15,7 +15,7 @@ revision: b140156
 
 How one input becomes pixels, at `b140156`. Part of [[architecture]].
 
-The library has no main loop, event queue or frame scheduler. The application owns the loop; both examples use the same shape (`examples/choice/main.go:191-248`, `examples/gauge/main.go:237-287`): poll buttons, call navigator or widget methods, redraw everything, sleep 33 ms.
+The library has no main loop, event queue or frame scheduler. The application owns the loop; both examples use the same shape (`examples/choice/main.go:169-238`, `examples/gauge/main.go:223-278`): poll buttons, call navigator or widget methods, redraw everything, sleep 33 ms.
 
 ```mermaid
 sequenceDiagram
@@ -25,7 +25,8 @@ sequenceDiagram
   participant C as container.Base / Scroll
   participant W as Widget
   participant D as Displayer (st7735)
-  HW->>App: pin level (buttonTracker.Update)
+  HW->>App: pin level change (pinReader.poll → gesture Feed)
+  App->>App: gesture Tick, Next → Short / Long / Double
   App->>Nav: Next / Enter / Back / Focus
   Nav->>C: SetIndex / SetActive (+ focus/select/activation hooks)
   App->>W: navigator.Current().Interact(cmd)
@@ -44,16 +45,16 @@ sequenceDiagram
 
 ## Steps with sources
 
-1. **Input sampling.** The app polls pins each iteration and classifies press length on release (`examples/choice/main.go:51-78`). The library offers `PeekButton`, which blocks until release and services the watchdog (`ui.go:12-20`); the examples do not use it.
+1. **Input sampling.** The app polls pins each iteration, feeds each press or release to a `gesture.Detector` (`Feed`), calls `Tick`, and drains `Next` for `Short`, `Long` and `Double` (`examples/choice/main.go:31-55`, `:169-175`); [[navigation-and-input]] lists the input sources. The library also offers `PeekButton`, which blocks until release and services the watchdog (`ui.go:12-20`); the examples do not use it.
 2. **Command routing.** Two routes coexist:
    - *Navigator route*: `Navigator.Next/Prev/Focus/Enter/Back` change selection and activation on the container at the top of its stack (`navigator.go:77-164`).
-   - *Direct route*: the app calls `navigator.Current().Interact(cmd)` itself (`examples/choice/main.go:197-199`). `Base.Interact` forwards a command to the selected child only when the container is active (`container/base.go:156-171`); otherwise it handles `PREV/NEXT/ENTER` (`container/base.go:267-290`).
+   - *Direct route*: the app calls `navigator.Current().Interact(cmd)` itself (`examples/choice/main.go:184-186`). `Base.Interact` forwards a command to the selected child only when the container is active (`container/base.go:156-171`); otherwise it handles `PREV/NEXT/ENTER` (`container/base.go:267-290`).
    The navigator never calls `Interact`; translating buttons to `Navigator` calls versus `UserCommand`s is left to each app. Details: [[navigation-and-input]].
 3. **State change.** Editors change a pending value on `UP/DOWN/LEFT/RIGHT` and write it back on `ENTER` (`widget/interactive_label.go:82-115`, `widget/interactive_gauge.go:106-139`). Nothing is marked dirty.
-4. **Clear.** The app clears the whole screen every frame (`examples/choice/main.go:186`). On the ST7735 this is a full-screen SPI fill because the driver is unbuffered: `Display()` returns nil without doing anything (drivers v0.31.0 `st7735/st7735.go:233-235`).
+4. **Clear.** The app clears the whole screen every frame (`examples/choice/main.go:164`). On the ST7735 this is a full-screen SPI fill because the driver is unbuffered: `Display()` returns nil without doing anything (drivers v0.31.0 `st7735/st7735.go:233-235`).
 5. **Draw.** `Base.Draw` clones a context sized to the container minus margins, sets the cursor to margin+padding, then for each child: visibility test, `VisibleHandler` on change, `Draw`, layout step (`container/base.go:124-153`). `Scroll.Draw` does the same through an `offsetContext` that subtracts the scroll offset from `DisplayPos` (`container/scroll.go:66-75`, `:144-161`).
 6. **Widget draw.** Widgets read bound values and paint directly to the displayer at absolute coordinates: rectangles through `RectangleDisplayer` when available (`widget/gauge.go:74-88`), text through `tinyfont.WriteLine` (`widget/label.go:36`), bitmaps through `BitmapDisplayer` (`widget/bitmap.go:42-58`), PNG icons decoded on every draw (`widget/icon.go:13-18` → `drawing.go:58-76`).
-7. **Flush.** The app calls `display.Display()` (`examples/choice/main.go:188`); a no-op on unbuffered SPI panels, a full buffer transfer on buffered ones (e.g. SSD1306).
+7. **Flush.** The app calls `display.Display()` (`examples/choice/main.go:166`); a no-op on unbuffered SPI panels, a full buffer transfer on buffered ones (e.g. SSD1306).
 
 ## Consequences
 

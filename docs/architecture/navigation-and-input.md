@@ -61,13 +61,15 @@ An app with many pages hands them to `container.NewPages(w, h, specs, opts...)` 
 
 | Source | API | Source lines | Notes |
 |---|---|---|---|
-| GPIO button | `PeekButton(pin) time.Duration` | `ui.go:12-20` | blocks until release: sleeps 10 ms then 1 ms polls, services the watchdog; the caller maps duration to `UserCommand` |
-| GPIO button (examples) | app-local `buttonTracker` | `examples/choice/main.go:39-78` | non-blocking edge detector, short/long/ultra by duration on release; no debounce beyond the 150 ms short threshold (which still returns `eventShort` below it, `:73-74`) |
-| Line protocol | `CommandStreamMux` over `io.Reader` | `mux.go:11-103` | reads 1 byte per `Read` (`:22`), splits on `\r`/`\n`, dispatches `cmd arg` to a `map[string]func([]byte)`; `string(line)` for the map key (`:90-93`) #verify whether TinyGo elides that allocation for map lookups |
-| Serial | `SerialReader` (`io.Reader` over `Buffered()/ReadByte()`) | `serial_reader.go:9-31` | non-blocking: returns 0 bytes when nothing is buffered, so `CommandStreamMux.Run` spins with `runtime.Gosched()` (`mux.go:30-33`); breaks the build on classic ESP32: [[t-0001-m5stickc-examples-build]] |
+| GPIO button, new code | `gesture.New(opts…)`, then `Feed(Edge)`, `Tick(ms)`, `Next()` | `gesture/gesture.go:1-68` (package doc) | the path for new code. Debounced press/release edges (`Edge{Button, Pressed, AtMs}`) in; `Short`, `Long`, `Double` out. Long fires while the button is held; `WithoutDouble()` makes a Short fire at the release instead of after the double-click window. `AtMs` must be when the edge happened, not when it was noticed. `DoubleMs` must exceed about three poll periods or a second press can never arrive in the window. Feed from the loop that ticks: there is no lock, so an interrupt handler needs its own hand-off ring first. Board-neutral: the board debounces and feeds edges (the examples' `pinReader` is the smallest sketch, `examples/choice/main.go:31-55`) |
+| GPIO button, blocking | `PeekButton(pin) time.Duration` | `ui.go:12-20` | the blocking board helper: sleeps 10 ms then 1 ms polls, services the watchdog, returns how long the button was held. Kept because the separate `tinytufty2040` demo app calls it; new code uses `gesture` |
+| Line protocol | `CommandStreamMux` over `io.Reader` | `mux.go:10-98` | reads 1 byte per `Read` (`:23`), splits on `\r`/`\n` (`:54`), dispatches `cmd arg` to a `map[string]func([]byte)`; the map key is an `unsafe.String` view of the line, not a `string(line)` copy, so the lookup allocates no key string (`:92-95`) |
+| Serial | `SerialReader` (`io.Reader` over `Buffered()/ReadByte()`) | `serial_reader.go:9-32` | non-blocking: returns 0 bytes when nothing is buffered, so `CommandStreamMux.Run` spins with `runtime.Gosched()` (`mux.go:32`); breaks the build on classic ESP32: [[t-0001-m5stickc-examples-build]] |
 | Duration editing | `DurationAdd/DurationSub` | `ui.go:24-36` | step scaled to the value's decimal magnitude |
+
+Source lines in this table were checked at `d91e1a7`.
 
 ## Observations
 
-- Mapping from buttons to navigation is duplicated per app and differs between the two examples (compare `examples/choice/main.go:194-243` with `examples/gauge/main.go:240-283`); a library-level input adapter (buttons/encoder → commands → navigator) is missing.
+- The `Gesture → UserCommand` mapping is app logic: each app has its own `(button, kind)` switch (`examples/choice/main.go:175-234`, `examples/gauge/main.go:230-274`), and the two differ. That is on purpose for now; a library-level mapper (buttons/encoder → commands → navigator) is not built.
 - Focus moves never request a redraw; the app's fixed-rate full redraw hides that.
