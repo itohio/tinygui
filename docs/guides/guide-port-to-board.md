@@ -49,10 +49,11 @@ Pick the tag TinyGo sets for the target (`tinygo info -target=tufty2040` → `�
 
 ## 4. See it before flashing
 
-The simulator builds the same `app` package with fake hardware and writes PNGs:
+The simulator builds the same `app` package with fake hardware and writes PNGs (in the `tinytufty2040` demo repo):
 
 ```sh
-GOTOOLCHAIN=local GOPROXY=off go run ./tinytufty2040/sim -out /tmp/tufty -script "c,a,up,up,shot:edit"
+# in the tinytufty2040 repo
+GOTOOLCHAIN=local GOPROXY=off go run ./sim -out /tmp/tufty -script "c,a,up,up,shot:edit"
 ```
 
 Script steps: `up`, `down`, `a`, `b`, `c` (`+` = long), `user:<ms>`, `wait:<frames>`, `shot:<name>`. This host framebuffer → PNG path is the first TG-1c deliverable (UX-28 D3); today it lives in the example.
@@ -60,9 +61,10 @@ Script steps: `up`, `down`, `a`, `b`, `c` (`+` = long), `user:<ms>`, `wait:<fram
 ## 5. Build, size, flash
 
 ```sh
-GOTOOLCHAIN=local GOPROXY=off tinygo build -target=tufty2040 -size full -o /dev/null ./tinytufty2040
-GOTOOLCHAIN=local GOPROXY=off tinygo build -target=tufty2040 -print-allocs='github.com/itohio/tinygui' -o /dev/null ./tinytufty2040
-tinygo flash -target=tufty2040 ./tinytufty2040        # owner present
+# in the tinytufty2040 repo
+GOTOOLCHAIN=local GOPROXY=off tinygo build -target=tufty2040 -size full -o /dev/null .
+GOTOOLCHAIN=local GOPROXY=off tinygo build -target=tufty2040 -print-allocs='github.com/itohio/tinygui' -o /dev/null .
+tinygo flash -target=tufty2040 .        # board connected
 ```
 
 Budget items that surprise ([[memory-and-buffers]]): fonts and `var` image tables live in RAM; `widget.Icon` links a PNG decoder with a 34 KB inflate window; `fmt` anywhere ≈ 34 KB flash.
