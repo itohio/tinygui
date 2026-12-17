@@ -53,3 +53,16 @@ func TestSolidGaugeDraw(t *testing.T) {
 	ctx := ui.NewContext(mockDisplay{}, 80, 12, 0, 0)
 	notPanics(t, func() { g.Draw(&ctx) })
 }
+
+// BarColor replaces the green-yellow-red ramp; nil keeps it.
+func TestVolumeGaugeBarColorIsReplaceable(t *testing.T) {
+	v := 100
+	g := NewVolumeGauge(48, 8, &v, 0, 100, 4, color.RGBA{1, 2, 3, 255}, color.RGBA{})
+	g.BarColor = func(float32) color.RGBA { return color.RGBA{0, 0, 255, 255} }
+	c := newCanvas(48, 8)
+	ctx := ui.NewContext(c, 48, 8, 0, 0)
+	g.Draw(&ctx)
+	if got := c.at(1, 4); got != (color.RGBA{0, 0, 255, 255}) {
+		t.Fatalf("a bar is %v, want the BarColor blue", got)
+	}
+}

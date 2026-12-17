@@ -72,9 +72,7 @@ func (r *RadioGroup) Index() int { return r.current() }
 // current is the chosen index, re-read from the bound index when something
 // else changed it.
 func (r *RadioGroup) current() int {
-	if s := r.sel; s.external != nil && *s.external != s.index {
-		s.Reset(false)
-	}
+	r.sel.Sync()
 	return r.sel.index
 }
 

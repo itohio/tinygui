@@ -116,9 +116,7 @@ func (c *InteractiveLabelChoice) Interact(cmd ui.UserCommand) bool {
 // index when something else changed it (the selector writes it on every
 // change, but nothing read it back, so the label went stale).
 func (c *InteractiveLabelChoice) text() string {
-	if s := c.selector; s.external != nil && *s.external != s.index {
-		s.Reset(false)
-	}
+	c.selector.Sync()
 	value, _ := c.selector.Current()
 	return value
 }

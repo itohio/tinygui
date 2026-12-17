@@ -173,21 +173,27 @@ func (n *Navigator) Enter() bool {
 		return false
 	}
 	if child, ok := item.(Navigable); ok {
-		if n.depth == MaxNavDepth {
-			return false
-		}
-		n.stack[n.depth] = child
-		n.depth++
-		if child.Index() < 0 && child.ChildCount() > 0 {
-			if first := n.findSelectable(child, 0, 1); first >= 0 {
-				child.SetIndex(first)
-			}
-		}
-		child.SetActive(child.Index())
-		n.notify(NavigatorEventFocusChanged)
-		return true
+		return n.descend(child)
 	}
 	n.notify(NavigatorEventActivated)
+	return true
+}
+
+// descend pushes a Navigable child on the stack and focuses its first
+// selectable item; false when the stack is full.
+func (n *Navigator) descend(child Navigable) bool {
+	if n.depth == MaxNavDepth {
+		return false
+	}
+	n.stack[n.depth] = child
+	n.depth++
+	if child.Index() < 0 && child.ChildCount() > 0 {
+		if first := n.findSelectable(child, 0, 1); first >= 0 {
+			child.SetIndex(first)
+		}
+	}
+	child.SetActive(child.Index())
+	n.notify(NavigatorEventFocusChanged)
 	return true
 }
 

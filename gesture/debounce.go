@@ -1,7 +1,5 @@
 package gesture
 
-import "fmt"
-
 // DefaultDebounceMs is how long a level must hold before it counts.
 const DefaultDebounceMs = 20
 
@@ -35,7 +33,7 @@ type Debouncer struct {
 // never report.
 func NewDebouncer(buttons int, debounceMs uint32) *Debouncer {
 	if buttons < 1 || buttons > MaxButtons {
-		panic(fmt.Sprintf("gesture.NewDebouncer: buttons %d, want 1..%d", buttons, MaxButtons))
+		panic("gesture.NewDebouncer: buttons out of range, want 1..8 (MaxButtons)")
 	}
 	return &Debouncer{n: uint8(buttons), debounce: min(debounceMs, maxMs)}
 }

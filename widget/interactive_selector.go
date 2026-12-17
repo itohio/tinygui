@@ -91,6 +91,15 @@ func (s *InteractiveSelector[T]) Handle(cmd ui.UserCommand) bool {
 	}
 }
 
+// Sync re-reads the bound external index (if any) and moves the selector to it
+// when something else changed it, without notifying. Widgets that show the
+// selector's choice call it before they read it.
+func (s *InteractiveSelector[T]) Sync() {
+	if s.external != nil && *s.external != s.index {
+		s.Reset(false)
+	}
+}
+
 // Reset aligns the selector with the bound external index (if any). notify controls whether callbacks are triggered.
 func (s *InteractiveSelector[T]) Reset(notify bool) {
 	if len(s.items) == 0 {

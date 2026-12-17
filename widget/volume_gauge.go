@@ -15,6 +15,9 @@ type VolumeGauge[T Number] struct {
 	HorizontalGauge[T]
 	bars      uint8
 	dimFactor float32
+	// BarColor is the colour of the bar at ratio 0 to 1 along the gauge; nil is
+	// the green, yellow, red ramp. It is called once per bar per draw.
+	BarColor func(ratio float32) color.RGBA
 }
 
 // NewVolumeGauge constructs a segmented volume gauge. When bars is zero a default of 12 is used.
@@ -80,7 +83,7 @@ func (g *VolumeGauge[T]) Draw(ctx ui.Context) {
 
 		ratio := float32(i)
 		den := float32(max(1, bars-1))
-		color := g.barColor(ratio / den)
+		color := g.barColorAt(ratio / den)
 
 		threshold := int16(math.Round(float64(width) * float64(i+1) / float64(bars)))
 		if filled < threshold {
@@ -129,7 +132,15 @@ func (g *SolidGauge[T]) Draw(ctx ui.Context) {
 	ui.FillRect(d, x, y, fillWidth, height, g.Foreground)
 }
 
-func (g *VolumeGauge[T]) barColor(ratio float32) color.RGBA {
+func (g *VolumeGauge[T]) barColorAt(ratio float32) color.RGBA {
+	if g.BarColor != nil {
+		return g.BarColor(ratio)
+	}
+	return rampColor(ratio)
+}
+
+// rampColor is the default ramp: green to yellow over the first two thirds, then to red.
+func rampColor(ratio float32) color.RGBA {
 	if ratio < 0 {
 		ratio = 0
 	}

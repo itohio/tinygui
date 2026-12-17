@@ -39,3 +39,13 @@ func TestZeroAllocDrawCatchesAnAllocation(t *testing.T) {
 		t.Fatal(r.msg)
 	}
 }
+
+// drawOnly has nothing but Draw: ZeroAllocDraw needs no more than that.
+type drawOnly struct{ f func() }
+
+func (d drawOnly) Draw(ui.Context) { d.f() }
+
+func TestZeroAllocDrawTakesAnythingThatDraws(t *testing.T) {
+	ctx := ui.NewContext(nil, 8, 8, 0, 0)
+	uitest.ZeroAllocDraw(t, drawOnly{f: func() {}}, &ctx)
+}

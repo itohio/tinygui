@@ -215,6 +215,14 @@ func (d *Detector) Feed(e Edge) {
 	}
 }
 
+// emitShortLong settles a second press that was held to the long time: the first
+// press as Short, then the hold as Long, in that order, in one place so the two
+// callers (release and Tick) cannot drift apart.
+func (d *Detector) emitShortLong(id uint8, b *button, long uint32) {
+	d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
+	d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+}
+
 func (d *Detector) pressed(id uint8, b *button, at uint32) {
 	switch b.st {
 	case idle:
@@ -250,8 +258,7 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 		}
 	case held2:
 		if reached(at, b.pressAt, long) {
-			d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
-			d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+			d.emitShortLong(id, b, long)
 		} else {
 			d.push(Gesture{Button: id, Kind: Double, AtMs: at})
 		}
@@ -284,8 +291,7 @@ func (d *Detector) Tick(nowMs uint32) {
 			}
 		case held2:
 			if reached(nowMs, b.pressAt, long) {
-				d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
-				d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+				d.emitShortLong(id, b, long)
 				b.st = longDone
 			}
 		}

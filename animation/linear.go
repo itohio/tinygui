@@ -8,6 +8,7 @@ type linear struct {
 	startUS    int64
 	durationUS int64
 	active     bool
+	ease       func(float32) float32 // the curve; nil is a straight line
 }
 
 // NewLinear returns an Animator that interpolates channels linearly over durationUS microseconds.
@@ -50,9 +51,13 @@ func (l *linear) Update(dst []float32, nowUnixMicro int64) bool {
 		t = float32(elapsed) / float32(l.durationUS)
 	}
 
+	eased := t
+	if l.ease != nil {
+		eased = l.ease(t)
+	}
 	for i := 0; i < l.channels; i++ {
 		start := l.start[i]
-		dst[i] = start + (l.end[i]-start)*t
+		dst[i] = start + (l.end[i]-start)*eased
 	}
 
 	if t >= 1 {

@@ -19,23 +19,16 @@ var buffer [3 * 256]uint16
 // However, it is mostly not needed due to the fact, that raw bytes of the icons are smaller than embedded PNG files.
 // Draw decodes pngImage and streams pixels into the provided displayer.
 func Draw(d ui.BitmapDisplayer, x0, y0 int16, pngImage string) error {
-	p := strings.NewReader(pngImage)
+	var drawErr error // the display's first refusal, returned after the decode
 	dpng.SetCallback(buffer[:], func(data []uint16, x, y, w, h, width, height int16) {
-		// W, H := d.Size()
-		// println(x0+x, y0+y, w, h, width, height, W, H, len(data))
-		err := d.DrawRGBBitmap(x0+x, y0+y, data[:w*h], w, h)
-		if err != nil {
-			println("DrawRGBBitmap: " + err.Error())
+		if err := d.DrawRGBBitmap(x0+x, y0+y, data[:w*h], w, h); err != nil && drawErr == nil {
+			drawErr = err
 		}
 	})
-
-	// w, h := d.Size()
-	_, err := dpng.Decode(p)
-	if err != nil {
-		println("png.Draw Decode: " + err.Error())
+	if _, err := dpng.Decode(strings.NewReader(pngImage)); err != nil {
+		return err
 	}
-	// w, h = d.Size()
-	return err
+	return drawErr
 }
 
 // Decode decodes pngImage into dst as a w×h RGB565 bitmap (row-major, the

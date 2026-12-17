@@ -12,7 +12,7 @@ import (
 // ZeroAllocDraw fails t when w.Draw(ctx) allocates, measured over many draws
 // with testing.AllocsPerRun after one warm-up draw. A callback that calls
 // strconv.Itoa or builds a string is caught here, not on the board.
-func ZeroAllocDraw(t testing.TB, w ui.Widget, ctx ui.Context) {
+func ZeroAllocDraw(t testing.TB, w interface{ Draw(ui.Context) }, ctx ui.Context) {
 	t.Helper()
 	w.Draw(ctx)
 	if n := testing.AllocsPerRun(100, func() { w.Draw(ctx) }); n != 0 {

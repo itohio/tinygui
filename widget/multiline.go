@@ -267,42 +267,6 @@ func (m *InteractiveMultiline) SetLines(lines []string) {
 	}
 }
 
-func (m *InteractiveMultiline) scrollOlder(step int) bool {
-	maxStart := m.maxStart()
-	if m.order == MultilineNewestOnBottom {
-		newStart := clampInt(m.viewStart-step, 0, maxStart)
-		if newStart != m.viewStart {
-			m.viewStart = newStart
-			return true
-		}
-		return false
-	}
-	newStart := clampInt(m.viewStart+step, 0, maxStart)
-	if newStart != m.viewStart {
-		m.viewStart = newStart
-		return true
-	}
-	return false
-}
-
-func (m *InteractiveMultiline) scrollNewer(step int) bool {
-	maxStart := m.maxStart()
-	if m.order == MultilineNewestOnBottom {
-		newStart := clampInt(m.viewStart+step, 0, maxStart)
-		if newStart != m.viewStart {
-			m.viewStart = newStart
-			return true
-		}
-		return false
-	}
-	newStart := clampInt(m.viewStart-step, 0, maxStart)
-	if newStart != m.viewStart {
-		m.viewStart = newStart
-		return true
-	}
-	return false
-}
-
 // InteractiveLog augments Log with scrolling controls.
 type InteractiveLog struct {
 	*Log
@@ -345,38 +309,24 @@ func (l *InteractiveLog) Append(line string) {
 	}
 }
 
-func (l *InteractiveLog) scrollOlder(step int) bool {
-	maxStart := l.maxStart()
-	if l.order == MultilineNewestOnBottom {
-		newStart := clampInt(l.viewStart-step, 0, maxStart)
-		if newStart != l.viewStart {
-			l.viewStart = newStart
-			return true
-		}
+// scroll moves a view start by step lines toward older (older true) or newer
+// content and says whether it moved. With the newest line at the bottom the
+// start grows toward newer content; with the newest on top it grows toward
+// older. One place for both interactive widgets, so the order is not branched
+// on in four scroll methods.
+func (b *MultilineBase) scroll(viewStart *int, step int, older bool) bool {
+	if (b.order == MultilineNewestOnBottom) == older {
+		step = -step
+	}
+	next := clampInt(*viewStart+step, 0, b.maxStart())
+	if next == *viewStart {
 		return false
 	}
-	newStart := clampInt(l.viewStart+step, 0, maxStart)
-	if newStart != l.viewStart {
-		l.viewStart = newStart
-		return true
-	}
-	return false
+	*viewStart = next
+	return true
 }
 
-func (l *InteractiveLog) scrollNewer(step int) bool {
-	maxStart := l.maxStart()
-	if l.order == MultilineNewestOnBottom {
-		newStart := clampInt(l.viewStart+step, 0, maxStart)
-		if newStart != l.viewStart {
-			l.viewStart = newStart
-			return true
-		}
-		return false
-	}
-	newStart := clampInt(l.viewStart-step, 0, maxStart)
-	if newStart != l.viewStart {
-		l.viewStart = newStart
-		return true
-	}
-	return false
-}
+func (m *InteractiveMultiline) scrollOlder(step int) bool { return m.scroll(&m.viewStart, step, true) }
+func (m *InteractiveMultiline) scrollNewer(step int) bool { return m.scroll(&m.viewStart, step, false) }
+func (l *InteractiveLog) scrollOlder(step int) bool       { return l.scroll(&l.viewStart, step, true) }
+func (l *InteractiveLog) scrollNewer(step int) bool       { return l.scroll(&l.viewStart, step, false) }

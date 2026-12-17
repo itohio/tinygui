@@ -120,3 +120,15 @@ func TestLabelChoiceFollowsItsBoundIndex(t *testing.T) {
 	check.Equal(t, 0, idx)
 	check.Equal(t, "down", c.Label.Text())
 }
+
+// Sync re-reads the bound index: a change made behind the selector's back shows
+// in Current, without the caller reaching into its fields.
+func TestSelectorSyncFollowsTheBoundIndex(t *testing.T) {
+	idx := 0
+	s := NewInteractiveSelector([]string{"a", "b", "c"}, WithSelectorIndex[string](&idx))
+	idx = 2
+	s.Sync()
+	if v, _ := s.Current(); v != "c" {
+		t.Fatalf("after Sync current is %q, want c", v)
+	}
+}
