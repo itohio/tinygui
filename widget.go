@@ -34,6 +34,23 @@ type Sizer interface {
 	Size() (width, height uint16)
 }
 
+// Hinter is a widget that can say how big it needs to be to show its content:
+// a label's text, a button's caption, a container's children. Size is the
+// room the widget has now; Hint is the room it wants. A layout that places
+// children by their size uses Size, so a widget made to fit (NewFitLabel,
+// NewFitButton) answers both with the same numbers.
+type Hinter interface {
+	Hint() (width, height uint16)
+}
+
+// Hint is w's wanted size: its Hint when it has one, else its Size.
+func Hint(w Sizer) (width, height uint16) {
+	if h, ok := w.(Hinter); ok {
+		return h.Hint()
+	}
+	return w.Size()
+}
+
 type Padder interface {
 	Padding() (left, top, right, bottom int8)
 }

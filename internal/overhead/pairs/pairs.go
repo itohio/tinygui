@@ -19,6 +19,7 @@ import (
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
+	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/valuepage"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -332,6 +333,76 @@ func (t *Tabs) Direct() {
 }
 
 func (t *Tabs) Frame() []byte { return t.m.Bytes() }
+
+// ---------------------------------------------------------------- fit
+
+// Fit is a container.Base measuring and centring a fit label and two fit
+// buttons in a row, against the same row with every position worked out at
+// setup.
+type Fit struct {
+	m    *fb.Mono
+	c    *container.Base[ui.Widget]
+	ctx  ui.ContextImpl
+	font tinyfont.Fonter
+	box  [3]fitBox
+}
+
+// fitBox is one child's place in the frame and its text's pen start (x, y).
+type fitBox struct {
+	x, y, w, h int16
+	tx, ty     int16
+	text       string
+}
+
+func NewFit() *Fit {
+	m := fb.NewMono(W, H, fb.Pages)
+	f := &Fit{m: m, font: ui.DefaultFont}
+	th := buttonTheme()
+	lab := widget.NewFitLabel(f.font, func() string { return "Mode" }, fb.Lit)
+	f.c = container.New[ui.Widget](0, 0,
+		container.WithArranger[ui.Widget](layout.Row(4, layout.Start, layout.Center)),
+		container.WithChildren[ui.Widget](lab, widget.NewFitButton(th, "Go", nil), widget.NewFitButton(th, "Cancel", nil)))
+	f.ctx = ui.NewContext(m, W, H, 4, 4)
+	// the same row, worked out here
+	lh := int16(f.font.GetYAdvance())
+	var bw, bh [2]int16
+	names := [2]string{"Go", "Cancel"}
+	for i, n := range names {
+		x0, y0, x1, y1 := ink(f.font, n)
+		bw[i], bh[i] = x1-x0+6, y1-y0+4
+	}
+	rowH := max(lh, bh[0], bh[1])
+	x := int16(4)
+	f.box[0] = fitBox{x: x, y: 4 + (rowH-lh)/2, text: "Mode"}
+	f.box[0].ty = f.box[0].y + lh
+	x += ui.TextWidth(f.font, "Mode") + 4
+	for i, n := range names {
+		x0, y0, x1, y1 := ink(f.font, n)
+		b := fitBox{x: x, y: 4 + (rowH-bh[i])/2, w: bw[i], h: bh[i], text: n}
+		b.tx = b.x + (b.w-(x1-x0))/2 - x0
+		b.ty = b.y + (b.h-(y1-y0))/2 - y0
+		f.box[1+i] = b
+		x += bw[i] + 4
+	}
+	return f
+}
+
+func (f *Fit) Via() {
+	f.m.Clear(fb.Dark)
+	f.c.Draw(&f.ctx)
+}
+
+func (f *Fit) Direct() {
+	f.m.Clear(fb.Dark)
+	ui.DrawText(f.m, f.font, f.box[0].x, f.box[0].ty, f.box[0].text, fb.Lit)
+	for _, b := range f.box[1:] {
+		ui.FillRect(f.m, b.x, b.y, b.w, b.h, fb.Dark)
+		ui.StrokeRect(f.m, b.x, b.y, b.w, b.h, fb.Lit)
+		ui.DrawText(f.m, f.font, b.tx, b.ty, b.text, fb.Lit)
+	}
+}
+
+func (f *Fit) Frame() []byte { return f.m.Bytes() }
 
 // ---------------------------------------------------------------- chart
 
@@ -776,7 +847,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -790,6 +861,7 @@ func All() []Pair {
 		{"tabs", "container.Pages with a three-tab strip (WithTabs) vs the strip written out", tb.Via, tb.Direct, tb.Frame},
 		{"chart", "widget.Chart (two series, 4 by 2 grid, axes, y labels, 100 by 40) vs the same lines written out", ch.Via, ch.Direct, ch.Frame},
 		{"canvas", "widget.Canvas painting a knob and an outline in its own coordinates vs the same calls with the offset added by hand", cv.Via, cv.Direct, cv.Frame},
+		{"fit", "container.Base row of a fit label and two fit buttons (sizes measured from their text) vs the same row with every position worked out at setup", ft.Via, ft.Direct, ft.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

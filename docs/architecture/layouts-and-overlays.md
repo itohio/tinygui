@@ -34,6 +34,7 @@ Owner (2026-11-12): "utilise layout algorithms properly (we should have all usef
 | `Table{Cols, GapX, GapY, H, V}` | arranger | **added** | N equal-width columns, rows as tall as their tallest child, cell alignment; `Measure`: columns as wide as the widest child (a zero-size container takes it) |
 | `Anchor{H, V, DX, DY}` | arranger | **added** | every child aligned in the whole box, offset: centred dialogs, corner badges, stacks in draw order |
 | `Measurer` | arranger option | **added** | a zero-sized container takes the arranger's measured size (`Line`, `Anchor`) |
+| `Hinter` | widget option (`ui.Hint`) | **added** | a widget says the size it needs (a label's text, a button's caption, a container's children); `widget.NewFitLabel` and `widget.NewFitButton` are as big as that and follow their text, so a zero-sized container of them measures to its content; `container.Base.Hint` is the measure plus margins and padding for a parent. Fixed-size widgets and every existing constructor are unchanged. Tests: `widget/fit_test.go`, `container/fit_test.go`; harness pair `fit` |
 
 ## Overlays (added, `90a2821`; `262e609` DrawLayers; on the badge `ab01c77`)
 

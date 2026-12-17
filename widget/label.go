@@ -13,6 +13,29 @@ type Label struct {
 	font  tinyfont.Fonter
 	text  func() string
 	color color.RGBA
+	fit   bool
+}
+
+// NewFitLabel makes a label that is as big as its text: Size follows the text
+// the provider gives now (width its advance, height the font's line advance),
+// so a layout always places it by what it shows. Nothing is allocated.
+func NewFitLabel(font tinyfont.Fonter, text func() string, color color.RGBA) *Label {
+	l := NewLabel(0, 0, font, text, color)
+	l.fit = true
+	return l
+}
+
+// Hint is the size the text needs: its advance wide, one line of the font high.
+func (l *Label) Hint() (uint16, uint16) {
+	return uint16(ui.TextWidth(l.font, l.text())), uint16(l.font.GetYAdvance())
+}
+
+// Size is the fixed size, or for a label made by NewFitLabel its Hint.
+func (l *Label) Size() (uint16, uint16) {
+	if l.fit {
+		return l.Hint()
+	}
+	return l.Width, l.Height
 }
 
 // NewLabel constructs a label of fixed size, font, and colour.
@@ -33,7 +56,8 @@ func NewLabel(w, h uint16, font tinyfont.Fonter, text func() string, color color
 
 func (l *Label) Draw(ctx ui.Context) {
 	x, y := ctx.DisplayPos()
-	ui.DrawText(ctx.D(), l.font, x, y+int16(l.Height), l.text(), l.color)
+	_, h := l.Size()
+	ui.DrawText(ctx.D(), l.font, x, y+int16(h), l.text(), l.color)
 }
 
 // SetFont updates the font used to draw the label.

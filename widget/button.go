@@ -16,6 +16,27 @@ type Button struct {
 	ink      [4]int16 // the label's ink box (x0, y0, x1, y1), relative to its pen start and baseline
 	onPress  func()
 	disabled bool
+	fit      bool
+}
+
+// Air around a label that a fit button keeps: a pixel of border and two of room.
+const (
+	buttonPadX = 3
+	buttonPadY = 2
+)
+
+// NewFitButton makes a button as big as its label (the label's ink plus a
+// little air) and keeps it so when SetLabel changes the text. th nil is
+// ui.DefaultTheme; onPress may be nil.
+func NewFitButton(th *ui.Theme, label string, onPress func()) *Button {
+	b := &Button{WidgetBase: ui.NewWidgetBase(0, 0), th: ui.ThemeOr(th), onPress: onPress, fit: true}
+	b.SetLabel(label)
+	return b
+}
+
+// Hint is the size the label needs: its ink and the air around it.
+func (b *Button) Hint() (uint16, uint16) {
+	return uint16(b.ink[2] - b.ink[0] + 2*buttonPadX), uint16(b.ink[3] - b.ink[1] + 2*buttonPadY)
 }
 
 // NewButton makes a w by h button. th nil is ui.DefaultTheme; onPress may be nil.
@@ -29,6 +50,9 @@ func NewButton(w, h uint16, th *ui.Theme, label string, onPress func()) *Button 
 func (b *Button) SetLabel(s string) {
 	b.label = s
 	b.ink[0], b.ink[1], b.ink[2], b.ink[3] = inkBox(b.th.Font, s)
+	if b.fit {
+		b.Width, b.Height = b.Hint()
+	}
 }
 
 // SetEnabled turns the button on or off.

@@ -61,6 +61,18 @@ func (c *Base[T]) Len() int { return len(c.Items) }
 
 func (c *Base[T]) SizeAt(i int) (uint16, uint16) { return c.Items[i].Size() }
 
+// Hint is the size the children need: what the arranger measures for them
+// plus the container's margins and padding, or the container's own size when
+// its arranger cannot measure.
+func (c *Base[T]) Hint() (uint16, uint16) {
+	m, ok := c.arranger.(layout.Measurer)
+	if !ok {
+		return c.Size()
+	}
+	w, h := m.Measure(c)
+	return w + uint16(2*(c.marginX+c.paddingX)), h + uint16(2*(c.marginY+c.paddingY))
+}
+
 // WithChildren appends child widgets to the container.
 func WithChildren[T ui.Widget](children ...T) Option[T] {
 	return func(c *Base[T]) {

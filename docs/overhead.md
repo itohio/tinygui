@@ -17,6 +17,7 @@
 | `tabs` | a `container.Pages` with a three-tab strip (`WithTabs`) | the strip written out |
 | `chart` | a `widget.Chart`: two series, a 4 by 2 grid, axes and y labels, 100 by 40 | the same lines written out |
 | `canvas` | a `widget.Canvas` painting a knob and an outline in its own coordinates | the same calls with the offset added by hand |
+| `fit` | a `container.Base` row of a `NewFitLabel` and two `NewFitButton`s, zero-sized and measured from their text | the same row with every position worked out at setup |
 
 ## How to run it
 
