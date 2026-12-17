@@ -208,6 +208,32 @@ func TestBandedRGB565MatchesTheFullFrame(t *testing.T) {
 	}
 }
 
+// pageSink collects the pages PaintPages writes, as one frame.
+type pageSink struct{ frame []byte }
+
+func (p *pageSink) WritePage(page int, data []byte) error {
+	copy(p.frame[page*len(data):], data)
+	return nil
+}
+
+// Drawing once per 8-row page of a banded one-page Mono (an SSD1306 with no
+// frame buffer) gives the bytes of a full frame, including helpers that skip rows
+// outside the band and shapes that straddle a page edge.
+func TestBandedMonoMatchesTheFullFrame(t *testing.T) {
+	for seed := uint64(1); seed <= 10; seed++ {
+		full := fb.NewMono(refW, refH, fb.Pages)
+		drawAllOn(full, seed)
+		sink := &pageSink{frame: make([]byte, len(full.Bytes()))}
+		scratch := fb.NewMono(refW, refH, fb.Pages, fb.WithBand(0, 8))
+		if err := fb.PaintPages(sink, scratch, refW, refH, func(c fb.Canvas) { drawAllOn(c, seed) }); err != nil {
+			t.Fatal(err)
+		}
+		if string(sink.frame) != string(full.Bytes()) {
+			t.Fatalf("seed %d: pages differ from the full frame", seed)
+		}
+	}
+}
+
 func TestInvertTwiceRestoresAndClipsToTheDisplay(t *testing.T) {
 	m := fb.NewMono(refW, refH, fb.Pages)
 	rng := rand.New(rand.NewPCG(5, 5))
