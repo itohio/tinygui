@@ -1,0 +1,233 @@
+// Package valuepage is the "set one value" screen: a dial, the number in big
+// digits, a label and unit, and the ends of the scale. The lofi pedal drew five
+// of them by hand.
+//
+// A page is set by turning the control (NEXT and PREV); the value is applied at
+// once, live, and BACK (the navigator's) leaves it keeping the value. ENTER calls
+// Confirm, for a page that wants to save or move on. There is no cancel: no
+// screen of the pedal has one.
+//
+// The page draws on the display of its context, which must be an fb.Canvas.
+//
+// Allocation: New allocates once; Draw formats the number into a fixed buffer
+// inside the page and draws bytes, never strings.
+package valuepage
+
+import (
+	"strconv"
+
+	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/draw"
+	"github.com/itohio/tinygui/fb"
+	"tinygo.org/x/tinyfont"
+)
+
+// Layout places the parts of a page, in pixels from the page's top-left. The
+// zero Layout is not "everywhere at 0": the page lays itself out from the
+// context size (dial left, number right, label and unit under it); on 128 by 64
+// that is Compact. Set a Layout only to override. A Scale below 1 is 3.
+type Layout struct {
+	DialX, DialY          int16 // the dial's centre
+	NumberX, NumberY      int16 // top-left of the big number
+	LabelX, LabelY, UnitY int16 // baselines; the unit starts at LabelX
+	Scale                 int16 // big-digit scale
+}
+
+// Compact is the layout of a 128 by 64 OLED (the pedal's MAIN screen).
+var Compact = Layout{DialX: 36, DialY: 40, NumberX: 70, NumberY: 16, LabelX: 70, LabelY: 58, UnitY: 46, Scale: 3}
+
+// auto lays a page out in a w by h context: Compact on 128 by 64.
+func auto(w, h int16) Layout {
+	return Layout{
+		DialX: w * 9 / 32, DialY: h * 5 / 8,
+		NumberX: w * 35 / 64, NumberY: h / 4,
+		LabelX: w * 35 / 64, LabelY: h * 29 / 32, UnitY: h * 23 / 32,
+		Scale: 3,
+	}
+}
+
+// DialKind is the look of the dial.
+type DialKind uint8
+
+const (
+	// DialKnob is a volume knob: a ring, eleven ticks, a pointer (draw.Knob).
+	DialKnob DialKind = iota
+	// DialPot is a potentiometer: a dotted track, a solid arc, a pointer (draw.Pot).
+	DialPot
+	// DialNone draws no dial.
+	DialNone
+)
+
+// Spec describes one value page. It is data, so a page costs no code. Only
+// Value and Step are needed for a first screen.
+type Spec struct {
+	// Header returns the title bar's icon and name, drawn at the top left (the
+	// name as given: make it upper case yourself, the frame path allocates no
+	// strings). A func because a title can change with a setting. nil: no title.
+	Header func() (icon draw.Bitmap1, name string)
+
+	// Value returns the current value and its maximum. Required.
+	Value func() (v, top int)
+	// Step changes the value by delta detents and reports whether it moved.
+	// Required unless ReadOnly.
+	Step func(delta int) bool
+	// ReadOnly says the page only shows the value: no Step.
+	ReadOnly bool
+	// Confirm is called on ENTER (leave the page keeping the value); nil does nothing.
+	Confirm func()
+
+	// W and H are the page size; zero is 128 by 64.
+	W, H uint16
+	// Layout places the parts; the zero value lays them out from the context.
+	Layout Layout
+	// Dial is the dial's look; the zero value is the knob.
+	Dial DialKind
+	// PotRadius is the radius of a DialPot; zero is 21.
+	PotRadius int16
+	// Font draws label, unit, title and scale ends. nil uses ui.DefaultFont.
+	Font tinyfont.Fonter
+	// Digits is the big-digit font; nil uses draw.Digits5x7.
+	Digits *draw.BlockFont
+	// Format appends the number to dst, which has room for 16 bytes (a longer
+	// result is cut); nil is IntFormat.
+	Format func(dst []byte, v int) []byte
+
+	// Label and Unit are the small text under the number.
+	Label, Unit string
+	// ScaleLo and ScaleHi are the ends of the scale along the bottom, "" for none.
+	ScaleLo, ScaleHi string
+
+	// Marks are drawn after the page body, on top of it (a CLIP tag, a BYPASS badge).
+	Marks []Mark
+}
+
+// Mark is a status badge drawn over a page when On returns true. Draw gets the
+// display itself, in display coordinates.
+type Mark struct {
+	On   func() bool
+	Draw func(c fb.Canvas)
+}
+
+// IntFormat appends v in decimal to dst (the default Format, named so a custom
+// Format can call it).
+func IntFormat(dst []byte, v int) []byte { return strconv.AppendInt(dst, int64(v), 10) }
+
+// Page is a value page. It is a ui.Widget.
+type Page struct {
+	ui.WidgetBase
+	spec Spec
+	num  [16]byte
+}
+
+// New builds a page from spec. It allocates the Page once.
+//
+// It panics at setup when: Value is nil; Step is nil and ReadOnly is false (a
+// page that looks alive and ignores the knob); a Mark has a nil On or a nil Draw
+// (the crash would come later, the first time the badge turns on).
+func New(spec Spec) *Page {
+	if spec.Value == nil {
+		panic("valuepage.New: Value is nil")
+	}
+	if spec.Step == nil && !spec.ReadOnly {
+		panic("valuepage.New: Step is nil and ReadOnly is false: the page would ignore the knob")
+	}
+	for i, m := range spec.Marks {
+		if m.On == nil || m.Draw == nil {
+			panic("valuepage.New: Mark " + strconv.Itoa(i) + " has a nil On or Draw")
+		}
+	}
+	if spec.Font == nil {
+		spec.Font = ui.DefaultFont
+	}
+	if spec.Digits == nil {
+		spec.Digits = draw.Digits5x7
+	}
+	if spec.Format == nil {
+		spec.Format = IntFormat
+	}
+	if spec.PotRadius == 0 {
+		spec.PotRadius = 21
+	}
+	if spec.W == 0 || spec.H == 0 {
+		spec.W, spec.H = 128, 64
+	}
+	return &Page{WidgetBase: ui.NewWidgetBase(spec.W, spec.H), spec: spec}
+}
+
+// Draw implements ui.Widget. The context's display must be an fb.Canvas.
+func (p *Page) Draw(ctx ui.Context) {
+	c, ok := ctx.D().(fb.Canvas)
+	if !ok {
+		panic("valuepage: the display of the context is not an fb.Canvas")
+	}
+	s := &p.spec
+	ox, oy := ctx.DisplayPos()
+	w, h := ctx.Size()
+	l := s.Layout
+	if l == (Layout{}) {
+		l = auto(int16(w), int16(h))
+	}
+	if l.Scale < 1 {
+		l.Scale = 3
+	}
+	v, top := s.Value()
+
+	if s.Header != nil {
+		icon, name := s.Header()
+		icon.Draw(c, ox, oy, 1, fb.Lit)
+		ui.DrawText(c, s.Font, ox+14, oy+9, name, fb.Lit)
+	}
+	switch s.Dial {
+	case DialKnob:
+		draw.Knob(c, fb.Lit, ox+l.DialX, oy+l.DialY, v, top)
+	case DialPot:
+		draw.Pot(c, fb.Lit, ox+l.DialX, oy+l.DialY, s.PotRadius, v, top)
+	}
+	num := s.Format(p.num[:0], v)
+	if len(num) > len(p.num) {
+		num = num[:len(p.num)]
+	}
+	s.Digits.Draw(c, ox+l.NumberX, oy+l.NumberY, l.Scale, fb.Lit, num)
+	if s.Label != "" {
+		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.LabelY, s.Label, fb.Lit)
+	}
+	if s.Unit != "" {
+		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.UnitY, s.Unit, fb.Lit)
+	}
+	if s.ScaleLo != "" {
+		ui.DrawText(c, s.Font, ox+2, oy+int16(h)-1, s.ScaleLo, fb.Lit)
+	}
+	if s.ScaleHi != "" {
+		ui.DrawText(c, s.Font, ox+int16(w)-2-ui.TextWidth(s.Font, s.ScaleHi), oy+int16(h)-1, s.ScaleHi, fb.Lit)
+	}
+	for i := range s.Marks {
+		if s.Marks[i].On() {
+			s.Marks[i].Draw(c)
+		}
+	}
+}
+
+// Interact implements ui.Widget: NEXT and PREV call Step(+1 or -1) and are
+// handled (also at the end of the range); ENTER calls Confirm. A read-only page
+// handles neither. The value is live: there is nothing to apply.
+func (p *Page) Interact(cmd ui.UserCommand) bool {
+	switch cmd {
+	case ui.NEXT, ui.PREV:
+		if p.spec.ReadOnly {
+			return false
+		}
+		d := 1
+		if cmd == ui.PREV {
+			d = -1
+		}
+		p.spec.Step(d)
+		return true
+	case ui.ENTER:
+		if p.spec.Confirm == nil {
+			return false
+		}
+		p.spec.Confirm()
+		return true
+	}
+	return false
+}
