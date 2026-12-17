@@ -31,7 +31,8 @@ button 7120 6272 2712 2712 0 0
 radio 7504 6064 2736 2736 0 0
 label 6872 6888 2792 2792 0 0
 bar 7120 6640 2712 2712 0 0
-hold -60 -140 -28 -28 0 0
+# hold re-recorded from scripts/overhead.sh at e57c2396028ebb6ee6a462d0ed61d5f9f2a55f01 (fmt left package gesture in f5607fb, -4,320 B); the other lines of this section are as measured at 5363c086.
+hold -4380 -4460 -60 -60 0 0
 tabs 11768 10472 2792 2792 0 0
 chart 15456 14368 2712 2712 0 0
 canvas 8384 7520 0 0 0 0
