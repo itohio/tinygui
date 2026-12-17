@@ -35,6 +35,7 @@ A retained widget tree for TinyGo microcontrollers, drawn by full redraw into an
   - [[concurrency]]: goroutines, scheduler, watchdog
   - [[design-intent]]: the author's goals and roadmap (former `DESIGN.md`), with drift
   - [[animation-design]]: the `animation` package (former `animation/DESIGN.md`)
+  - [[drawing-helpers]]: the `draw` package: outline, invert, bitmaps, dials, big digits, scaled text, plot
 - [[examples]]: the demos and tools, how to build them, current status
 - [[analysis]]: baseline measurements, findings, improvement analysis
 
