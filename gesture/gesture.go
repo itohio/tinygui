@@ -3,8 +3,9 @@
 //
 // The pattern: the board debounces, this package interprets. Whatever reads
 // the pins (a driver, a poll loop, a test) filters bounce and reports each
-// clean press or release as an Edge with a millisecond timestamp; a Detector
-// fed with those edges and a clock tick says what the user did. The package
+// clean press or release as an Edge with a millisecond timestamp (a Debouncer
+// does that from raw pin levels); a Detector fed with those edges and a clock
+// tick says what the user did. The package
 // imports only the standard library and knows no board.
 //
 // # Use
