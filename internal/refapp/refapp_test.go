@@ -121,20 +121,20 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 	ml.SetLines(lines)
 	log := widget.NewInteractiveLog(100, 11, 3, widget.WithMultilineFont(font), widget.WithMultilineColor(fg))
 	log.SetCapacity(8)
-	sc := widget.NewScope(100, 50, widget.ScopeStyle{BG: bg, Grid: track, Axis: track, Trace: good, Marker: acc})
+	sc := widget.NewScope(100, 50, theme)
 	sc.Samples, sc.Hi, sc.Trigger, sc.TrigAt = samples, 50, 20, 30
-	sb := widget.NewStatBand(162, 26, 3, statStyle, widget.WithBandZone(1))
+	sb := widget.NewStatBand(162, 26, 3, theme, widget.WithBandZone(1))
 	for i := range 200 { // wrapped: Draw reads across the ring buffer's end
 		sb.Push(float32(i%7-3)/2, float32(i%5)/2, uint8(i%3))
 	}
 	rows := []ui.Widget{widget.NewLabel(80, 11, font, func() string { return "row" }, fg),
 		widget.NewLabel(80, 11, font, func() string { return "row" }, fg)}
 	host := container.NewOverlay(container.New[ui.Widget](W, BandH))
-	ddw := widget.NewDropdown(60, style, []string{"a", "b"}, &dd, nil)
+	ddw := widget.NewDropdown(60, theme, []string{"a", "b"}, &dd, nil)
 	host.Base.(*container.Base[ui.Widget]).Items = []ui.Widget{ddw}
 	ddw.SetParent(host.Base)
 	host.Draw(&ctx)
-	dialog := widget.NewDialog(style, "Title", []string{"text"}, []string{"Yes", "No"}, func(int) {}, func() {})
+	dialog := widget.NewDialog(theme, "Title", []string{"text"}, []string{"Yes", "No"}, func(int) {}, func() {})
 	anim := animation.NewEaseInOut(1000)
 	animV, from, to := [1]float32{}, [1]float32{0}, [1]float32{100}
 	anim.Start(from[:], to[:], 0)
@@ -153,8 +153,8 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 		{"MultiGauge", widget.NewMultiGauge[float32](80, 10, 0, 100, &mix, cols, track, fg), nil},
 		{"VolumeGauge", widget.NewVolumeGauge[float32](80, 12, &f32, 0, 100, 10, good, track), nil},
 		{"SolidGauge", widget.NewSolidGauge[float32](80, 12, &f32, 0, 100, acc, track), nil},
-		{"Ring", widget.NewRing[float32](60, 60, &f32, 0, 100, ringStyle, widget.WithPercentLabel()), nil},
-		{"Ring(round, ccw, custom label)", widget.NewRing[float32](50, 40, &f32, 0, 100, ringStyle,
+		{"Ring", widget.NewRing[float32](60, 60, &f32, 0, 100, theme, widget.WithPercentLabel()), nil},
+		{"Ring(round, ccw, custom label)", widget.NewRing[float32](50, 40, &f32, 0, 100, theme,
 			widget.WithCap(widget.RingCapRound), widget.WithCounterClockwise(), widget.WithStartAngle(225),
 			widget.WithThickness(9), widget.WithLabel(func() string { return "cal" })), nil},
 		{"Bitmap16", widget.NewBitmap16(16, 16, pix16), nil},
@@ -261,7 +261,7 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 	// a ring whose value changes every draw: the arc's geometry is
 	// recomputed (float32 sine/cosine), the percent label reformatted
 	ringV := float32(0)
-	ring := widget.NewRing[float32](60, 60, &ringV, 0, 100, ringStyle, widget.WithPercentLabel(), widget.WithCap(widget.RingCapRound))
+	ring := widget.NewRing[float32](60, 60, &ringV, 0, 100, theme, widget.WithPercentLabel(), widget.WithCap(widget.RingCapRound))
 	fillRing := func() {
 		ringV += 7.3
 		if ringV > 110 {
@@ -343,7 +343,7 @@ func TestFirstDrawDoesNotAllocate(t *testing.T) {
 			return widget.NewCellGrid(8, 8, 4, 1, widget.CellRound, cells, []color.RGBA{fg, bg}, bg)
 		}},
 		{"StatBand", func() ui.Widget {
-			return widget.NewStatBand(162, 26, 3, statStyle, widget.WithBandZone(1))
+			return widget.NewStatBand(162, 26, 3, theme, widget.WithBandZone(1))
 		}},
 	}
 	const copies = 20

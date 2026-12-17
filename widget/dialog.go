@@ -1,22 +1,11 @@
 package widget
 
 import (
-	"image/color"
-
 	ui "github.com/itohio/tinygui"
-	"tinygo.org/x/tinyfont"
 )
 
-// OverlayStyle is how dialogs and dropdown lists look.
-type OverlayStyle struct {
-	Font   tinyfont.Fonter
-	LineH  int16 // height of a text row
-	FG, BG color.RGBA
-	Border color.RGBA
-	Accent color.RGBA // title, selected option
-}
-
-func (s *OverlayStyle) baseline(y int16) int16 { return y + s.LineH - 3 }
+// baseline is the text baseline of a row of the theme's height starting at y.
+func baseline(th *ui.Theme, y int16) int16 { return y + th.LineH - 3 }
 
 const dialogPad = 6
 
@@ -32,7 +21,7 @@ const dialogPad = 6
 // callback, so a callback can open the next dialog.
 type Dialog struct {
 	ui.WidgetBase
-	style    OverlayStyle
+	th       *ui.Theme
 	title    string
 	lines    []string
 	options  []string
@@ -43,28 +32,29 @@ type Dialog struct {
 }
 
 // NewDialog sizes the dialog to its text. onChoose and onCancel may be nil.
-func NewDialog(style OverlayStyle, title string, lines, options []string, onChoose func(int), onCancel func()) *Dialog {
-	d := &Dialog{style: style, title: title, lines: lines, options: options, onChoose: onChoose, onCancel: onCancel}
+func NewDialog(th *ui.Theme, title string, lines, options []string, onChoose func(int), onCancel func()) *Dialog {
+	th = ui.ThemeOr(th)
+	d := &Dialog{th: th, title: title, lines: lines, options: options, onChoose: onChoose, onCancel: onCancel}
 	d.vertical = len(options) > 2
-	w := ui.TextWidth(style.Font, title)
+	w := ui.TextWidth(th.Font, title)
 	for _, l := range lines {
-		w = max(w, ui.TextWidth(style.Font, l))
+		w = max(w, ui.TextWidth(th.Font, l))
 	}
 	rows := 1 + len(lines)
 	if d.vertical {
 		for _, o := range options {
-			w = max(w, ui.TextWidth(style.Font, o)+8)
+			w = max(w, ui.TextWidth(th.Font, o)+8)
 		}
 		rows += len(options)
 	} else if len(options) > 0 {
 		row := int16(0)
 		for _, o := range options {
-			row += ui.TextWidth(style.Font, o) + 12 + dialogPad
+			row += ui.TextWidth(th.Font, o) + 12 + dialogPad
 		}
 		w = max(w, row-dialogPad)
 		rows++
 	}
-	d.WidgetBase = ui.NewWidgetBase(uint16(w+2*dialogPad), uint16(int16(rows)*style.LineH+2*dialogPad+4))
+	d.WidgetBase = ui.NewWidgetBase(uint16(w+2*dialogPad), uint16(int16(rows)*th.LineH+2*dialogPad+4))
 	return d
 }
 
@@ -118,16 +108,17 @@ func (d *Dialog) Draw(ctx ui.Context) {
 	disp := ctx.D()
 	x, y := ctx.DisplayPos()
 	w, h := int16(d.Width), int16(d.Height)
-	s := &d.style
-	ui.FillRect(disp, x, y, w, h, s.BG)
-	ui.StrokeRect(disp, x, y, w, h, s.Border)
+	s := d.th
+	normal, picked := s.Colors(ui.StateNormal), s.Colors(ui.StateSelected)
+	ui.FillRect(disp, x, y, w, h, normal.BG)
+	ui.StrokeRect(disp, x, y, w, h, normal.Border)
 	tx, ty := x+dialogPad, y+dialogPad
-	ui.DrawText(disp, s.Font, tx, s.baseline(ty), d.title, s.Accent)
+	ui.DrawText(disp, s.Font, tx, baseline(s, ty), d.title, s.Accent)
 	ty += s.LineH
-	ui.FillRect(disp, tx, ty, w-2*dialogPad, 1, s.Border)
+	ui.FillRect(disp, tx, ty, w-2*dialogPad, 1, normal.Border)
 	ty += 3
 	for _, l := range d.lines {
-		ui.DrawText(disp, s.Font, tx, s.baseline(ty), l, s.FG)
+		ui.DrawText(disp, s.Font, tx, baseline(s, ty), l, normal.FG)
 		ty += s.LineH
 	}
 	for i, o := range d.options {
@@ -135,14 +126,14 @@ func (d *Dialog) Draw(ctx ui.Context) {
 		if d.vertical {
 			ow = w - 2*dialogPad
 		}
-		fg := s.FG
+		fg := normal.FG
 		if i == d.sel {
-			ui.FillRect(disp, tx, ty, ow, s.LineH, s.Accent)
-			fg = s.BG
+			ui.FillRect(disp, tx, ty, ow, s.LineH, picked.BG)
+			fg = picked.FG
 		} else {
-			ui.StrokeRect(disp, tx, ty, ow, s.LineH, s.Border)
+			ui.StrokeRect(disp, tx, ty, ow, s.LineH, normal.Border)
 		}
-		ui.DrawText(disp, s.Font, tx+6, s.baseline(ty), o, fg)
+		ui.DrawText(disp, s.Font, tx+6, baseline(s, ty), o, fg)
 		if d.vertical {
 			ty += s.LineH
 		} else {

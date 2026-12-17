@@ -81,6 +81,57 @@ func (f *Fill) Direct() {
 
 func (f *Fill) Frame() []byte { return f.m.Bytes() }
 
+// ---------------------------------------------------------------- theme
+
+// Themed is a row of option cells coloured through ui.Theme.Colors, one state
+// per cell, against the same cells with the four colour sets written in as
+// constants (what a widget did before it took a Theme). 24 cells, each a
+// fill, an outline and a text-coloured dot.
+type Themed struct {
+	m  *fb.Mono
+	c  fb.Canvas
+	th *ui.Theme
+}
+
+func NewThemed() *Themed {
+	m := fb.NewMono(W, H, fb.Pages)
+	th := &ui.Theme{FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
+	return &Themed{m: m, c: m, th: th}
+}
+
+// themedConst is the colours Theme.Colors derives for the theme above, in
+// state order (normal, selected, active, disabled).
+var themedConst = [4]ui.Colors{
+	{FG: fb.Lit, BG: fb.Dark, Border: fb.Lit},
+	{FG: fb.Dark, BG: fb.Lit, Border: fb.Lit},
+	{FG: fb.Dark, BG: fb.Lit, Border: fb.Lit},
+	{FG: fb.Lit, BG: fb.Dark, Border: fb.Lit},
+}
+
+func cell(c fb.Canvas, x, y, w, h int16, k ui.Colors) {
+	c.Fill(x, y, w, h, k.BG)
+	c.Fill(x, y, w, 1, k.Border)
+	c.Fill(x+1, y+1, 1, 1, k.FG)
+}
+
+func (t *Themed) Via() {
+	t.m.Clear(fb.Dark)
+	for i := range 24 {
+		x, y, w, h := rect(i)
+		cell(t.c, x, y, w+2, h+1, t.th.Colors(ui.State(i%4)))
+	}
+}
+
+func (t *Themed) Direct() {
+	t.m.Clear(fb.Dark)
+	for i := range 24 {
+		x, y, w, h := rect(i)
+		cell(t.c, x, y, w+2, h+1, themedConst[i%4])
+	}
+}
+
+func (t *Themed) Frame() []byte { return t.m.Bytes() }
+
 // ---------------------------------------------------------------- knob
 
 // Knob is draw.Knob on an fb.Canvas against the same drawing written on a
@@ -230,11 +281,12 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b := NewFill(), NewKnob(), NewPage(), NewBanded()
+	f, k, p, b, th := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
 		{"page", "valuepage.Page through a Context vs its calls written out", p.Via, p.Direct, p.Frame},
 		{"banded", "fb.PaintPages (8 passes, 1-page scratch) vs one full frame", b.Via, b.Direct, b.Frame},
+		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

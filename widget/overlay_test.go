@@ -21,7 +21,7 @@ func (nopDisplay) FillRectangle(int16, int16, int16, int16, color.RGBA) error   
 func (nopDisplay) FillRectangleWithBuffer(int16, int16, int16, int16, []color.RGBA) error { return nil }
 func (nopDisplay) FillScreen(color.RGBA)                                                  {}
 
-var style = widget.OverlayStyle{Font: &tinyfont.TomThumb, LineH: 10}
+var style = &ui.Theme{Font: &tinyfont.TomThumb, LineH: 10}
 
 // recorder is a base widget that records the commands it receives.
 type recorder struct {

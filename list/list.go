@@ -30,10 +30,6 @@ package list
 import (
 	"strconv"
 
-	"image/color"
-
-	"tinygo.org/x/tinyfont"
-
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
@@ -108,17 +104,12 @@ const (
 	RowBoxed
 )
 
-// Style sets the geometry and the look of a List: sizes are pixels unless
-// stated. DefaultStyle(w, h) gives a working one for a display; set fields to
-// override.
-type Style struct {
-	// Font draws labels, values and the title. nil uses ui.DefaultFont.
-	Font tinyfont.Fonter
+// Metrics sets the geometry of a List: sizes are pixels unless stated. The
+// colours and the font are the ui.Theme the list is built with.
+// DefaultMetrics(w, h) gives working ones for a display; set fields to override.
+type Metrics struct {
 	// Row selects the row look.
 	Row RowStyle
-	// FG and BG are the text and background colours; a colour with no alpha
-	// (the zero value) is fb.Lit and fb.Dark.
-	FG, BG color.RGBA
 	// RowH is the height of a row; Gap is the space between rows (RowBoxed);
 	// TitleH the title bar above the rows (0: none, even with a Title).
 	RowH, Gap, TitleH int16
@@ -140,11 +131,11 @@ type Style struct {
 	Scrollbar draw.ScrollbarStyle
 }
 
-// DefaultStyle is a Style that works for a w by h display: 16 px rows, as many
+// DefaultMetrics is a Metrics that works for a w by h display: 16 px rows, as many
 // rows as fit, one row of context above the cursor, the scrollbar at the right
 // edge, no title bar.
-func DefaultStyle(w, h int16) Style {
-	return Style{
+func DefaultMetrics(w, h int16) Metrics {
+	return Metrics{
 		RowH: 16, Window: max(int(h)/16, 1), Lead: 1,
 		Pad: 5, TextX: 20, ValueRight: w - 9,
 		Scrollbar: draw.ScrollbarStyle{X: w - 3, Height: h},
@@ -152,7 +143,7 @@ func DefaultStyle(w, h int16) Style {
 }
 
 // Title is the bar above the rows: an icon and a name, drawn once per frame when
-// Style.TitleH > 0.
+// Metrics.TitleH > 0.
 type Title struct {
 	Icon draw.Bitmap1
 	Name string
@@ -162,7 +153,8 @@ type Title struct {
 type List struct {
 	ui.WidgetBase
 	rows  []*Row
-	style Style
+	th    *ui.Theme
+	style Metrics
 	title Title
 	idx   int
 	top   int
@@ -175,7 +167,7 @@ type List struct {
 // It panics at setup when: style.Window < 1 or style.RowH < 1 (a list that
 // draws nothing); a row is nil; a row does not have exactly one of Child, Do,
 // Back, Static.
-func New(style Style, title Title, rows ...*Row) *List {
+func New(th *ui.Theme, style Metrics, title Title, rows ...*Row) *List {
 	if style.Window < 1 || style.RowH < 1 {
 		panic("list.New: Window " + strconv.Itoa(style.Window) + " and RowH " + strconv.Itoa(int(style.RowH)) + " must be at least 1")
 	}
@@ -193,19 +185,10 @@ func New(style Style, title Title, rows ...*Row) *List {
 			panic("list.New: row " + strconv.Itoa(i) + " " + strconv.Quote(r.Label) + " must have exactly one of Child, Do, Back, Static, has " + strconv.Itoa(n))
 		}
 	}
-	if style.Font == nil {
-		style.Font = ui.DefaultFont
-	}
-	if style.FG.A == 0 {
-		style.FG = fb.Lit
-	}
-	if style.BG.A == 0 {
-		style.BG = fb.Dark
-	}
 	if style.TextBase == 0 {
 		style.TextBase = style.RowH * 3 / 4
 	}
-	l := &List{WidgetBase: ui.NewWidgetBase(0, 0), rows: rows, style: style, title: title}
+	l := &List{WidgetBase: ui.NewWidgetBase(0, 0), rows: rows, th: ui.ThemeOr(th), style: style, title: title}
 	for _, r := range rows {
 		r.owner = l
 		r.SetParent(l)
@@ -234,11 +217,12 @@ func (l *List) Draw(ctx ui.Context) {
 		panic("list: the display of the context is not an fb.Canvas")
 	}
 	s := &l.style
+	th := l.th
 	ox, oy := ctx.DisplayPos()
 	w, _ := ctx.Size()
 	if s.TitleH > 0 {
-		l.title.Icon.Draw(c, ox, oy, 1, s.FG)
-		ui.DrawText(c, s.Font, ox+14, oy+s.TitleH-3, l.title.Name, s.FG)
+		l.title.Icon.Draw(c, ox, oy, 1, th.FG)
+		ui.DrawText(c, th.Font, ox+14, oy+s.TitleH-3, l.title.Name, th.FG)
 	}
 	rowW := int16(w)
 	if s.Scrollbar.Height > 0 {
@@ -251,13 +235,14 @@ func (l *List) Draw(ctx ui.Context) {
 	if s.Scrollbar.Height > 0 {
 		bar := s.Scrollbar
 		bar.X += ox
-		draw.Scrollbar(c, bar, s.FG, len(l.rows), l.top, s.Window)
+		draw.Scrollbar(c, bar, th.FG, len(l.rows), l.top, s.Window)
 	}
 }
 
 func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 	s := &l.style
-	fg, bg := s.FG, s.BG
+	th := l.th
+	fg, bg := th.FG, th.BG
 	if s.Row == RowBoxed {
 		if cursor {
 			ui.FillRect(c, x, y, w, s.RowH, fg)
@@ -272,10 +257,10 @@ func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 		tx = s.TextX
 	}
 	base := y + s.TextBase
-	ui.DrawText(c, s.Font, x+tx, base, r.Label, fg)
+	ui.DrawText(c, th.Font, x+tx, base, r.Label, fg)
 	if r.Value != nil {
 		v := r.Value(l.buf[:0])
-		ui.DrawTextBytes(c, s.Font, x+s.ValueRight-ui.TextWidthBytes(s.Font, v), base, v, fg)
+		ui.DrawTextBytes(c, th.Font, x+s.ValueRight-ui.TextWidthBytes(th.Font, v), base, v, fg)
 	}
 	if r.Dim != nil && r.Dim() {
 		for j := y; j < y+s.RowH; j++ {
@@ -292,7 +277,7 @@ func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 }
 
 // Interact implements ui.Widget: NEXT and PREV move the cursor (it stops at the
-// ends, or wraps with Style.Wrap), ENTER runs a Do row or a Back row. ENTER on a
+// ends, or wraps with Metrics.Wrap), ENTER runs a Do row or a Back row. ENTER on a
 // Child row is the navigator's: it opens the child as the list's item.
 func (l *List) Interact(cmd ui.UserCommand) bool {
 	n := len(l.rows)

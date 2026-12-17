@@ -1,6 +1,6 @@
 # What tinygui's abstractions cost
 
-`scripts/overhead.sh` measures four abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
+`scripts/overhead.sh` measures five abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
 
 | pair | via the abstraction | direct |
 |---|---|---|
@@ -8,6 +8,7 @@
 | `knob` | `draw.Knob` on an `fb.Canvas` | the same drawing on a `*fb.Mono` |
 | `page` | `valuepage.Page` drawn through a `ui.Context` | the calls its `Draw` makes, written out with the page's numbers |
 | `banded` | `fb.PaintPages`: one-page scratch, the screen drawn 8 times | one full frame drawn once |
+| `theme` | colours from `ui.Theme.Colors(state)`, 24 cells | the same colours as constants |
 
 ## How to run it
 
@@ -23,7 +24,7 @@ It needs `go` and `tinygo` and fetches nothing. Sizes come from `tinygo build -s
 2. **`PaintPages` runs the screen 8 times: about +50 % time for 896 B less frame RAM.** Each page clears, draws the whole scene clipped to 8 rows, and writes. The trade is deliberate for a panel with no buffer. Cheaper design to consider: let a drawer say which rows it touches, so a page skips what lies outside it; `ui.Clipper` already tells `draw` helpers the band, but the scene's own loops still run 8 times (a list of 24 rectangles does 24 `Fill` calls per page).
 3. **`valuepage` and its `Context`: +2,400 B flash** over the same calls written out (page 18,192 B, direct 15,792 B). It carries the `Spec` with its closures, the `Layout`, the Marks and the draw switch for all three dial kinds, which the direct version does not link. Time is within noise. Cheaper design to consider: split the dial kinds and the optional parts (Header, ScaleLo/Hi, Marks) so a page that uses none of them links none, for instance by taking the dial as a field of function type that the caller names (`draw.Knob`) rather than an enum switch.
 
-Smaller: the interface call through `fb.Canvas` costs +64 B flash on `fill` and nothing visible in time at 24 calls on the host (a difference of about 5 % either way is noise); `draw.Knob` on a `Canvas` costs +336 B over a copy on `*Mono`. They are the price of one drawing interface for two frame types; a generic `func Knob[C Canvas](m C, ...)` would let TinyGo stencil a concrete call per frame type, at the cost of one copy of the code per type. That has not been measured here.
+Smaller: the interface call through `fb.Canvas` costs +64 B flash on `fill` and nothing visible in time at 24 calls on the host (a difference of about 5 % either way is noise); `draw.Knob` on a `Canvas` costs +336 B over a copy on `*Mono`. They are the price of one drawing interface for two frame types; a generic `func Knob[C Canvas](m C, ...)` would let TinyGo stencil a concrete call per frame type, at the cost of one copy of the code per type. That has not been measured here. The theme: `Theme.Colors(state)` costs +976 B flash in the `theme` pair (2,000 B via, 1,024 B direct, which also includes the `ui` package the program links) and no time that a repeat run can tell from noise (-20.8 % in the table, via 1,854 to 2,608 ns and direct 2,021 to 2,546 ns across six runs); it allocates nothing. Where the 976 B come from (the lookup, or `DefaultTheme` and the font it names being linked) was not separated.
 
 ## Not measured
 

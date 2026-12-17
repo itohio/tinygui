@@ -10,7 +10,8 @@ import (
 // close it unchanged.
 type Dropdown struct {
 	ui.WidgetBase
-	style    OverlayStyle
+	th       *ui.Theme
+	disabled bool
 	options  []string
 	index    *int
 	onChange func(int, string)
@@ -19,11 +20,12 @@ type Dropdown struct {
 }
 
 // NewDropdown binds the choice to *index; onChange may be nil.
-func NewDropdown(w uint16, style OverlayStyle, options []string, index *int, onChange func(int, string)) *Dropdown {
-	d := &Dropdown{style: style, options: options, index: index, onChange: onChange}
-	d.WidgetBase = ui.NewWidgetBase(w, uint16(style.LineH+2))
+func NewDropdown(w uint16, th *ui.Theme, options []string, index *int, onChange func(int, string)) *Dropdown {
+	th = ui.ThemeOr(th)
+	d := &Dropdown{th: th, options: options, index: index, onChange: onChange}
+	d.WidgetBase = ui.NewWidgetBase(w, uint16(th.LineH+2))
 	d.list.d = d
-	d.list.WidgetBase = ui.NewWidgetBase(w, uint16(int16(len(options))*style.LineH+2))
+	d.list.WidgetBase = ui.NewWidgetBase(w, uint16(int16(len(options))*th.LineH+2))
 	return d
 }
 
@@ -31,27 +33,35 @@ func (d *Dropdown) Draw(ctx ui.Context) {
 	disp := ctx.D()
 	d.x, d.y = ctx.DisplayPos()
 	w, h := int16(d.Width), int16(d.Height)
-	s := &d.style
-	border := s.Border
-	if d.Selected() {
-		border = s.Accent
+	s := d.th
+	st := ui.StateNormal
+	switch {
+	case d.disabled:
+		st = ui.StateDisabled
+	case d.Selected():
+		st = ui.StateSelected
+	}
+	c := s.Colors(st)
+	fg := s.FG // a selected dropdown keeps its text; only its outline shows the cursor
+	if d.disabled {
+		fg = c.FG
 	}
 	ui.FillRect(disp, d.x, d.y, w, h, s.BG)
-	ui.StrokeRect(disp, d.x, d.y, w, h, border)
+	ui.StrokeRect(disp, d.x, d.y, w, h, c.Border)
 	if i := *d.index; i >= 0 && i < len(d.options) {
-		ui.DrawText(disp, s.Font, d.x+4, s.baseline(d.y+1), d.options[i], s.FG)
+		ui.DrawText(disp, s.Font, d.x+4, baseline(s, d.y+1), d.options[i], fg)
 	}
 	// a small down-pointing triangle at the right
 	ax, ay := d.x+w-10, d.y+h/2-2
 	for r := int16(0); r < 4; r++ {
-		ui.FillRect(disp, ax+r, ay+r, 7-2*r, 1, s.FG)
+		ui.FillRect(disp, ax+r, ay+r, 7-2*r, 1, fg)
 	}
 }
 
 // Open shows the list. It returns false without an overlay host or with no
 // options; the list starts on the bound index, clamped to the options.
 func (d *Dropdown) Open() bool {
-	if len(d.options) == 0 {
+	if len(d.options) == 0 || d.disabled {
 		return false
 	}
 	h := ui.FindOverlayHost(d)
@@ -72,6 +82,13 @@ func (d *Dropdown) Open() bool {
 
 // Activate opens the list (ui.Activator: a Navigator's Enter opens it).
 func (d *Dropdown) Activate() bool { return d.Open() }
+
+// SetEnabled turns the dropdown on or off. A disabled one is drawn in the
+// theme's disabled colours, does not open, and the navigator skips it.
+func (d *Dropdown) SetEnabled(on bool) { d.disabled = !on }
+
+// Enabled implements ui.EnableState.
+func (d *Dropdown) Enabled() bool { return !d.disabled }
 
 func (d *Dropdown) Interact(cmd ui.UserCommand) bool {
 	if cmd == ui.ENTER {
@@ -117,17 +134,18 @@ func (l *dropdownList) close() {
 func (l *dropdownList) Draw(ctx ui.Context) {
 	disp := ctx.D()
 	x, y := ctx.DisplayPos()
-	s := &l.d.style
+	s := l.d.th
+	normal, picked := s.Colors(ui.StateNormal), s.Colors(ui.StateSelected)
 	w, h := int16(l.Width), int16(l.Height)
-	ui.FillRect(disp, x, y, w, h, s.BG)
-	ui.StrokeRect(disp, x, y, w, h, s.Accent)
+	ui.FillRect(disp, x, y, w, h, normal.BG)
+	ui.StrokeRect(disp, x, y, w, h, picked.Border)
 	for i, o := range l.d.options {
 		ry := y + 1 + int16(i)*s.LineH
-		fg := s.FG
+		fg := normal.FG
 		if i == l.sel {
-			ui.FillRect(disp, x+1, ry, w-2, s.LineH, s.Accent)
-			fg = s.BG
+			ui.FillRect(disp, x+1, ry, w-2, s.LineH, picked.BG)
+			fg = picked.FG
 		}
-		ui.DrawText(disp, s.Font, x+4, s.baseline(ry), o, fg)
+		ui.DrawText(disp, s.Font, x+4, baseline(s, ry), o, fg)
 	}
 }

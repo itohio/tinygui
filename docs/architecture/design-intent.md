@@ -37,13 +37,13 @@ One rule decides how a constructor takes its inputs, by the role of each input �
 |---|---|---|---|
 | **Required**: the size and what the widget shows or edits | positional parameters, in that order (size, then content or bound value) | the widget can't be drawn or used without it | `widget.NewInteractiveLabelChoice(width, height, items, opts...)` |
 | **Optional knob**: a behaviour or setting with a sensible default | functional option (`With…`) after the positional ones | it has a default, or only some callers set it (ranges, steps, callbacks such as on-change) | `widget.WithRange(10, 100)` on `NewInteractiveLabel` |
-| **Shared appearance**: font, colours, line height used by many widgets alike | a Style/Theme struct, passed whole (positional when the widget needs it, else an option) | several widgets should look the same and change together | `widget.OverlayStyle{Font, LineH, FG, BG, Accent, Border}` for dialogs and dropdowns |
+| **Shared appearance**: font, colours, line height used by many widgets alike | a Style/Theme struct, passed whole (positional when the widget needs it, else an option) | several widgets should look the same and change together | `*ui.Theme` (theme.go): font, line height, palette and the colours of each state, for every widget |
 | **A list of items**, each with several fields | a slice of Spec structs | the items are data (a name, a builder, a value) rather than separate widgets | `container.PageSpec{Name, Build}` for `NewPages` |
 | **App or board wiring**: hardware, sinks, clocks the app plugs in | a Config struct — only in apps and board code, never for a library widget's knobs | it describes the environment, not the widget | `tinytufty2040` `app.Config{Sampler, Log, DurationAdd, …}` |
 
-Order: positional size, positional content, then the Style when required, then options (`New…(w, h, content…, style, opts...)`). A constructor with more than about five positional parameters is a sign that some of them are knobs or appearance.
+Order: positional size, positional content, then the `*ui.Theme` when the widget draws (nil: `ui.DefaultTheme`), then options (`New…(w, h, content…, style, opts...)`). A constructor with more than about five positional parameters is a sign that some of them are knobs or appearance.
 
-Migration (one small commit each): `Toggle` (10 positional), `CellGrid` (8), `Dialog`, `Dropdown`. Done: `Pages` (`PagesConfig` → `WithKeep`/`WithHistory`/`WithOnRelease`, default keeps every page), `Scope` (five colours → `ScopeStyle`).
+Migration (one small commit each): `Toggle` (10 positional), `CellGrid` (8), `Dialog`, `Dropdown`. Done: `Pages` (`PagesConfig` → `WithKeep`/`WithHistory`/`WithOnRelease`, default keeps every page), `Scope` (five colours → `ScopeStyle`). Then the per-widget style structs (`OverlayStyle`, `RingStyle`, `ScopeStyle`, `StatBandStyle`, and the colours and font of `list.Style`) became one `ui.Theme`; what stayed in `list` is the geometry, as `list.Metrics`.
 
 ## Planned (not built at `b140156`)
 

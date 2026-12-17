@@ -33,13 +33,9 @@ var (
 	track = color.RGBA{40, 44, 60, 255}
 	good  = color.RGBA{80, 200, 120, 255}
 	acc   = color.RGBA{0, 190, 210, 255}
-	style = widget.OverlayStyle{Font: font, LineH: 12, FG: fg, BG: bg, Border: track, Accent: acc}
+	theme = &ui.Theme{Font: font, LineH: 12, FG: fg, BG: bg, Border: track, Accent: acc, Dim: track,
+		Ok: good, Warn: acc, Bad: fg}
 )
-
-var ringStyle = widget.RingStyle{Track: track, Fill: acc, BG: bg, Font: font, Label: fg}
-
-var statStyle = widget.StatBandStyle{BG: bg, Zone: track, Threshold: acc, Drift: fg,
-	States: [3]color.RGBA{good, acc, fg}}
 
 // App is the reference UI: a root column of a page area (container.Pages)
 // over an Overlay, a navigator per page, animated values.
@@ -121,7 +117,7 @@ func New() *App {
 		container.WithChildren[ui.Widget](header, a.pages))
 	a.overlay = container.NewOverlay(a.root)
 	a.ctx = ui.NewContext(a.FB, W, H, 0, 0)
-	a.dialog = widget.NewDialog(style, "Reset?", []string{"All values return."}, []string{"Yes", "No"}, func(int) {}, func() {})
+	a.dialog = widget.NewDialog(theme, "Reset?", []string{"All values return."}, []string{"Yes", "No"}, func(int) {}, func() {})
 	for i := range specs { // build every page and draw it once: first draws size their buffers
 		a.Show(i)
 		a.Frame()
@@ -146,7 +142,7 @@ func (a *App) pageWidgets() ui.Widget {
 		widget.NewGauge[float32](100, 10, &a.curve[0], 0, 100, acc, track),
 		widget.NewVerticalGauge[float32](10, 40, &a.level, 0, 100, good, track),
 		// the animated value: the arc and its percent label change every frame
-		widget.NewRing[float32](40, 40, &a.curve[0], 0, 100, ringStyle,
+		widget.NewRing[float32](40, 40, &a.curve[0], 0, 100, theme,
 			widget.WithPercentLabel(), widget.WithCap(widget.RingCapRound), widget.WithThickness(6)),
 		widget.NewMultiGauge[float32](100, 10, 0, 100, &a.mix, []color.RGBA{acc, good, fg}, track, fg),
 		widget.NewVolumeGauge[float32](100, 12, &a.level, 0, 100, 10, good, track),
@@ -164,12 +160,12 @@ func (a *App) pageWidgets() ui.Widget {
 // statBand is a calibration strip (ux's 26 rows, a zone of ±1 in a full
 // scale of ±3); Frame pushes a column every frame, so the soak covers Push.
 func (a *App) statBand() ui.Widget {
-	a.stat = widget.NewStatBand(150, 26, 3, statStyle, widget.WithBandZone(1))
+	a.stat = widget.NewStatBand(150, 26, 3, theme, widget.WithBandZone(1))
 	return a.stat
 }
 
 func scope(samples []uint16) ui.Widget {
-	s := widget.NewScope(150, 60, widget.ScopeStyle{BG: bg, Grid: track, Axis: track, Trace: good, Marker: acc})
+	s := widget.NewScope(150, 60, theme)
 	s.Samples, s.Lo, s.Hi, s.Trigger, s.TrigAt = samples, 0, 50, 25, 60
 	return s
 }
@@ -220,7 +216,7 @@ func (a *App) pageList() ui.Widget {
 }
 
 func (a *App) pageOverlays() ui.Widget {
-	a.dropdown = widget.NewDropdown(80, style, []string{"x1", "x2", "x4"}, &a.ddIdx, func(int, string) {})
+	a.dropdown = widget.NewDropdown(80, theme, []string{"x1", "x2", "x4"}, &a.ddIdx, func(int, string) {})
 	p := a.newPage(layout.VList(4), a.dropdown,
 		widget.NewLabel(150, 11, font, func() string { return "dialogs open over this" }, fg))
 	a.navs[3] = a.nav(p)

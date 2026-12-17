@@ -20,7 +20,7 @@ var (
 
 // drawRing draws a w×h ring of value (0..100) on a canvas pre-filled with
 // rUnset.
-func drawRing(w, h int16, value float32, style RingStyle, opts ...RingOption) *canvas {
+func drawRing(w, h int16, value float32, style *ui.Theme, opts ...RingOption) *canvas {
 	c := newCanvas(w, h)
 	for i := range c.px {
 		c.px[i] = rUnset
@@ -51,7 +51,7 @@ func colours(c *canvas) map[color.RGBA]int {
 	return m
 }
 
-var ringStyle = RingStyle{Track: rTrack, Fill: rFill}
+var ringStyle = &ui.Theme{Dim: rTrack, Accent: rFill}
 
 // At 0 % the whole ring is the track, at 100 % the fill: one colour each
 // (no BG, so the edges are hard and nothing else is painted).
@@ -167,9 +167,9 @@ func TestRingBackground(t *testing.T) {
 	check.Equal(t, rUnset, plain.at(80, 30), "right of the ring")
 	check.Equal(t, rFill, plain.at(79, 30))
 
-	style := ringStyle
+	style := *ringStyle
 	style.BG = rBG
-	bg := drawRing(100, 60, 50, style)
+	bg := drawRing(100, 60, 50, &style)
 	for _, p := range [][2]int16{{0, 0}, {50, 30}, {19, 30}, {99, 59}, {80, 30}} {
 		check.Equal(t, rBG, bg.at(p[0], p[1]), "BG at %v", p)
 	}
@@ -183,7 +183,7 @@ func TestRingBackground(t *testing.T) {
 // pixels are those of the same text drawn by WithLabel, and the box of its
 // pixels is centred within half a pixel.
 func TestRingPercentLabel(t *testing.T) {
-	style := RingStyle{Track: rTrack, Fill: rFill, Font: &proggy.TinySZ8pt7b, Label: rLabel}
+	style := &ui.Theme{Dim: rTrack, Accent: rFill, Font: &proggy.TinySZ8pt7b, FG: rLabel}
 	for _, c := range []struct {
 		value float32
 		text  string
@@ -219,7 +219,7 @@ func abs16(v int16) int16 { return max(v, -v) }
 // On a clipping display (one band of a framebuffer) the ring draws only the
 // rows inside the clip, and those as a full draw does.
 func TestRingDrawsOnlyClippedRows(t *testing.T) {
-	style := RingStyle{Track: rTrack, Fill: rFill, BG: rBG, Font: &proggy.TinySZ8pt7b, Label: rLabel}
+	style := &ui.Theme{Dim: rTrack, Accent: rFill, BG: rBG, Font: &proggy.TinySZ8pt7b, FG: rLabel}
 	full := drawRing(120, 120, 63, style, WithPercentLabel(), WithCap(RingCapRound))
 	v := float32(63)
 	r := NewRing[float32](120, 120, &v, 0, 100, style, WithPercentLabel(), WithCap(RingCapRound))

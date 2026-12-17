@@ -43,7 +43,7 @@ Owner (2026-11-12): "utilise layout algorithms properly (we should have all usef
 | `ui.OverlayHost`, `ui.FindOverlayHost` | widgets reach the host through their parents |
 | `widget.Dialog` | title, text lines, options: none = **popup**, two = **modal dialog** (button row), more = **choice question** (list); closes itself before calling back, so callbacks chain dialogs; a kept dialog opens at its first option every time (reset in `SetParent`, which `Overlay.Open` calls), however it was closed |
 | `widget.Dropdown` | **combo box**: shows the choice; ENTER opens its list under itself, above when there's no room |
-| `widget.OverlayStyle` | font, row height, colours |
+| `ui.Theme` | font, row height, palette and state colours of dialogs, dropdowns and every other widget (theme.go) |
 
 ## Still missing (TG-1b candidates)
 

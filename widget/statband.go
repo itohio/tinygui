@@ -7,17 +7,6 @@ import (
 	"tinygo.org/x/drivers"
 )
 
-// StatBandStyle is how stat bands look (shared appearance): the six strips
-// of a calibration page share one, so they change together.
-type StatBandStyle struct {
-	BG        color.RGBA    // behind the trace; zero value: not painted
-	Zone      color.RGBA    // the tolerance zone, centre ± threshold (see WithBandZone); zero value: not painted
-	Threshold color.RGBA    // dashed 1-px lines at the zone's edges; zero value: none
-	Drift     color.RGBA    // the mean's 1-px line
-	States    [3]color.RGBA // the band's colour by column state: 0 settled, 1 warn, 2 bad
-	BandAlpha uint8         // the band's opacity over Zone/BG (0..255; ux: ~40 % = 102; 0 means 102)
-}
-
 // StatBandOption is an optional knob of NewStatBand (convention: knobs with
 // a sensible default are functional options).
 type StatBandOption func(*statBandConfig)
@@ -26,6 +15,13 @@ type StatBandOption func(*statBandConfig)
 // defaults.
 type statBandConfig struct {
 	threshold float32 // the zone's half-height in data units; ≤ 0: no zone
+	alpha     uint8   // the band's opacity over the zone or background; 0: 102 (about 40 %)
+}
+
+// WithBandAlpha sets how opaque the band is over the zone and the background
+// (0..255; the default is 102, about 40 %).
+func WithBandAlpha(a uint8) StatBandOption {
+	return func(c *statBandConfig) { c.alpha = a }
 }
 
 // WithBandZone shades centre ± threshold (data units) as the tolerance
@@ -51,7 +47,8 @@ type statCol struct {
 // ring buffer with integer math only and allocates nothing.
 type StatBand struct {
 	ui.WidgetBase
-	style     StatBandStyle
+	th        *ui.Theme // BG, Dim (the zone), Accent (threshold lines), FG (the mean), Ok, Warn, Bad (the band by state)
+	alpha     uint8
 	fullScale float32
 	zoneQ     uint32 // the zone's half-height as a fraction of fullScale, in 1/65536; 0: no zone
 
@@ -70,10 +67,10 @@ type StatBand struct {
 // (dev 0); ±fullScale (data units) reaches the top and bottom edges, beyond
 // clamps. History is width columns, allocated here. Rows are stored as
 // bytes, so heights past 256 rows clamp the band to the top 256.
-func NewStatBand(width, height uint16, fullScale float32, style StatBandStyle, opts ...StatBandOption) *StatBand {
+func NewStatBand(width, height uint16, fullScale float32, th *ui.Theme, opts ...StatBandOption) *StatBand {
 	b := &StatBand{
 		WidgetBase: ui.NewWidgetBase(width, height),
-		style:      style,
+		th:         ui.ThemeOr(th),
 		fullScale:  fullScale,
 		cols:       make([]statCol, width),
 	}
@@ -83,6 +80,7 @@ func NewStatBand(width, height uint16, fullScale float32, style StatBandStyle, o
 			o(&cfg)
 		}
 	}
+	b.alpha = cfg.alpha
 	if cfg.threshold > 0 && fullScale > 0 {
 		r := cfg.threshold / fullScale
 		if r > 2 { // past the edges anyway
@@ -90,19 +88,27 @@ func NewStatBand(width, height uint16, fullScale float32, style StatBandStyle, o
 		}
 		b.zoneQ = max(1, uint32(r*65536+0.5))
 	}
-	alpha := style.BandAlpha
+	b.Restyle()
+	return b
+}
+
+// Restyle blends the band colours again from the theme's Ok, Warn, Bad, Dim and
+// BG. The other colours are read from the theme on every draw; the blended ones
+// are kept (a band is drawn from them column by column), so call Restyle after
+// changing those fields. It allocates nothing.
+func (b *StatBand) Restyle() {
+	alpha := b.alpha
 	if alpha == 0 {
 		alpha = 102
 	}
 	a := int32(alpha) + int32(alpha>>7) // 0..255 → 0..256
 	br := a + (coverFull-a)/3           // the newest column: a shade brighter
-	for i, under := range [2]color.RGBA{style.BG, style.Zone} {
-		for s, c := range style.States {
+	for i, under := range [2]color.RGBA{b.th.BG, b.th.Dim} {
+		for s, c := range [3]color.RGBA{b.th.Ok, b.th.Warn, b.th.Bad} {
 			b.band[i][s] = opaque(mixRGBA(under, c, a))
 			b.bright[i][s] = opaque(mixRGBA(under, c, br))
 		}
 	}
-	return b
 }
 
 // opaque is c with full alpha: a band blended over an unpainted (zero) BG
@@ -187,7 +193,7 @@ func (b *StatBand) Draw(ctx ui.Context) {
 		return
 	}
 	z0, z1 := b.zone()
-	st := &b.style
+	st := struct{ BG, Zone, Threshold, Drift color.RGBA }{b.th.BG, b.th.Dim, b.th.Accent, b.th.FG}
 	// background and zone: three wide runs
 	if !isZeroColor(st.BG) {
 		vfill(d, x0, y0, w, 0, z0-1, r0, r1, st.BG)

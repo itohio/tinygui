@@ -12,7 +12,7 @@ import (
 	"tinygo.org/x/tinyfont"
 )
 
-var overlayStyle = widget.OverlayStyle{Font: &tinyfont.TomThumb, LineH: 10}
+var overlayStyle = &ui.Theme{Font: &tinyfont.TomThumb, LineH: 10}
 
 // Review R-TG-1 L5: with the library's own Navigator, a modal dialog over
 // the root stops focus moves, Enter and Back (they used to move the focus

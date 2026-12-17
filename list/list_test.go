@@ -21,8 +21,8 @@ func staticRows(n int) []*list.Row {
 	return rows
 }
 
-func pedalStyle() list.Style {
-	s := list.DefaultStyle(128, 64)
+func pedalStyle() list.Metrics {
+	s := list.DefaultMetrics(128, 64)
 	s.Window = 4
 	return s
 }
@@ -43,7 +43,7 @@ func (r *refNode) SetIndex(i int) {
 func TestCursorAndWindowMatchThePedalNode(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	for n := 1; n <= 9; n++ {
-		l := list.New(pedalStyle(), list.Title{}, staticRows(n)...)
+		l := list.New(nil, pedalStyle(), list.Title{}, staticRows(n)...)
 		ref := &refNode{n: n, rows: 4}
 		for range 2000 {
 			i := rng.IntN(n+4) - 2
@@ -61,7 +61,7 @@ func TestCursorAndWindowMatchThePedalNode(t *testing.T) {
 // stops at the last row, and turning down all the way returns to the top.
 func TestTurnsWalkEveryRowAndStopAtTheEnds(t *testing.T) {
 	for n := 1; n <= 9; n++ {
-		l := list.New(pedalStyle(), list.Title{}, staticRows(n)...)
+		l := list.New(nil, pedalStyle(), list.Title{}, staticRows(n)...)
 		l.Interact(ui.PREV)
 		if l.Index() != 0 {
 			t.Fatalf("n=%d: the cursor went above the first row", n)
@@ -87,7 +87,7 @@ func TestTurnsWalkEveryRowAndStopAtTheEnds(t *testing.T) {
 func TestWrapGoesToTheOtherEnd(t *testing.T) {
 	s := pedalStyle()
 	s.Wrap = true
-	l := list.New(s, list.Title{}, staticRows(6)...)
+	l := list.New(nil, s, list.Title{}, staticRows(6)...)
 	l.Interact(ui.PREV)
 	if l.Index() != 5 || l.Top() != 2 {
 		t.Fatalf("PREV at the top: cursor %d window %d", l.Index(), l.Top())
@@ -109,12 +109,12 @@ func TestSetupPanics(t *testing.T) {
 		want string
 		f    func()
 	}{
-		"window":     {"Window", func() { list.New(noWindow, list.Title{}, static("a")) }},
-		"row height": {"RowH", func() { list.New(noRowH, list.Title{}, static("a")) }},
-		"nil row":    {"row 1 is nil", func() { list.New(pedalStyle(), list.Title{}, static("a"), nil) }},
-		"no action":  {`row 0 "idle"`, func() { list.New(pedalStyle(), list.Title{}, &list.Row{Label: "idle"}) }},
+		"window":     {"Window", func() { list.New(nil, noWindow, list.Title{}, static("a")) }},
+		"row height": {"RowH", func() { list.New(nil, noRowH, list.Title{}, static("a")) }},
+		"nil row":    {"row 1 is nil", func() { list.New(nil, pedalStyle(), list.Title{}, static("a"), nil) }},
+		"no action":  {`row 0 "idle"`, func() { list.New(nil, pedalStyle(), list.Title{}, &list.Row{Label: "idle"}) }},
 		"two actions": {`row 1 "both"`, func() {
-			list.New(pedalStyle(), list.Title{}, static("a"), &list.Row{Label: "both", Do: do, Back: true})
+			list.New(nil, pedalStyle(), list.Title{}, static("a"), &list.Row{Label: "both", Do: do, Back: true})
 		}},
 		"int value": {"nil", func() { list.IntValue(nil) }},
 	}
@@ -140,7 +140,7 @@ func ctxFor(m *fb.Mono) *ui.ContextImpl {
 func TestInvertedListDrawsTextValuesAndTheCursor(t *testing.T) {
 	level := 7
 	icon := draw.Bitmap1{"###", "#.#", "###"}
-	l := list.New(pedalStyle(), list.Title{},
+	l := list.New(nil, pedalStyle(), list.Title{},
 		&list.Row{Label: "LEVEL", Icon: icon, Value: list.IntValue(&level), Static: true},
 		static("TONE"), static("MORE"), static("DUST"), static("LAST"))
 	l.SetIndex(1)
@@ -161,10 +161,10 @@ func TestInvertedListDrawsTextValuesAndTheCursor(t *testing.T) {
 }
 
 func TestBoxedListOutlinesRowsAndFillsTheCursor(t *testing.T) {
-	s := list.DefaultStyle(128, 64)
+	s := list.DefaultMetrics(128, 64)
 	s.Row, s.RowH, s.Gap, s.Window, s.Pad = list.RowBoxed, 14, 2, 3, 4
 	s.Scrollbar = draw.ScrollbarStyle{}
-	l := list.New(s, list.Title{}, staticRows(3)...)
+	l := list.New(nil, s, list.Title{}, staticRows(3)...)
 	l.SetIndex(1)
 	got, want := fb.NewMono(128, 64, fb.Pages), fb.NewMono(128, 64, fb.Pages)
 	l.Draw(ctxFor(got))
@@ -184,7 +184,7 @@ func TestTitleAndDimAndOrigin(t *testing.T) {
 	s := pedalStyle()
 	s.RowH, s.TitleH = 13, 12
 	dim := true
-	l := list.New(s, list.Title{Icon: draw.Bitmap1{"##"}, Name: "FX"},
+	l := list.New(nil, s, list.Title{Icon: draw.Bitmap1{"##"}, Name: "FX"},
 		&list.Row{Label: "ROW", Static: true, Dim: func() bool { return dim }}, static("CURSOR"))
 	l.SetIndex(1) // the cursor inverts its own row, so keep it off the dim one
 	plain, dotted, moved := fb.NewMono(128, 64, fb.Pages), fb.NewMono(128, 64, fb.Pages), fb.NewMono(128, 64, fb.Pages)
@@ -218,10 +218,10 @@ func litCount(m *fb.Mono) (n int) {
 // The navigator walks nested lists, runs Do rows, and a Back row goes up.
 func TestNavigatorWalksChildrenRunsDoAndGoesBack(t *testing.T) {
 	done := 0
-	child := list.New(pedalStyle(), list.Title{},
+	child := list.New(nil, pedalStyle(), list.Title{},
 		&list.Row{Label: "do", Do: func() bool { done++; return true }},
 		&list.Row{Label: "BACK", Back: true})
-	root := list.New(pedalStyle(), list.Title{}, &list.Row{Label: "child", Child: child}, static("x"))
+	root := list.New(nil, pedalStyle(), list.Title{}, &list.Row{Label: "child", Child: child}, static("x"))
 	nav := ui.NewNavigator(root)
 	root.SetNavigator(nav)
 
@@ -242,7 +242,7 @@ func TestNavigatorWalksChildrenRunsDoAndGoesBack(t *testing.T) {
 }
 
 func TestBackRowWithoutANavigatorDoesNothing(t *testing.T) {
-	l := list.New(pedalStyle(), list.Title{}, &list.Row{Label: "BACK", Back: true})
+	l := list.New(nil, pedalStyle(), list.Title{}, &list.Row{Label: "BACK", Back: true})
 	if l.Interact(ui.ENTER) {
 		t.Fatal("a Back row with no navigator handled ENTER")
 	}
@@ -250,8 +250,8 @@ func TestBackRowWithoutANavigatorDoesNothing(t *testing.T) {
 
 func TestInteractRunsDoAndLeavesChildrenToTheNavigator(t *testing.T) {
 	done := 0
-	child := list.New(pedalStyle(), list.Title{}, static("c"))
-	l := list.New(pedalStyle(), list.Title{}, &list.Row{Label: "go", Do: func() bool { done++; return true }}, &list.Row{Label: "open", Child: child})
+	child := list.New(nil, pedalStyle(), list.Title{}, static("c"))
+	l := list.New(nil, pedalStyle(), list.Title{}, &list.Row{Label: "go", Do: func() bool { done++; return true }}, &list.Row{Label: "open", Child: child})
 	if !l.Interact(ui.ENTER) || done != 1 {
 		t.Fatal("ENTER did not run Do")
 	}
@@ -265,8 +265,8 @@ func TestInteractRunsDoAndLeavesChildrenToTheNavigator(t *testing.T) {
 }
 
 func TestResetAndNavigableAccessors(t *testing.T) {
-	child := list.New(pedalStyle(), list.Title{}, static("c"))
-	l := list.New(pedalStyle(), list.Title{}, static("leaf"), &list.Row{Label: "open", Child: child}, static("z"), static("y"), static("x"), static("w"))
+	child := list.New(nil, pedalStyle(), list.Title{}, static("c"))
+	l := list.New(nil, pedalStyle(), list.Title{}, static("leaf"), &list.Row{Label: "open", Child: child}, static("z"), static("y"), static("x"), static("w"))
 	l.SetActive(0)
 	if l.Active() {
 		t.Fatal("a list reports an active row")
@@ -284,7 +284,7 @@ func TestResetAndNavigableAccessors(t *testing.T) {
 func TestDrawAndInteractDoNotAllocate(t *testing.T) {
 	level := 42
 	icon := draw.Bitmap1{"###"}
-	l := list.New(pedalStyle(), list.Title{Icon: icon, Name: "T"},
+	l := list.New(nil, pedalStyle(), list.Title{Icon: icon, Name: "T"},
 		&list.Row{Label: "LEVEL", Icon: icon, Value: list.IntValue(&level), Static: true, Dim: func() bool { return true }},
 		static("TONE"), static("MORE"), static("DUST"), static("LAST"))
 	ctx := ctxFor(fb.NewMono(128, 64, fb.Pages))

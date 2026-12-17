@@ -17,8 +17,7 @@ var (
 	sbWarn  = color.RGBA{251, 191, 36, 255}
 	sbBad   = color.RGBA{248, 113, 113, 255}
 
-	sbStyle = StatBandStyle{BG: sbBG, Zone: sbZone, Threshold: sbThr, Drift: sbDrift,
-		States: [3]color.RGBA{sbOK, sbWarn, sbBad}, BandAlpha: 128}
+	sbStyle = &ui.Theme{BG: sbBG, Dim: sbZone, Accent: sbThr, FG: sbDrift, Ok: sbOK, Warn: sbWarn, Bad: sbBad}
 )
 
 // blended is state colour c over under at BandAlpha 128 (129/256), opaque;
@@ -58,7 +57,9 @@ func fill(b *StatBand, dev, spread float32, state uint8) {
 
 // 8×21 with fullScale 10: the centre row is 10 and one data unit is one
 // row, so dev d sits at row 10-d.
-func newTestBand(opts ...StatBandOption) *StatBand { return NewStatBand(8, 21, 10, sbStyle, opts...) }
+func newTestBand(opts ...StatBandOption) *StatBand {
+	return NewStatBand(8, 21, 10, sbStyle, append([]StatBandOption{WithBandAlpha(128)}, opts...)...)
+}
 
 // A pushed column's band covers exactly the rows of dev ± spread, the mean
 // is one pixel at dev's row on top of it, the rest is BG.
@@ -89,7 +90,7 @@ func TestStatBandCentreAndEdges(t *testing.T) {
 		{21, 0, 10}, {21, 10, 0}, {21, 25, 0}, {21, -10, 20}, {21, -25, 20}, {21, 4, 6},
 		{26, 0, 13}, {26, 10, 0}, {26, 1e9, 0}, {26, -10, 25}, {26, -1e9, 25},
 	} {
-		b := NewStatBand(4, c.h, 10, sbStyle)
+		b := NewStatBand(4, c.h, 10, sbStyle, WithBandAlpha(128))
 		fill(b, c.dev, 0, 0)
 		col := column(drawBand(b), 1)
 		for y, got := range col {
@@ -129,7 +130,7 @@ func meanRow(c *canvas, x int16) int {
 // show only the background; after width pushes the oldest drops off the
 // left, read across the ring buffer's wrap in order.
 func TestStatBandScrollsNewestRight(t *testing.T) {
-	b := NewStatBand(4, 21, 10, sbStyle)
+	b := NewStatBand(4, 21, 10, sbStyle, WithBandAlpha(128))
 	rows := func() []int {
 		c := drawBand(b)
 		return []int{meanRow(c, 0), meanRow(c, 1), meanRow(c, 2), meanRow(c, 3)}
@@ -153,7 +154,7 @@ func TestStatBandScrollsNewestRight(t *testing.T) {
 // brighter. Zone ±3 is rows 7..13; with 8 columns the dashes are on at
 // columns 2, 3, 6, 7 (anchored at the right), off at 1.
 func TestStatBandStateColourOverZoneAndBG(t *testing.T) {
-	for s, sc := range sbStyle.States {
+	for s, sc := range [3]color.RGBA{sbOK, sbWarn, sbBad} {
 		b := newTestBand(WithBandZone(3))
 		fill(b, 0, 6, uint8(s))
 		c := drawBand(b)
@@ -199,7 +200,7 @@ func TestStatBandZoneSpansThreshold(t *testing.T) {
 	}
 	// ux's size and scale: 26 rows, fullScale 3 × threshold
 	for _, dev := range []float32{1, -1} {
-		b := NewStatBand(162, 26, 3, sbStyle, WithBandZone(1))
+		b := NewStatBand(162, 26, 3, sbStyle, WithBandAlpha(128), WithBandZone(1))
 		fill(b, dev, 0, 0)
 		c := drawBand(b)
 		r := meanRow(c, 0)
@@ -252,9 +253,9 @@ func TestStatBandDrawsOnlyClippedRows(t *testing.T) {
 // With a zero BG nothing is painted outside the zone except the band and
 // the mean (the band is blended over black there).
 func TestStatBandZeroBGIsNotPainted(t *testing.T) {
-	st := sbStyle
+	st := *sbStyle
 	st.BG = color.RGBA{}
-	b := NewStatBand(8, 21, 10, st)
+	b := NewStatBand(8, 21, 10, &st, WithBandAlpha(128))
 	fill(b, 0, 2, 0)
 	col := column(drawBand(b), 0)
 	check.Equal(t, rUnset, col[0])
