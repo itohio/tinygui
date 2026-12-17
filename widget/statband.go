@@ -260,5 +260,5 @@ func vfill(d drivers.Displayer, x, y0, cw, top, bot, r0, r1 int16, c color.RGBA)
 	if top > bot || cw <= 0 {
 		return
 	}
-	fillRect(d, x, y0+top, cw, bot-top+1, c)
+	ui.FillRect(d, x, y0+top, cw, bot-top+1, c)
 }

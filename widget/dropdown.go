@@ -36,15 +36,15 @@ func (d *Dropdown) Draw(ctx ui.Context) {
 	if d.Selected() {
 		border = s.Accent
 	}
-	fillRect(disp, d.x, d.y, w, h, s.BG)
-	frame(disp, d.x, d.y, w, h, border)
+	ui.FillRect(disp, d.x, d.y, w, h, s.BG)
+	ui.StrokeRect(disp, d.x, d.y, w, h, border)
 	if i := *d.index; i >= 0 && i < len(d.options) {
 		ui.DrawText(disp, s.Font, d.x+4, s.baseline(d.y+1), d.options[i], s.FG)
 	}
 	// a small down-pointing triangle at the right
 	ax, ay := d.x+w-10, d.y+h/2-2
 	for r := int16(0); r < 4; r++ {
-		fillRect(disp, ax+r, ay+r, 7-2*r, 1, s.FG)
+		ui.FillRect(disp, ax+r, ay+r, 7-2*r, 1, s.FG)
 	}
 }
 
@@ -119,13 +119,13 @@ func (l *dropdownList) Draw(ctx ui.Context) {
 	x, y := ctx.DisplayPos()
 	s := &l.d.style
 	w, h := int16(l.Width), int16(l.Height)
-	fillRect(disp, x, y, w, h, s.BG)
-	frame(disp, x, y, w, h, s.Accent)
+	ui.FillRect(disp, x, y, w, h, s.BG)
+	ui.StrokeRect(disp, x, y, w, h, s.Accent)
 	for i, o := range l.d.options {
 		ry := y + 1 + int16(i)*s.LineH
 		fg := s.FG
 		if i == l.sel {
-			fillRect(disp, x+1, ry, w-2, s.LineH, s.Accent)
+			ui.FillRect(disp, x+1, ry, w-2, s.LineH, s.Accent)
 			fg = s.BG
 		}
 		ui.DrawText(disp, s.Font, x+4, s.baseline(ry), o, fg)

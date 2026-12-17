@@ -5,7 +5,6 @@ import (
 	"math"
 
 	ui "github.com/itohio/tinygui"
-	"tinygo.org/x/drivers"
 )
 
 const defaultVolumeBars = 12
@@ -69,7 +68,7 @@ func (g *VolumeGauge[T]) Draw(ctx ui.Context) {
 	filled := int16(float32(width) * norm)
 
 	if !isZeroColor(g.Background) {
-		fillRect(d, x, y, width, height, g.Background)
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
 
 	for i := 0; i < bars; i++ {
@@ -93,13 +92,13 @@ func (g *VolumeGauge[T]) Draw(ctx ui.Context) {
 			fillWidth = x + width - startX
 		}
 		if fillWidth > 0 {
-			fillRect(d, startX, y, fillWidth, height, color)
+			ui.FillRect(d, startX, y, fillWidth, height, color)
 		}
 
 		if gapWidth > 0 {
 			gapX := startX + segWidth
 			if gapX < x+width {
-				fillRect(d, gapX, y, min16(gapWidth, x+width-gapX), height, g.Background)
+				ui.FillRect(d, gapX, y, min16(gapWidth, x+width-gapX), height, g.Background)
 			}
 		}
 	}
@@ -116,7 +115,7 @@ func (g *SolidGauge[T]) Draw(ctx ui.Context) {
 	width, height := int16(g.Width), int16(g.Height)
 
 	if !isZeroColor(g.Background) {
-		fillRect(d, x, y, width, height, g.Background)
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
 
 	fillWidth := int16(float32(width) * normalisedValue(g.Value, g.Min, g.Max))
@@ -127,7 +126,7 @@ func (g *SolidGauge[T]) Draw(ctx ui.Context) {
 		fillWidth = width
 	}
 
-	fillRect(d, x, y, fillWidth, height, g.Foreground)
+	ui.FillRect(d, x, y, fillWidth, height, g.Foreground)
 }
 
 func (g *VolumeGauge[T]) barColor(ratio float32) color.RGBA {
@@ -173,19 +172,6 @@ func dimColor(c color.RGBA, factor float32) color.RGBA {
 		G: uint8(float32(c.G) * factor),
 		B: uint8(float32(c.B) * factor),
 		A: c.A,
-	}
-}
-
-func fillRect(d drivers.Displayer, x, y, w, h int16, c color.RGBA) {
-	if rect, ok := d.(ui.RectangleDisplayer); ok {
-		_ = rect.FillRectangle(x, y, w, h, c)
-		return
-	}
-
-	for dx := int16(0); dx < w; dx++ {
-		for dy := int16(0); dy < h; dy++ {
-			d.SetPixel(x+dx, y+dy, c)
-		}
 	}
 }
 

@@ -59,6 +59,28 @@ func VLine(d drivers.Displayer, x, y, h int16, c color.RGBA) {
 	}
 }
 
+// FillRect fills a w by h rectangle at x, y: through RectangleDisplayer when d
+// has it, pixel by pixel otherwise.
+func FillRect(d drivers.Displayer, x, y, w, h int16, c color.RGBA) {
+	if rect, ok := d.(RectangleDisplayer); ok {
+		_ = rect.FillRectangle(x, y, w, h, c)
+		return
+	}
+	for dx := int16(0); dx < w; dx++ {
+		for dy := int16(0); dy < h; dy++ {
+			d.SetPixel(x+dx, y+dy, c)
+		}
+	}
+}
+
+// StrokeRect draws the one-pixel outline of a w by h rectangle at x, y.
+func StrokeRect(d drivers.Displayer, x, y, w, h int16, c color.RGBA) {
+	FillRect(d, x, y, w, 1, c)
+	FillRect(d, x, y+h-1, w, 1, c)
+	FillRect(d, x, y, 1, h, c)
+	FillRect(d, x+w-1, y, 1, h, c)
+}
+
 var buffer [3 * 256]uint16
 
 // NOTE: This part does not work with tinygo version 0.23.0 windows/amd64 (using go version go1.18 and LLVM version 14.0.0)

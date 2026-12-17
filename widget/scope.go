@@ -54,20 +54,20 @@ func (s *Scope) Draw(ctx ui.Context) {
 	d := ctx.D()
 	x0, y0 := ctx.DisplayPos()
 	w, h := int16(s.Width), int16(s.Height)
-	fillRect(d, x0, y0, w, h, s.BG)
+	ui.FillRect(d, x0, y0, w, h, s.BG)
 	for i := 1; i < s.DivX; i++ {
 		c := s.Grid
 		if 2*i == s.DivX {
 			c = s.Axis
 		}
-		fillRect(d, x0+int16(int(w)*i/s.DivX), y0, 1, h, c)
+		ui.FillRect(d, x0+int16(int(w)*i/s.DivX), y0, 1, h, c)
 	}
 	for i := 1; i < s.DivY; i++ {
 		c := s.Grid
 		if 2*i == s.DivY {
 			c = s.Axis
 		}
-		fillRect(d, x0, y0+int16(int(h)*i/s.DivY), w, 1, c)
+		ui.FillRect(d, x0, y0+int16(int(h)*i/s.DivY), w, 1, c)
 	}
 	n := len(s.Samples)
 	if n > 0 {
@@ -80,17 +80,17 @@ func (s *Scope) Draw(ctx ui.Context) {
 				r := s.y(int(v))
 				top, bot = min(top, r), max(bot, r)
 			}
-			fillRect(d, x0+int16(x), y0+top, 1, bot-top+1, s.Trace)
+			ui.FillRect(d, x0+int16(x), y0+top, 1, bot-top+1, s.Trace)
 			prev = s.y(int(s.Samples[min(i1, n)-1]))
 		}
 	}
 	// the ticks are 3 px wide across their position, kept inside the widget
 	// at the edges (a level at Hi or Lo, a trigger point at either end)
 	if s.Trigger >= 0 {
-		fillRect(d, x0, y0+min(max(s.y(s.Trigger)-1, 0), h-3), 5, 3, s.Marker)
+		ui.FillRect(d, x0, y0+min(max(s.y(s.Trigger)-1, 0), h-3), 5, 3, s.Marker)
 	}
 	if s.TrigAt >= 0 && n > 0 {
 		tx := int16(min(s.TrigAt, n-1) * int(w) / n)
-		fillRect(d, x0+min(max(tx-1, 0), w-3), y0, 3, 5, s.Marker)
+		ui.FillRect(d, x0+min(max(tx-1, 0), w-3), y0, 3, 5, s.Marker)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"image/color"
 
 	ui "github.com/itohio/tinygui"
-	"tinygo.org/x/drivers"
 	"tinygo.org/x/tinyfont"
 )
 
@@ -120,12 +119,12 @@ func (d *Dialog) Draw(ctx ui.Context) {
 	x, y := ctx.DisplayPos()
 	w, h := int16(d.Width), int16(d.Height)
 	s := &d.style
-	fillRect(disp, x, y, w, h, s.BG)
-	frame(disp, x, y, w, h, s.Border)
+	ui.FillRect(disp, x, y, w, h, s.BG)
+	ui.StrokeRect(disp, x, y, w, h, s.Border)
 	tx, ty := x+dialogPad, y+dialogPad
 	ui.DrawText(disp, s.Font, tx, s.baseline(ty), d.title, s.Accent)
 	ty += s.LineH
-	fillRect(disp, tx, ty, w-2*dialogPad, 1, s.Border)
+	ui.FillRect(disp, tx, ty, w-2*dialogPad, 1, s.Border)
 	ty += 3
 	for _, l := range d.lines {
 		ui.DrawText(disp, s.Font, tx, s.baseline(ty), l, s.FG)
@@ -138,10 +137,10 @@ func (d *Dialog) Draw(ctx ui.Context) {
 		}
 		fg := s.FG
 		if i == d.sel {
-			fillRect(disp, tx, ty, ow, s.LineH, s.Accent)
+			ui.FillRect(disp, tx, ty, ow, s.LineH, s.Accent)
 			fg = s.BG
 		} else {
-			frame(disp, tx, ty, ow, s.LineH, s.Border)
+			ui.StrokeRect(disp, tx, ty, ow, s.LineH, s.Border)
 		}
 		ui.DrawText(disp, s.Font, tx+6, s.baseline(ty), o, fg)
 		if d.vertical {
@@ -150,12 +149,4 @@ func (d *Dialog) Draw(ctx ui.Context) {
 			tx += ow + dialogPad
 		}
 	}
-}
-
-// frame draws a 1-pixel rectangle outline.
-func frame(d drivers.Displayer, x, y, w, h int16, c color.RGBA) {
-	fillRect(d, x, y, w, 1, c)
-	fillRect(d, x, y+h-1, w, 1, c)
-	fillRect(d, x, y, 1, h, c)
-	fillRect(d, x+w-1, y, 1, h, c)
 }

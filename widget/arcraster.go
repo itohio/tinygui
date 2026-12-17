@@ -336,7 +336,7 @@ func (p *spanPainter) push(x, n int16, c color.RGBA, paint bool) {
 // flush paints the pending run.
 func (p *spanPainter) flush() {
 	if p.n > 0 && p.paint {
-		fillRect(p.d, p.x, p.y, p.n, 1, p.c)
+		ui.FillRect(p.d, p.x, p.y, p.n, 1, p.c)
 	}
 	p.n = 0
 }

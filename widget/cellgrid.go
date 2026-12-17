@@ -84,7 +84,7 @@ func (g *CellGrid) Draw(ctx ui.Context) {
 		return
 	}
 	if g.Gap > 0 || round { // gaps and round cells' corners show the Off colour
-		fillRect(d, x0, y0, int16(g.Width), int16(g.Height), g.Off)
+		ui.FillRect(d, x0, y0, int16(g.Width), int16(g.Height), g.Off)
 	}
 	i := r0 * g.Cols
 	y := y0 + int16(r0)*p
@@ -97,11 +97,11 @@ func (g *CellGrid) Draw(ctx ui.Context) {
 			}
 			if round {
 				// a dot with its four corner pixels left in the Off colour
-				fillRect(d, x+1, y, dot-2, dot, c)
-				fillRect(d, x, y+1, 1, dot-2, c)
-				fillRect(d, x+dot-1, y+1, 1, dot-2, c)
+				ui.FillRect(d, x+1, y, dot-2, dot, c)
+				ui.FillRect(d, x, y+1, 1, dot-2, c)
+				ui.FillRect(d, x+dot-1, y+1, 1, dot-2, c)
 			} else {
-				fillRect(d, x, y, dot, dot, c)
+				ui.FillRect(d, x, y, dot, dot, c)
 			}
 			x += p
 			i++
@@ -161,7 +161,7 @@ func (g *CellGrid) drawStrips(b ui.BitmapDisplayer, d drivers.Displayer, x0, y0 
 			_ = b.DrawRGBBitmap(x0, y+k, line, int16(w), 1)
 		}
 		if dot < p {
-			fillRect(d, x0, y+dot, int16(w), p-dot, g.Off)
+			ui.FillRect(d, x0, y+dot, int16(w), p-dot, g.Off)
 		}
 		y += p
 	}
