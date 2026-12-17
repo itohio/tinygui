@@ -2,6 +2,7 @@ package widget
 
 import (
 	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/png"
 )
 
 // Icon renders a PNG image. The PNG is decoded once into an RGB565 buffer of
@@ -43,7 +44,7 @@ func (w *Icon) decode(img string) {
 	clear(w.pix)
 	w.shown = img
 	w.decodes++
-	w.valid = ui.DecodePng(w.pix, int16(w.Width), int16(w.Height), img) == nil
+	w.valid = png.Decode(w.pix, int16(w.Width), int16(w.Height), img) == nil
 }
 
 // SetImage updates the PNG payload rendered by the icon.
@@ -98,7 +99,7 @@ func newIconSheet(w, h uint16, images []string) iconSheet {
 	n := int(w) * int(h)
 	s := iconSheet{w: int16(w), h: int16(h), pix: make([]uint16, n*len(images)), ok: make([]bool, len(images))}
 	for i, img := range images {
-		s.ok[i] = img != "" && ui.DecodePng(s.pix[i*n:(i+1)*n], s.w, s.h, img) == nil
+		s.ok[i] = img != "" && png.Decode(s.pix[i*n:(i+1)*n], s.w, s.h, img) == nil
 	}
 	return s
 }

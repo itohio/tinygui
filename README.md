@@ -77,6 +77,7 @@ func Run(oled fb.PageWriter, encoder func() (a, b bool), wait func()) {
 | `input` | encoders, key maps and debounce: pin levels in, `ui.UserCommand` out |
 | `layout` | context strategies for arranging widgets |
 | `list` | a windowed list of rows with a cursor: menus, parameter lists, settings pages |
+| `png` | PNG decoding for `widget.Icon` and apps that draw PNGs; apps that do not import it link no PNG decoder or flate |
 | `uitest` | a one-line assertion that a screen's frame path allocates nothing |
 | `valuepage` | the "set one value" screen: dial, big number, label and unit |
 | `widget` | labels, gauges, icons, selectors, dialogs, toggles, cell grid and more |

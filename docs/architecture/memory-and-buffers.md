@@ -20,21 +20,21 @@ Who owns which memory and where the heap is touched, at `b140156`. Numbers from 
 
 | Item | Flash | RAM | Source |
 |---|---|---|---|
-| TinyGUI packages (`ui`+`container`+`layout`+`widget`), choice demo | 9 574 B code | 0 B static (the 1 536 B PNG line buffer `drawing.go:52` is linked only when `DrawPng`/`Icon` is used; 1 536 B `bss` in the Tufty build) | `-size full`, [[baseline#Size]] |
+| TinyGUI packages (`ui`+`container`+`layout`+`widget`), choice demo | 9 574 B code | 0 B static (the 1 536 B PNG line buffer `png/png.go:14` is linked only when `png.Draw`/`png.Decode`/`Icon` is used; 1 536 B `bss` in the Tufty build) | `-size full`, [[baseline#Size]] |
 | same, minimal probe (label, toggle, container, navigator) | 2 054 B code | 0 B static | probe on `pico` |
 | `tinyfont` incl. `TomThumb` | 6 402 B | **5 845 B** (`data`: glyph tables are `var` slices, copied to RAM) | `-size full` |
 | choice demo icons (`[]uint16` vars) | 10 112 B | **10 112 B** (`data`) | `-size full` |
 | `fmt` + `strconv` + `internal/strconv` (pulled in by the demos' `fmt.Sprintf`; at `b140156` also by the library's `NewInteractiveLabel` default formatter — since `e335450` the library formats with `strconv` only) | ≈ 36.5 KB | 1 328 B | `-size full`; the probe without `fmt` has none |
 | whole choice demo | 139 132 B | 22 252 B | `-size short` totals |
 
-The library has no static RAM except the 1 536 B PNG line buffer, linked only with `DrawPng`/`Icon`. RAM goes to fonts and images declared as package-level slice variables, which TinyGo places in `.data` (copied to RAM at boot) rather than flash.
+The library has no static RAM except the 1 536 B PNG line buffer, linked only with `png.Draw`/`png.Decode`/`Icon`. RAM goes to fonts and images declared as package-level slice variables, which TinyGo places in `.data` (copied to RAM at boot) rather than flash.
 
 ## Buffer ownership
 
 | Buffer | Owner | Lifetime | Source |
 |---|---|---|---|
 | Framebuffer | none: TinyGUI never allocates one; widgets write straight to the displayer | — | `widget/gauge.go:74-88` |
-| PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `ui`, shared by every `DrawPng` call | program | `drawing.go:52` |
+| PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `png`, shared by every `png.Draw` and `png.Decode` call | program | `png/png.go:14` |
 | `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-29` |
 | Label text | caller's closure returns a string each draw | per draw | `widget/label.go:14`, `:36` |
 | `MultilineBase.lines` | widget; `SetLines` copies the slice of string headers (`append(m.lines[:0], …)`) | widget | `widget/multiline.go:71-73` |

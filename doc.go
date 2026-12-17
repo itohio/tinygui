@@ -10,7 +10,8 @@
 // Render, which draws one frame in the order clear, shift, draw, display.
 // Screens are composed from the packages beside it: widget, container, list,
 // valuepage, draw, layout and animation; fb holds the framebuffers; input and
-// gesture turn pin levels into commands.
+// gesture turn pin levels into commands; png decodes PNGs, kept out of this
+// package so an app that draws none links no decoder.
 //
 // A screen allocates when it is set up and not while it draws. uitest asserts
 // that in one line.

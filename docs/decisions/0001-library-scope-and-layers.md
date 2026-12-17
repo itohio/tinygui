@@ -26,6 +26,6 @@ Part of [[decisions]].
 - Gaps against this decision at `b140156` (input to TG-1b):
   - `widget` imports `tinygo.org/x/tinyfont` directly (`widget/label.go:7`, `toggle.go`, `multiline.go`, `interactive_choice.go`, `interactive_options.go`): text widgets are tied to one font library.
   - `ui` imports `machine` in `ui.go` (`PeekButton`), `serial_reader.go`, `watchdog_rp2040.go`: board code inside the library, gated by hand-written chip lists ([[topology#Build tags and per-target files]]). **Closed 2026-12:** these files and `cmd/i2cscan` moved to `examples/board` and `examples/i2cscan`; the library packages import no chip package (a search for `machine` and `device/` imports in the Go files outside `examples/`, tests aside, finds none). The tag lists themselves are unchanged.
-  - `drawing.go` imports the drivers' PNG decoder; every app that links `widget.Icon` pays for it (≈ 13 KB flash + 34 KB RAM for the inflate window in the Tufty build, [[example-tufty2040#Size]]).
+  - the PNG decoder is in package `png` (it was in the root `drawing.go`, so every app paid for it); every app that links `widget.Icon` pays for it (≈ 13 KB flash + 34 KB RAM for the inflate window in the Tufty build, [[example-tufty2040#Size]]).
   - Widgets draw with `drivers.Displayer` primitives directly; there is no renderer/canvas layer between widgets and pixels (Fyne's split of widget → renderer → canvas objects).
 - Build tags, not runtime detection, select optional features.
