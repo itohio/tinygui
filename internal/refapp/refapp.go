@@ -235,7 +235,7 @@ func (a *App) nav(root *container.Base[ui.Widget]) *ui.Navigator {
 }
 
 // Show shows page i.
-func (a *App) Show(i int) { a.pages.Show(i) }
+func (a *App) Show(i int) { a.pages.Show(container.PageID(i)) }
 
 // Frame advances the animation and draws the screen in three bands.
 func (a *App) Frame() {

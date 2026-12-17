@@ -390,7 +390,7 @@ func TestPagesWithoutGCNeedEveryPageKept(t *testing.T) {
 	walk := func(p *container.Pages) func() {
 		return func() {
 			for i := range specs {
-				p.Show(i)
+				p.Show(container.PageID(i))
 				p.Draw(&ctx)
 			}
 			p.Back()

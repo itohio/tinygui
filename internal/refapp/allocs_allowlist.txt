@@ -14,7 +14,8 @@ container/base.go WithPadding 3  # option (setup)
 container/base.go determineSize 1  # called from New (container size at construction)
 container/choice.go NewScrollChoice 4  # constructor (setup)
 container/overlay.go NewOverlay 1  # constructor (setup)
-container/pages.go NewPages 4  # constructor (setup)
+container/pages.go NewPages 7  # constructor (setup); 3 of them are the setup-time panic messages (string concatenation), run once on a bad argument
+container/pages.go Pages.build 1  # panic message when a Build returns nil (string concatenation); never runs on a correct app
 container/scroll.go NewScroll 2  # constructor (setup)
 fb/rgb565.go NewRGB565Band 1  # constructor (setup)
 layout/layout.go HFlow 6  # layout strategy constructor (setup)

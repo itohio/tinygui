@@ -1,6 +1,17 @@
 package container
 
-import ui "github.com/itohio/tinygui"
+import (
+	"strconv"
+	"time"
+
+	ui "github.com/itohio/tinygui"
+)
+
+// PageID is the index of a page in the []PageSpec given to NewPages. The app
+// declares its screens as constants of this type and uses them as the index of
+// its specs, so a home page and an excepted page cannot be swapped with other
+// ints by accident.
+type PageID int
 
 // PageSpec is a page Pages builds the first time it is shown.
 type PageSpec struct {
@@ -13,7 +24,32 @@ type PagesOption func(*pagesConfig)
 
 type pagesConfig struct {
 	keep, history int
-	onRelease     func(int, ui.Widget)
+	onRelease     func(PageID, ui.Widget)
+	home          *Home
+}
+
+// Home is the idle-to-home rule of a Pages: after Idle without an Interact (or
+// a Show) it returns to Page, unless the page shown is Page or one of Except.
+type Home struct {
+	// Page is the page Pages returns to.
+	Page PageID
+	// Idle is how long without an Interact before it returns. Must be positive.
+	Idle time.Duration
+	// Except are pages it does not leave (a screen meant to stay up).
+	Except []PageID
+	// Clock returns a monotonic time (time.Since of a start instant is the usual
+	// body). Draw reads it, so the return happens as the screen is drawn and no
+	// tick can be forgotten. Required.
+	Clock func() time.Duration
+}
+
+// WithHome makes Pages return to h.Page after h.Idle without an input: the
+// idle-back-to-MAIN of the pedal and the menu timeout of the demo. Going home
+// forgets the history, as the pages shown on the way are no longer "before". It
+// panics in NewPages when h.Clock is nil, h.Idle <= 0, or h.Page or an Except
+// entry is not a page of the specs.
+func WithHome(h Home) PagesOption {
+	return func(c *pagesConfig) { c.home = &h }
 }
 
 // WithKeep sets how many built pages stay in memory (at least 1: the one
@@ -38,7 +74,7 @@ func WithHistory(n int) PagesOption {
 // WithOnRelease sets fn to be called with a page's index and widget when
 // Pages drops it, before its reference is cleared: the place to drop the
 // app's own references so the page can be collected.
-func WithOnRelease(fn func(i int, w ui.Widget)) PagesOption {
+func WithOnRelease(fn func(i PageID, w ui.Widget)) PagesOption {
 	return func(c *pagesConfig) { c.onRelease = fn }
 }
 
@@ -57,16 +93,42 @@ type Pages struct {
 	histN     int
 	cur       int
 	ctx       ui.ContextImpl
-	onRelease func(int, ui.Widget)
+	onRelease func(PageID, ui.Widget)
+	home      *Home
+	lastInput time.Duration // Home.Clock at the last Interact or Show
+	skew      time.Duration // Tick time added on top of the clock
 }
 
 // NewPages makes a w×h page area over specs; nothing is built until Show.
 // By default every page is kept once built (WithKeep) and Back returns
-// through 8 pages (WithHistory).
+// through 8 pages (WithHistory). It panics at setup on a nil Build, and on an
+// invalid WithHome (see there); a Build that returns nil panics when the page
+// is first built, naming the page.
 func NewPages(w, h uint16, specs []PageSpec, opts ...PagesOption) *Pages {
 	cfg := pagesConfig{keep: max(len(specs), 1), history: 8}
 	for _, o := range opts {
 		o(&cfg)
+	}
+	for i, sp := range specs {
+		if sp.Build == nil {
+			panic("container.NewPages: page " + strconv.Itoa(i) + " \"" + sp.Name + "\" has a nil Build")
+		}
+	}
+	if h := cfg.home; h != nil {
+		if h.Clock == nil {
+			panic("container.WithHome: Clock is nil")
+		}
+		if h.Idle <= 0 {
+			panic("container.WithHome: Idle must be positive")
+		}
+		if int(h.Page) < 0 || int(h.Page) >= len(specs) {
+			panic("container.WithHome: Page " + strconv.Itoa(int(h.Page)) + " is not a page of " + strconv.Itoa(len(specs)) + " specs")
+		}
+		for _, e := range h.Except {
+			if int(e) < 0 || int(e) >= len(specs) {
+				panic("container.WithHome: Except page " + strconv.Itoa(int(e)) + " is not a page of " + strconv.Itoa(len(specs)) + " specs")
+			}
+		}
 	}
 	return &Pages{
 		WidgetBase: ui.NewWidgetBase(w, h),
@@ -76,6 +138,7 @@ func NewPages(w, h uint16, specs []PageSpec, opts ...PagesOption) *Pages {
 		hist:       make([]int, cfg.history),
 		cur:        -1,
 		onRelease:  cfg.onRelease,
+		home:       cfg.home,
 	}
 }
 
@@ -83,10 +146,10 @@ func NewPages(w, h uint16, specs []PageSpec, opts ...PagesOption) *Pages {
 func (p *Pages) Count() int { return len(p.specs) }
 
 // Name is page i's name.
-func (p *Pages) Name(i int) string { return p.specs[i].Name }
+func (p *Pages) Name(i PageID) string { return p.specs[i].Name }
 
 // Index is the page shown, -1 before the first Show.
-func (p *Pages) Index() int { return p.cur }
+func (p *Pages) Index() PageID { return PageID(p.cur) }
 
 // Current is the page shown (nil before the first Show).
 func (p *Pages) Current() ui.Widget {
@@ -97,7 +160,7 @@ func (p *Pages) Current() ui.Widget {
 }
 
 // Page is page i if it is built, else nil.
-func (p *Pages) Page(i int) ui.Widget { return p.built[i] }
+func (p *Pages) Page(i PageID) ui.Widget { return p.built[i] }
 
 // Built is how many pages are built now (at most Keep).
 func (p *Pages) Built() int { return len(p.recent) }
@@ -112,18 +175,28 @@ func (p *Pages) BuildAll() {
 	}
 	for i := range p.specs {
 		if p.built[i] == nil {
-			w := p.specs[i].Build()
-			w.SetParent(p)
-			p.built[i] = w
+			p.built[i] = p.build(i)
 			p.recent = append(p.recent, i) // within cap: no allocation
 		}
 	}
 }
 
+// build runs page i's Build and adopts the widget; a nil widget panics.
+func (p *Pages) build(i int) ui.Widget {
+	w := p.specs[i].Build()
+	if w == nil {
+		panic("container.Pages: Build of page " + strconv.Itoa(i) + " \"" + p.specs[i].Name + "\" returned nil")
+	}
+	w.SetParent(p)
+	return w
+}
+
 // Show shows page i, building it if needed, and records the page shown
 // before in the history. It returns the page.
-func (p *Pages) Show(i int) ui.Widget {
+func (p *Pages) Show(id PageID) ui.Widget {
+	i := int(id)
 	if i == p.cur {
+		p.touchInput()
 		return p.built[i]
 	}
 	if p.cur >= 0 {
@@ -151,13 +224,12 @@ func (p *Pages) HistoryLen() int { return p.histN }
 
 func (p *Pages) show(i int) ui.Widget {
 	p.cur = i
+	p.touchInput()
 	if p.built[i] == nil {
 		if len(p.recent) == cap(p.recent) {
 			p.release(p.recent[len(p.recent)-1])
 		}
-		w := p.specs[i].Build()
-		w.SetParent(p)
-		p.built[i] = w
+		p.built[i] = p.build(i)
 		p.recent = append(p.recent, i) // within cap: no allocation
 	}
 	p.touch(i)
@@ -176,7 +248,7 @@ func (p *Pages) touch(i int) {
 
 func (p *Pages) release(i int) {
 	if p.onRelease != nil {
-		p.onRelease(i, p.built[i])
+		p.onRelease(PageID(i), p.built[i])
 	}
 	p.built[i] = nil
 	for k, j := range p.recent {
@@ -188,8 +260,48 @@ func (p *Pages) release(i int) {
 	// the history may name released pages: they are rebuilt when Back reaches them
 }
 
-// Draw draws the page shown.
+// touchInput restarts the idle timer.
+func (p *Pages) touchInput() {
+	if p.home != nil {
+		p.lastInput, p.skew = p.home.Clock(), 0
+	}
+}
+
+// Tick advances the idle timer by dt without the clock, for tests that drive
+// time by hand, and goes home if the idle time is up. It reports whether it did.
+// It does nothing without WithHome.
+func (p *Pages) Tick(dt time.Duration) bool {
+	if p.home == nil {
+		return false
+	}
+	p.skew += dt
+	return p.checkHome()
+}
+
+// checkHome returns to the home page when Idle has passed since the last input.
+func (p *Pages) checkHome() bool {
+	h := p.home
+	if p.cur < 0 || PageID(p.cur) == h.Page {
+		return false
+	}
+	for _, e := range h.Except {
+		if PageID(p.cur) == e {
+			return false
+		}
+	}
+	if h.Clock()-p.lastInput+p.skew < h.Idle {
+		return false
+	}
+	p.histN, p.histHead = 0, 0
+	p.show(int(h.Page))
+	return true
+}
+
+// Draw draws the page shown, after going home if the idle time is up.
 func (p *Pages) Draw(ctx ui.Context) {
+	if p.home != nil {
+		p.checkHome()
+	}
 	w := p.Current()
 	if w == nil {
 		return
@@ -200,6 +312,7 @@ func (p *Pages) Draw(ctx ui.Context) {
 
 // Interact passes cmd to the page shown.
 func (p *Pages) Interact(cmd ui.UserCommand) bool {
+	p.touchInput()
 	if w := p.Current(); w != nil {
 		return w.Interact(cmd)
 	}

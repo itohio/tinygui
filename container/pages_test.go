@@ -32,11 +32,11 @@ func newPagesFixture(n, keep, history int) *pagesFixture {
 		}}
 	}
 	f.pages = container.NewPages(10, 10, specs, container.WithKeep(keep), container.WithHistory(history),
-		container.WithOnRelease(func(i int, w ui.Widget) {
+		container.WithOnRelease(func(i container.PageID, w ui.Widget) {
 			if w == nil {
 				panic("OnRelease with no widget")
 			}
-			f.released = append(f.released, i)
+			f.released = append(f.released, int(i))
 		}))
 	return f
 }
@@ -50,9 +50,9 @@ func TestPagesBuildLazilyAndKeepABoundedNumber(t *testing.T) {
 	check.Equal(t, 0, p.Built())
 	check.Nil(t, p.Current())
 
-	for _, i := range []int{0, 1, 2, 1, 0} {
-		p.Show(i)
-		check.Equal(t, i, p.Index())
+	for _, i := range []container.PageID{0, 1, 2, 1, 0} {
+		p.Show(container.PageID(i))
+		check.Equal(t, container.PageID(i), p.Index())
 	}
 	check.Equal(t, []int{1, 1, 1, 0, 0, 0}, f.builds, "each built once while kept")
 	check.Equal(t, 3, p.Built())
@@ -70,7 +70,7 @@ func TestPagesBuildLazilyAndKeepABoundedNumber(t *testing.T) {
 
 	f2 := newPagesFixture(4, 1, 4) // Keep 1: only the page on screen
 	for i := range 4 {
-		f2.pages.Show(i)
+		f2.pages.Show(container.PageID(i))
 		check.NotNil(t, f2.pages.Current())
 		check.Equal(t, 1, f2.pages.Built())
 	}
@@ -83,12 +83,12 @@ func TestPagesBackThroughABoundedHistory(t *testing.T) {
 	f := newPagesFixture(6, 2, 3)
 	p := f.pages
 	for i := range 6 {
-		p.Show(i)
+		p.Show(container.PageID(i))
 	}
 	check.Equal(t, 3, p.HistoryLen())
 	var got []int
 	for p.Back() {
-		got = append(got, p.Index())
+		got = append(got, int(p.Index()))
 		check.NotNil(t, p.Current())
 	}
 	check.Equal(t, []int{4, 3, 2}, got, "the 3 most recent, newest first")
@@ -101,7 +101,7 @@ func TestPagesNavigateWithoutAllocating(t *testing.T) {
 	f := newPagesFixture(3, 3, 4)
 	p := f.pages
 	for i := range 3 {
-		p.Show(i)
+		p.Show(container.PageID(i))
 	}
 	ctx := ui.NewContext(nil, 10, 10, 0, 0)
 	allocs := testing.AllocsPerRun(50, func() {
@@ -125,10 +125,10 @@ func TestPagesBuildAllUpFront(t *testing.T) {
 	p.BuildAll()
 	check.Equal(t, []int{1, 1, 1, 1, 1}, f.builds)
 	check.Equal(t, 5, p.Built())
-	check.Equal(t, -1, p.Index(), "nothing shown yet")
+	check.Equal(t, container.PageID(-1), p.Index(), "nothing shown yet")
 	walk := func() {
 		for i := range 5 {
-			p.Show(i)
+			p.Show(container.PageID(i))
 		}
 		p.Back()
 		p.Back()
@@ -166,7 +166,7 @@ func TestPagesDefaultKeepsEveryPage(t *testing.T) {
 	m0 := mallocCount()
 	for range 2 {
 		for i := range n {
-			p.Show(i)
+			p.Show(container.PageID(i))
 			p.Draw(&ctx)
 		}
 	}
