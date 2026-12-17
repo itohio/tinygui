@@ -114,6 +114,7 @@ type ValueLabel struct {
 	f   Format
 	get func() int32
 	buf []byte
+	fit bool
 }
 
 // NewValueLabel makes a label w by h that shows get() as f says, in th's font
@@ -133,6 +134,31 @@ func NewValueLabel(th *ui.Theme, w, h uint16, f Format, get func() int32) *Value
 	}
 }
 
+// NewFitValueLabel makes a label as big as the text it shows now: Size is the
+// text's advance wide and one line of the theme high, and follows get(), so a
+// container with a layout strategy (layout.HList) puts the next widget right
+// after it. get is called whenever the size is asked for, at setup too, when a
+// zero-sized container measures its children: it must be safe to call then.
+func NewFitValueLabel(th *ui.Theme, f Format, get func() int32) *ValueLabel {
+	l := NewValueLabel(th, 0, 0, f, get)
+	l.fit = true
+	return l
+}
+
+// Hint is the size the text needs now: its advance wide, one line high.
+func (l *ValueLabel) Hint() (uint16, uint16) {
+	n := l.f.Put(l.buf, l.get())
+	return uint16(ui.TextWidthBytes(l.th.Font, l.buf[:n])), uint16(l.th.LineH)
+}
+
+// Size is the fixed size, or for a label made by NewFitValueLabel its Hint.
+func (l *ValueLabel) Size() (uint16, uint16) {
+	if l.fit {
+		return l.Hint()
+	}
+	return l.Width, l.Height
+}
+
 // SetBuffer makes the label format into b (a buffer the caller owns, a static
 // array's slice, for no heap use at all). A value whose text is longer than b
 // shows as '#' in the whole of b.
@@ -146,16 +172,20 @@ func (l *ValueLabel) Draw(ctx ui.Context) {
 	}
 	x, y := ctx.DisplayPos()
 	k := l.th.Colors(ui.StateNormal)
+	n := l.f.Put(l.buf, l.get())
 	if l.Selected() {
 		k = l.th.Colors(ui.StateSelected)
+		w, h := l.Width, l.Height
+		if l.fit {
+			w, h = uint16(ui.TextWidthBytes(l.th.Font, l.buf[:n])), uint16(l.th.LineH)
+		}
 		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, int16(l.Width), int16(l.Height), k.BG)
+			_ = fast.FillRectangle(x, y, int16(w), int16(h), k.BG)
 		} else {
-			for dy := int16(0); dy < int16(l.Height); dy++ {
-				ui.HLine(d, x, y+dy, int16(l.Width), k.BG)
+			for dy := int16(0); dy < int16(h); dy++ {
+				ui.HLine(d, x, y+dy, int16(w), k.BG)
 			}
 		}
 	}
-	n := l.f.Put(l.buf, l.get())
 	ui.DrawTextBytes(d, l.th.Font, x, baseline(l.th, y), l.buf[:n], k.FG)
 }

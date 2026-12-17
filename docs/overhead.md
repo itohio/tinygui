@@ -19,6 +19,7 @@
 | `canvas` | a `widget.Canvas` painting a knob and an outline in its own coordinates | the same calls with the offset added by hand |
 | `fit` | a `container.Base` row of a `NewFitLabel` and two `NewFitButton`s, zero-sized and measured from their text | the same row with every position worked out at setup |
 | `scaledfont` | `draw.ScaledFont` at scale 2 drawn through `ui.DrawText`, two lines | the same glyphs through `draw.Scaled` by hand |
+| `row` | a status line (a marker and three `NewFitValueLabel`s) laid out by `container.Base` with `layout.HList` from their own sizes | the same text at x offsets worked out at setup |
 
 ## How to run it
 

@@ -79,6 +79,21 @@ func main() {
 
 Checked on the host with a framebuffer display and the button script `ok up up ok down ok ok`: the gauge goes 40 → 45 → 50 and stays at 50 after the commit; the toggle shows ON after the second `ok`.
 
+## A row of values
+
+A status line such as `o [0.100 0.532 0.800]` is a marker and three numbers. Make each one fit its text and put them in a container with the `HList` strategy; each starts where the one before ends, with no x offset worked out by hand:
+
+```go
+low := widget.NewFitValueLabel(th, widget.Format{Decimals: 3, Prefix: " ["}, func() int32 { return lowMilli })
+mid := widget.NewFitValueLabel(th, widget.Format{Decimals: 3, Prefix: " "}, func() int32 { return levelMilli })
+high := widget.NewFitValueLabel(th, widget.Format{Decimals: 3, Prefix: " ", Suffix: "]"}, func() int32 { return highMilli })
+mark := widget.NewFitLabel(th.Font, func() string { return "o" }, th.FG)
+row := container.New[ui.Widget](128, 12, container.WithLayout[ui.Widget](layout.HList(0)),
+	container.WithChildren[ui.Widget](mark, low, mid, high))
+```
+
+A fit label's size is asked for on every frame and when the container is made, so its callback must be safe to call at setup. Test: `TestRowOfFitLabelsPlacesEachAfterTheTextBefore` (`container/fit_test.go`); cost: the `row` pair in [[overhead]].
+
 ## Watch out for
 
 - **Every size is in pixels and fixed** (`200, 12`): widgets don't measure their content; text that doesn't fit is drawn past the edge (no clipping, [[findings]] F-13).

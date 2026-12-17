@@ -443,6 +443,62 @@ func (t *ScaledText) Direct() {
 
 func (t *ScaledText) Frame() []byte { return t.m.Bytes() }
 
+// ---------------------------------------------------------------- row
+
+// Row is a status line, a marker and three formatted numbers, laid out by a
+// container.Base with layout.HList from the labels' own sizes, against the same
+// text drawn at x offsets worked out from the widths of the text before.
+type Row struct {
+	m    *fb.Mono
+	c    *container.Base[ui.Widget]
+	ctx  ui.ContextImpl
+	font tinyfont.Fonter
+	at   [4]int16 // x of each piece, from setup
+}
+
+var rowText = [4]string{"o", " [0.100", " 0.532", " 0.800]"}
+
+func NewRow() *Row {
+	m := fb.NewMono(W, H, fb.Pages)
+	r := &Row{m: m, font: ui.DefaultFont}
+	th := ui.DefaultTheme
+	vals := [3]int32{100, 532, 800}
+	kids := []ui.Widget{widget.NewFitLabel(r.font, func() string { return "o" }, fb.Lit)}
+	for i := range vals {
+		f := widget.Format{Decimals: 3, Prefix: " "}
+		if i == 0 {
+			f.Prefix = " ["
+		}
+		if i == 2 {
+			f.Suffix = "]"
+		}
+		kids = append(kids, widget.NewFitValueLabel(th, f, func() int32 { return vals[i] }))
+	}
+	r.c = container.New[ui.Widget](W, 12, container.WithLayout[ui.Widget](layout.HList(0)), container.WithChildren[ui.Widget](kids...))
+	r.ctx = ui.NewContext(m, W, H, 2, 4)
+	x := int16(2)
+	for i, s := range rowText {
+		r.at[i] = x
+		x += ui.TextWidth(r.font, s)
+	}
+	return r
+}
+
+func (r *Row) Via() {
+	r.m.Clear(fb.Dark)
+	r.c.Draw(&r.ctx)
+}
+
+func (r *Row) Direct() {
+	r.m.Clear(fb.Dark)
+	ui.DrawText(r.m, r.font, r.at[0], 4+int16(r.font.GetYAdvance()), rowText[0], fb.Lit)
+	for i := 1; i < 4; i++ {
+		ui.DrawText(r.m, r.font, r.at[i], 4+ui.DefaultTheme.LineH-3, rowText[i], fb.Lit)
+	}
+}
+
+func (r *Row) Frame() []byte { return r.m.Bytes() }
+
 // ---------------------------------------------------------------- chart
 
 // Chart is a widget.Chart of two series, a 4 by 2 grid and axes, 100 by 40,
@@ -886,7 +942,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -903,6 +959,7 @@ func All() []Pair {
 		{"fit", "container.Base row of a fit label and two fit buttons (sizes measured from their text) vs the same row with every position worked out at setup", ft.Via, ft.Direct, ft.Frame},
 
 		{"scaledfont", "draw.ScaledFont at scale 2 through ui.DrawText vs the same glyphs through draw.Scaled by hand (two lines)", st.Via, st.Direct, st.Frame},
+		{"row", "container.Base with layout.HList placing a marker and three fit value labels from their own sizes vs the same text at x offsets worked out at setup", rw.Via, rw.Direct, rw.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

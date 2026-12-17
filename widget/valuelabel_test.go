@@ -127,3 +127,25 @@ func TestValueLabelDrawAllocatesNothing(t *testing.T) {
 	ctx := ui.NewContext(c, 80, 12, 0, 0)
 	uitest.ZeroAllocDraw(t, l, &ctx)
 }
+
+func TestFitValueLabelIsAsWideAsItsText(t *testing.T) {
+	th := ui.DefaultTheme
+	v := int32(100)
+	l := NewFitValueLabel(th, Format{Decimals: 3, Prefix: " ["}, func() int32 { return v })
+	w, h := l.Size()
+	if want := uint16(ui.TextWidth(th.Font, " [0.100")); w != want || h != uint16(th.LineH) {
+		t.Fatalf("size %d x %d, want %d x %d", w, h, want, th.LineH)
+	}
+	v = 99999
+	if w2, _ := l.Size(); w2 != uint16(ui.TextWidth(th.Font, " [99.999")) || w2 <= w {
+		t.Fatalf("size did not follow the value: %d then %d", w, w2)
+	}
+	// a label with a fixed size keeps it, and its Hint is what its text needs
+	f := NewValueLabel(th, 90, 11, Format{Decimals: 3}, func() int32 { return 5 })
+	if fw, fh := f.Size(); fw != 90 || fh != 11 {
+		t.Fatalf("fixed label resized to %d x %d", fw, fh)
+	}
+	if hw, _ := ui.Hint(f); hw != uint16(ui.TextWidth(th.Font, "0.005")) {
+		t.Fatalf("hint %d", hw)
+	}
+}
