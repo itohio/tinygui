@@ -1,0 +1,33 @@
+# What tinygui's abstractions cost
+
+`scripts/overhead.sh` measures four abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
+
+| pair | via the abstraction | direct |
+|---|---|---|
+| `fill` | `fb.Canvas.Fill`, an interface call | `(*fb.Mono).Fill`, a concrete call |
+| `knob` | `draw.Knob` on an `fb.Canvas` | the same drawing on a `*fb.Mono` |
+| `page` | `valuepage.Page` drawn through a `ui.Context` | the calls its `Draw` makes, written out with the page's numbers |
+| `banded` | `fb.PaintPages`: one-page scratch, the screen drawn 8 times | one full frame drawn once |
+
+## How to run it
+
+```sh
+scripts/overhead.sh            # writes docs/overhead-results.md and prints it
+```
+
+It needs `go` and `tinygo` and fetches nothing. Sizes come from `tinygo build -size short` for `waveshare-rp2040-zero` of one small program per variant (`internal/overhead/size/<pair>_via|_direct`) minus the floor (`size/base`). They are exact and repeat to the byte. Time is host `go test -bench`, the fastest of 5 runs; it moves with the machine, so compare a run with an earlier run on the same machine, and read a difference under about 15 % as noise. Cycles on the chip: `internal/overhead/chip` prints microseconds per run for every pair. It builds (`tinygo build -target=waveshare-rp2040-zero ./internal/overhead/chip`) and has not been flashed or run; it waits for a board slot.
+
+## The three largest costs (at eba49f0)
+
+1. **The band path links `fmt`: +44,064 B flash.** `banded` via is 44,672 B over the floor, direct is 608 B. The path is `fb.WithBand`, `Mono.SetBand` and `PaintPages`, whose setup panics are written with `fmt.Sprintf` (`fb/mono.go:59, 62, 90, 93, 105, 110, 127`). On a copy of the tree with those panics as constant strings, the same `banded_via` program links to 12,444 B flash in total instead of 61,384 B (measured once on a scratch copy; nothing in the repo changed). This is the cost TG-S07 found and removed in `container`, where string concatenation with `strconv.Itoa` took a Pages program from 62,568 B to 14,332 B. Cheaper design to consider: the same for `fb`, which every OLED program without a frame buffer links.
+2. **`PaintPages` runs the screen 8 times: about +50 % time for 896 B less frame RAM.** Each page clears, draws the whole scene clipped to 8 rows, and writes. The trade is deliberate for a panel with no buffer. Cheaper design to consider: let a drawer say which rows it touches, so a page skips what lies outside it; `ui.Clipper` already tells `draw` helpers the band, but the scene's own loops still run 8 times (a list of 24 rectangles does 24 `Fill` calls per page).
+3. **`valuepage` and its `Context`: +2,400 B flash** over the same calls written out (page 18,192 B, direct 15,792 B). It carries the `Spec` with its closures, the `Layout`, the Marks and the draw switch for all three dial kinds, which the direct version does not link. Time is within noise. Cheaper design to consider: split the dial kinds and the optional parts (Header, ScaleLo/Hi, Marks) so a page that uses none of them links none, for instance by taking the dial as a field of function type that the caller names (`draw.Knob`) rather than an enum switch.
+
+Smaller: the interface call through `fb.Canvas` costs +64 B flash on `fill` and nothing visible in time at 24 calls on the host (a difference of about 5 % either way is noise); `draw.Knob` on a `Canvas` costs +336 B over a copy on `*Mono`. They are the price of one drawing interface for two frame types; a generic `func Knob[C Canvas](m C, ...)` would let TinyGo stencil a concrete call per frame type, at the cost of one copy of the code per type. That has not been measured here.
+
+## Not measured
+
+- Cycles on the RP2040 (the runner is built, not run).
+- RAM of a frame made with `make`: the static RAM column counts data and bss only. Use `fb.BytesLen`.
+- A stack-depth comparison.
+- Widgets other than the ones above, and a regression history: this is the first run. Keep each release's `docs/overhead-results.md` to compare sizes byte for byte.
