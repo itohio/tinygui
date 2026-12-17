@@ -12,6 +12,7 @@
 | `button` | three `widget.Button`s (rest, cursor, disabled) | the same drawn with the colours and the label position written in |
 | `radio` | a `widget.RadioGroup`, three options, cursor on it | the same rows written out |
 | `label` | `widget.ValueLabel`: a `Format` written into its own buffer, 4 rows | `strconv.AppendInt` and the point and unit put by hand |
+| `bar` | `widget.ThresholdBar`, selected: a value line and two marks, 4 bars of 120 by 8 | the same lines drawn by hand with the positions computed inline |
 
 ## How to run it
 

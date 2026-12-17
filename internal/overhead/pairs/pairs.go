@@ -423,6 +423,58 @@ func (l *Label) Direct() {
 
 func (l *Label) Frame() []byte { return l.m.Bytes() }
 
+// ---------------------------------------------------------------- bar
+
+// barMarks are the bars' low, high and value, over 0..100.
+var barMarks = [4][3]int32{{20, 70, 50}, {0, 100, 100}, {33, 34, 29}, {10, 90, 0}}
+
+// Bar is widget.ThresholdBar (selected, so each draws its frame twice and the
+// edited mark full height) against the same drawing written out with the
+// positions computed inline. 4 bars of 120 by 8.
+type Bar struct {
+	m    *fb.Mono
+	bars [4]*widget.ThresholdBar[int32]
+	ctx  [4]ui.ContextImpl
+}
+
+func NewBar() *Bar {
+	m := fb.NewMono(W, H, fb.Pages)
+	b := &Bar{m: m}
+	th := &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
+	for i, k := range barMarks {
+		lo, hi, v := k[0], k[1], k[2]
+		b.bars[i] = widget.NewThresholdBar(th, 120, 8, 0, 100, 1, &lo, &hi, func() int32 { return v })
+		b.bars[i].SetSelected(true)
+		b.ctx[i] = ui.NewContext(m, 120, 8, 4, int16(i)*14)
+	}
+	return b
+}
+
+func (b *Bar) Via() {
+	b.m.Clear(fb.Dark)
+	for i, w := range b.bars {
+		w.Draw(&b.ctx[i])
+	}
+}
+
+func barX(v int32) int16 { return int16(float32(v) / 100 * 119) }
+
+func (b *Bar) Direct() {
+	b.m.Clear(fb.Dark)
+	for i, k := range barMarks {
+		x, y := int16(4), int16(i)*14
+		ui.VLine(b.m, x, y+1, 6, fb.Lit)
+		ui.VLine(b.m, x+119, y+1, 6, fb.Lit)
+		ui.VLine(b.m, x+1, y, 8, fb.Lit)
+		ui.VLine(b.m, x+118, y, 8, fb.Lit)
+		ui.HLine(b.m, x, y+4, barX(k[2]), fb.Lit)
+		ui.VLine(b.m, x+barX(k[0]), y, 8, fb.Lit) // the edited mark is the low one
+		ui.VLine(b.m, x+barX(k[1]), y+2, 2, fb.Lit)
+	}
+}
+
+func (b *Bar) Frame() []byte { return b.m.Bytes() }
+
 // ---------------------------------------------------------------- banded
 
 // Banded is fb.PaintPages (a one-page scratch, the screen drawn eight times)
@@ -480,7 +532,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel()
+	f, k, p, b, th, bt, rd, lb, br := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -489,6 +541,7 @@ func All() []Pair {
 		{"button", "three widget.Buttons (rest, cursor, disabled) vs the same drawn with the colours and label position written in", bt.Via, bt.Direct, bt.Frame},
 		{"radio", "widget.RadioGroup (3 options, cursor on it) vs the same rows written out", rd.Via, rd.Direct, rd.Frame},
 		{"label", "widget.ValueLabel (Format into its own buffer) vs strconv.AppendInt and hand-placed point and unit (4 rows)", lb.Via, lb.Direct, lb.Frame},
+		{"bar", "widget.ThresholdBar (value line, two marks, selected) vs the same lines drawn by hand (4 bars)", br.Via, br.Direct, br.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
