@@ -3,10 +3,10 @@
 package m5stick
 
 import (
+	"errors"
 	"machine"
 	"time"
 
-	// "github.com/itohio/tinygui/examples/m5stick/st7735"
 	"tinygo.org/x/drivers/axp192"
 	"tinygo.org/x/drivers/i2csoft"
 	"tinygo.org/x/drivers/st7735"
@@ -42,8 +42,10 @@ func InitPower() *axp192.Device {
 	return axp
 }
 
+var errBitmapSize = errors.New("m5stick: bitmap length does not match w*h")
+
 // NewDisplay sets up the ST7735 display with the offsets required by M5StickC.
-func NewDisplay() st7735.Device {
+func NewDisplay() *Display {
 	spi := machine.SPI3
 	spi.Configure(machine.SPIConfig{
 		Frequency: 32000000,
@@ -61,5 +63,5 @@ func NewDisplay() st7735.Device {
 		Rotation:     st7735.ROTATION_270,
 	})
 
-	return display
+	return &Display{Device: &display}
 }

@@ -33,8 +33,6 @@ flowchart BT
   m5stick["examples/m5stick"]
   choice["examples/choice"] --> ui & container & layout & widget & m5stick & icons["examples/choice/icons"]
   gauge["examples/gauge"] --> ui & container & layout & widget & m5stick
-  i2c["examples/m5stick/i2c (unused)"]
-  st["examples/m5stick/st7735 (vendored driver, unused)"]
   mlx["examples/m5stick/mlx90614 (unused)"]
   i2cscan["examples/i2cscan"]
   board["examples/board"]
@@ -54,7 +52,7 @@ flowchart BT
 ```
 
 - `container` depends on `widget` only for `ScrollChoice` (`container/choice.go:6`); everything else in `container` needs only `ui` and `layout`.
-- `examples/m5stick/{i2c,st7735,mlx90614}` are not imported by anything: `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735` and leaves the vendored import commented out (`examples/m5stick/cfg_m5stickc.go:9-12`).
+- `examples/m5stick/mlx90614` is not imported by anything. `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:9-12`).
 
 ## External modules (`go.mod`)
 
@@ -78,7 +76,7 @@ The minimum a display must implement is `drivers.Displayer`: `Size`, `SetPixel`,
 | `LineDisplayer` (`drawing.go:16-19`) | `DrawFastHLine`, `DrawFastVLine` | nothing: `HLine/VLine` always use `SetPixel` (`drawing.go:35-50`) |
 | `ui.Displayer` (`drawing.go:27-32`) | all of the above + `drivers.Displayer` | the examples' `configureDisplay` return type |
 
-Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)` and has pointer receivers, so neither `st7735.Device` nor `*st7735.Device` satisfies `ui.Displayer`; the vendored copy in `examples/m5stick/st7735` does have `DrawRGBBitmap` (`examples/m5stick/st7735/st7735.go:316`). See [[t-0001-m5stickc-examples-build]].
+Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)`, so it does not satisfy `ui.Displayer`; `examples/m5stick/display.go` wraps `*st7735.Device` in a small `Display` that adds that one method over the driver's `DrawRGBBitmap8`. See [[t-0001-m5stickc-examples-build]].
 
 ## Build tags and per-target files
 
@@ -93,7 +91,6 @@ Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)` and 
 | `examples/i2cscan/main.go` | MCU list as `examples/board/serial_reader.go` | I2C scanner |
 | `examples/choice`, `examples/gauge` | `m5stickc` | demos |
 | `examples/m5stick/cfg_m5stickc.go` | `tinygo \|\| m5stickc` | M5StickC pins, power, display |
-| `examples/m5stick/i2c/i2csoft_esp32.go` | `esp32` | busy-wait `nop` delay |
 
 Watch out for:
 - Tag lists hard-code chip families. `examples/board/button.go` and `serial_reader.go` differ (`xiao`), and a target outside the list silently gets the stub `SerialReader` and loses `PeekButton`: `tinygo info -target=xiao-esp32s3` reports tags `xtensa … esp32s3 esp … serial.usb tinygo.unicore` (no `esp32`). TinyGo already exposes `serial.usb` / `serial.uart` tags (`m5stick-c` has `serial.uart`), which describe the capability directly.
