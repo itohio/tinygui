@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image/color"
+	"unsafe"
 
 	ui "github.com/itohio/tinygui"
 )
@@ -304,6 +305,16 @@ func isZeroColor(c color.RGBA) bool {
 	return c.R == 0 && c.G == 0 && c.B == 0 && c.A == 0
 }
 
+// position is where value falls on a track of span pixels from min to max,
+// rounded down.
+//
+// For an integer type of 32 bits or less the difference is taken in integers,
+// not in float32: the float subtraction links the soft-float adder (about 500 B
+// of flash on an RP2040) that nothing else in an integer UI needs. The result
+// is the same pixel whenever min, max and value are within +-2^24, where
+// float32 holds an integer exactly (a larger integer was rounded before the
+// old subtraction and is exact now); float types and 64-bit integers take the
+// float32 path as before.
 func position[T Number](min, max, value T, span int16) int16 {
 	if span <= 0 {
 		return 0
@@ -311,12 +322,23 @@ func position[T Number](min, max, value T, span int16) int16 {
 	if max <= min {
 		return span
 	}
-	fraction := (float32(value) - float32(min)) / (float32(max) - float32(min))
-	if fraction < 0 {
-		fraction = 0
-	}
-	if fraction > 1 {
-		fraction = 1
+	var fraction float32
+	if one := T(1); one/(one+one) == 0 && unsafe.Sizeof(value) <= 4 {
+		if value <= min {
+			return 0
+		}
+		if value >= max {
+			return span
+		}
+		fraction = float32(uint32(value)-uint32(min)) / float32(uint32(max)-uint32(min))
+	} else {
+		fraction = (float32(value) - float32(min)) / (float32(max) - float32(min))
+		if fraction < 0 {
+			fraction = 0
+		}
+		if fraction > 1 {
+			fraction = 1
+		}
 	}
 	return int16(fraction * float32(span))
 }
