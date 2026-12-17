@@ -179,13 +179,7 @@ func (l *ValueLabel) Draw(ctx ui.Context) {
 		if l.fit {
 			w, h = uint16(ui.TextWidthBytes(l.th.Font, l.buf[:n])), uint16(l.th.LineH)
 		}
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, int16(w), int16(h), k.BG)
-		} else {
-			for dy := int16(0); dy < int16(h); dy++ {
-				ui.HLine(d, x, y+dy, int16(w), k.BG)
-			}
-		}
+		ui.FillRect(d, x, y, int16(w), int16(h), k.BG)
 	}
 	ui.DrawTextBytes(d, l.th.Font, x, baseline(l.th, y), l.buf[:n], k.FG)
 }

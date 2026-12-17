@@ -251,3 +251,37 @@ func TestFaceScaleAndCentre(t *testing.T) {
 		t.Fatalf("Face.Draw allocates %v", n)
 	}
 }
+
+// plainContext is a context that does not shift: Render draws in it as it is.
+type plainContext struct{ ContextImpl }
+
+func TestRenderTakesAnyContextAndMovesOnlyAMover(t *testing.T) {
+	var log []string
+	c := recCanvas{&log}
+	var got Context
+	w := &recWidget{log: &log, seen: func(ctx Context) { got = ctx }}
+	plain := plainContext{NewContext(c, 10, 10, 0, 0)}
+	if err := Render(c, color.RGBA{}, &plain, w); err != nil {
+		t.Fatal(err)
+	}
+	if got != Context(&plain) {
+		t.Fatalf("root drew in %T, not in the context handed to Render", got)
+	}
+	mv := &countMover{ContextImpl: NewContext(c, 10, 10, 0, 0)}
+	_ = Render(c, color.RGBA{}, mv, w)
+	if mv.moves != 1 {
+		t.Fatalf("a Mover was moved %d times in one frame, want 1", mv.moves)
+	}
+	child := ContextImpl{}
+	ChildContext(mv, &child, w, 5, 5)
+	if mv.moves != 2 {
+		t.Fatalf("ChildContext moved a Mover %d times in all, want 2", mv.moves)
+	}
+}
+
+type countMover struct {
+	ContextImpl
+	moves int
+}
+
+func (m *countMover) Move() { m.moves++ }

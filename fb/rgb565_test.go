@@ -43,3 +43,21 @@ func TestBandsMatchFullFrame(t *testing.T) {
 		t.Fatalf("banded frame differs from full frame:\n got %v\nwant %v", stitched, full.Pix)
 	}
 }
+
+// A buffer or bitmap shorter than w*h is refused with an error, not skipped
+// silently: the drivers' contract.
+func TestShortBuffersReturnAnError(t *testing.T) {
+	f := NewRGB565(8, 8, make([]uint16, 64), nil)
+	if err := f.DrawRGBBitmap(0, 0, make([]uint16, 3), 2, 2); err != ErrShortBuffer {
+		t.Errorf("DrawRGBBitmap: %v", err)
+	}
+	if err := f.DrawRGBBitmap8(0, 0, make([]uint8, 3), 2, 2); err != ErrShortBuffer {
+		t.Errorf("DrawRGBBitmap8: %v", err)
+	}
+	if err := f.FillRectangleWithBuffer(0, 0, 2, 2, make([]color.RGBA, 3)); err != ErrShortBuffer {
+		t.Errorf("FillRectangleWithBuffer: %v", err)
+	}
+	if err := f.DrawRGBBitmap(0, 0, make([]uint16, 4), 2, 2); err != nil {
+		t.Errorf("a full bitmap: %v", err)
+	}
+}

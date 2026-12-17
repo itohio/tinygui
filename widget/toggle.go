@@ -56,13 +56,7 @@ func (t *Toggle) Draw(ctx ui.Context) {
 		label = t.onLabel
 	}
 
-	if fast, ok := d.(ui.RectangleDisplayer); ok {
-		_ = fast.FillRectangle(x, y, int16(t.Width), int16(t.Height), bg)
-	} else {
-		for dy := int16(0); dy < int16(t.Height); dy++ {
-			ui.HLine(d, x, y+dy, int16(t.Width), bg)
-		}
-	}
+	ui.FillRect(d, x, y, int16(t.Width), int16(t.Height), bg)
 
 	textY := y + int16(t.Height) - 2
 	ui.DrawText(d, t.font, x+2, textY, label, t.text)

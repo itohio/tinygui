@@ -57,16 +57,14 @@ func VLine(d drivers.Displayer, x, y, h int16, c color.RGBA) {
 }
 
 // FillRect fills a w by h rectangle at x, y: through RectangleDisplayer when d
-// has it, pixel by pixel otherwise.
+// has it, row by row (HLine) otherwise.
 func FillRect(d drivers.Displayer, x, y, w, h int16, c color.RGBA) {
 	if rect, ok := d.(RectangleDisplayer); ok {
 		_ = rect.FillRectangle(x, y, w, h, c)
 		return
 	}
-	for dx := int16(0); dx < w; dx++ {
-		for dy := int16(0); dy < h; dy++ {
-			d.SetPixel(x+dx, y+dy, c)
-		}
+	for dy := int16(0); dy < h; dy++ {
+		HLine(d, x, y+dy, w, c)
 	}
 }
 

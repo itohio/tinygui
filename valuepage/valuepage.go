@@ -160,16 +160,28 @@ func (p *Page) Draw(ctx ui.Context) {
 	if !ok {
 		panic("valuepage: the display of the context is not an fb.Canvas")
 	}
-	s := &p.spec
 	ox, oy := ctx.DisplayPos()
 	w, h := ctx.Size()
-	l := s.Layout
+	p.paint(c, ox, oy, int16(w), int16(h), p.layout(int16(w), int16(h)))
+}
+
+// layout is the spec's Layout, or the automatic one for a w by h page, with
+// the digit scale defaulted.
+func (p *Page) layout(w, h int16) Layout {
+	l := p.spec.Layout
 	if l == (Layout{}) {
-		l = auto(int16(w), int16(h))
+		l = auto(w, h)
 	}
 	if l.Scale < 1 {
 		l.Scale = 3
 	}
+	return l
+}
+
+// paint draws the page's parts on c at ox, oy, in l: header, dial, number,
+// label, unit, scale ends and lit marks.
+func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
+	s := &p.spec
 	v, top := s.Value()
 
 	if s.Header != nil {
@@ -195,10 +207,10 @@ func (p *Page) Draw(ctx ui.Context) {
 		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.UnitY, s.Unit, fb.Lit)
 	}
 	if s.ScaleLo != "" {
-		ui.DrawText(c, s.Font, ox+2, oy+int16(h)-1, s.ScaleLo, fb.Lit)
+		ui.DrawText(c, s.Font, ox+2, oy+h-1, s.ScaleLo, fb.Lit)
 	}
 	if s.ScaleHi != "" {
-		ui.DrawText(c, s.Font, ox+int16(w)-2-ui.TextWidth(s.Font, s.ScaleHi), oy+int16(h)-1, s.ScaleHi, fb.Lit)
+		ui.DrawText(c, s.Font, ox+w-2-ui.TextWidth(s.Font, s.ScaleHi), oy+h-1, s.ScaleHi, fb.Lit)
 	}
 	for i := range s.Marks {
 		if s.Marks[i].On() {

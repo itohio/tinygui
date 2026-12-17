@@ -72,21 +72,9 @@ func (g *Gauge[T]) drawHorizontal(ctx ui.Context) {
 
 	fill := position(g.Min, g.Max, val, width-2)
 	if !isZeroColor(g.Background) {
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, width, height, g.Background)
-		} else {
-			for dy := int16(0); dy < height; dy++ {
-				ui.HLine(d, x, y+dy, width, g.Background)
-			}
-		}
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
-	if fast, ok := d.(ui.RectangleDisplayer); ok {
-		_ = fast.FillRectangle(x+1, y+1, fill, height-2, g.Foreground)
-	} else {
-		for dy := int16(0); dy < height-2; dy++ {
-			ui.HLine(d, x+1, y+1+dy, fill, g.Foreground)
-		}
-	}
+	ui.FillRect(d, x+1, y+1, fill, height-2, g.Foreground)
 }
 
 func (g *Gauge[T]) drawVertical(ctx ui.Context) {
@@ -101,21 +89,9 @@ func (g *Gauge[T]) drawVertical(ctx ui.Context) {
 
 	fill := position(g.Min, g.Max, val, height-2)
 	if !isZeroColor(g.Background) {
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, width, height, g.Background)
-		} else {
-			for dx := int16(0); dx < width; dx++ {
-				ui.VLine(d, x+dx, y, height, g.Background)
-			}
-		}
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
-	if fast, ok := d.(ui.RectangleDisplayer); ok {
-		_ = fast.FillRectangle(x+1, y+height-1-fill, width-2, fill, g.Foreground)
-	} else {
-		for dx := int16(0); dx < width-2; dx++ {
-			ui.VLine(d, x+1+dx, y+height-1-fill, fill, g.Foreground)
-		}
-	}
+	ui.FillRect(d, x+1, y+height-1-fill, width-2, fill, g.Foreground)
 }
 
 // MultiGauge renders a gauge with multiple values represented as coloured
@@ -186,13 +162,7 @@ func (g *MultiGauge[T]) drawHorizontal(ctx ui.Context) {
 	height := int16(g.Height)
 
 	if !isZeroColor(g.Background) {
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, width, height, g.Background)
-		} else {
-			for dy := int16(0); dy < height; dy++ {
-				ui.HLine(d, x, y+dy, width, g.Background)
-			}
-		}
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
 
 	vals := *g.Values
@@ -208,13 +178,7 @@ func (g *MultiGauge[T]) drawHorizontal(ctx ui.Context) {
 		if i < len(g.Colors) {
 			segColor = g.Colors[i]
 		}
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x+1+cumulative, y+1, segWidth, height-2, segColor)
-		} else {
-			for dy := int16(0); dy < height-2; dy++ {
-				ui.HLine(d, x+1+cumulative, y+1+dy, segWidth, segColor)
-			}
-		}
+		ui.FillRect(d, x+1+cumulative, y+1, segWidth, height-2, segColor)
 		cumulative += segWidth
 		if cumulative >= width-2 {
 			break
@@ -232,13 +196,7 @@ func (g *MultiGauge[T]) drawVertical(ctx ui.Context) {
 	height := int16(g.Height)
 
 	if !isZeroColor(g.Background) {
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x, y, width, height, g.Background)
-		} else {
-			for dx := int16(0); dx < width; dx++ {
-				ui.VLine(d, x+dx, y, height, g.Background)
-			}
-		}
+		ui.FillRect(d, x, y, width, height, g.Background)
 	}
 
 	vals := *g.Values
@@ -254,13 +212,7 @@ func (g *MultiGauge[T]) drawVertical(ctx ui.Context) {
 		if i < len(g.Colors) {
 			segColor = g.Colors[i]
 		}
-		if fast, ok := d.(ui.RectangleDisplayer); ok {
-			_ = fast.FillRectangle(x+1, y+height-1-cumulative-segHeight, width-2, segHeight, segColor)
-		} else {
-			for dx := int16(0); dx < width-2; dx++ {
-				ui.VLine(d, x+1+dx, y+height-1-cumulative-segHeight, segHeight, segColor)
-			}
-		}
+		ui.FillRect(d, x+1, y+height-1-cumulative-segHeight, width-2, segHeight, segColor)
 		cumulative += segHeight
 		if cumulative >= height-2 {
 			break

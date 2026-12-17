@@ -7,11 +7,12 @@ import (
 )
 
 // Render puts one frame of root on c, in this order: clear c to bg, move shift
-// (burn-in protection, time-gated), draw root through shift, c.Display. shift
-// must have been made over c (NewRandomContext(c, ...)) and sized as root; it is
-// the context root draws in. It allocates nothing. It panics on a nil shift or
+// when it is a Mover (a *RandomContext: burn-in protection, time-gated), draw
+// root through shift, c.Display. shift must be a context over c, sized as root
+// (NewRandomContext(c, ...), or any context without a shift); it is the
+// context root draws in. It allocates nothing. It panics on a nil shift or
 // root, and returns what Display returns.
-func Render(c fb.Canvas, bg color.RGBA, shift *RandomContext, root Widget) error {
+func Render(c fb.Canvas, bg color.RGBA, shift Context, root Widget) error {
 	if shift == nil {
 		panic("ui.Render: shift is nil")
 	}
@@ -20,7 +21,9 @@ func Render(c fb.Canvas, bg color.RGBA, shift *RandomContext, root Widget) error
 	}
 	w, h := c.Size()
 	c.Fill(0, 0, w, h, bg)
-	shift.Move()
+	if m, ok := shift.(Mover); ok {
+		m.Move()
+	}
 	root.Draw(shift)
 	return c.Display()
 }

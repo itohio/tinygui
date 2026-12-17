@@ -1,6 +1,13 @@
 package fb
 
-import "image/color"
+import (
+	"errors"
+	"image/color"
+)
+
+// ErrShortBuffer is returned by the buffer and bitmap draws when the data holds
+// fewer than w*h pixels; nothing is drawn.
+var ErrShortBuffer = errors.New("fb: buffer shorter than w*h")
 
 // RGB565 is tinygui's former examples framebuffer, moved here
 // unchanged except the constructor names (NewRGB565, NewRGB565Band) and the
@@ -106,7 +113,7 @@ func (f *RGB565) FillRectangle(x, y, w, h int16, c color.RGBA) error {
 
 func (f *RGB565) FillRectangleWithBuffer(x, y, w, h int16, buf []color.RGBA) error {
 	if int(w)*int(h) > len(buf) {
-		return nil
+		return ErrShortBuffer
 	}
 	for j := int16(0); j < h; j++ {
 		for i := int16(0); i < w; i++ {
@@ -141,7 +148,7 @@ func (f *RGB565) DrawFastVLine(x, y0, y1 int16, c color.RGBA) {
 // DrawRGBBitmap copies native RGB565 pixels; pixels equal to 0 are drawn too.
 func (f *RGB565) DrawRGBBitmap(x, y int16, data []uint16, w, h int16) error {
 	if int(w)*int(h) > len(data) {
-		return nil
+		return ErrShortBuffer
 	}
 	x0, y0, x1, y1, ok := f.clip(x, y, w, h)
 	if !ok {
@@ -160,7 +167,7 @@ func (f *RGB565) DrawRGBBitmap(x, y int16, data []uint16, w, h int16) error {
 // w*h bytes; tinygo drivers interpret the same method as raw RGB565 bytes).
 func (f *RGB565) DrawRGBBitmap8(x, y int16, data []uint8, w, h int16) error {
 	if int(w)*int(h) > len(data) {
-		return nil
+		return ErrShortBuffer
 	}
 	for j := int16(0); j < h; j++ {
 		for i := int16(0); i < w; i++ {
