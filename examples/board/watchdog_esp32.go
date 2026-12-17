@@ -1,5 +1,5 @@
 //go:build esp32 || esp32c3
 
-package ui
+package board
 
 func updateWatchdog() {}

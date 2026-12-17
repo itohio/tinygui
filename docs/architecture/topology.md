@@ -36,10 +36,12 @@ flowchart BT
   i2c["examples/m5stick/i2c (unused)"]
   st["examples/m5stick/st7735 (vendored driver, unused)"]
   mlx["examples/m5stick/mlx90614 (unused)"]
-  i2cscan["cmd/i2cscan"]
+  i2cscan["examples/i2cscan"]
+  board["examples/board"]
   png2bin["cmd/png2bin (stdlib only)"]
   ui --> drivers["tinygo.org/x/drivers (+ image/png)"]
-  ui --> machine["machine / device (TinyGo)"]
+  machine["machine / device (TinyGo)"]
+  board --> machine
   widget --> drivers
   widget --> tinyfont["tinygo.org/x/tinyfont"]
   choice --> tinyfont & machine
@@ -82,21 +84,21 @@ Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)` and 
 
 | File | Constraint | Content |
 |---|---|---|
-| `ui.go` | `stm32 \|\| rp2040 \|\| esp32 \|\| esp32c3 \|\| nrf \|\| sam \|\| teensy \|\| fe310 \|\| hid \|\| xiao` | `PeekButton` (needs `machine`), duration helpers |
-| `serial_reader.go` | same list without `xiao` | `SerialReader` over `machine.Serialer` |
-| `serial_reader_stub.go` | negation of the above | no-op `SerialReader` with a local `serialer` interface |
-| `watchdog_rp2040.go` | `rp2040` | feeds `machine.Watchdog` |
-| `watchdog_esp32.go` | `esp32 \|\| esp32c3` | no-op |
-| `watchdog_stub.go` | `!(esp32 \|\| esp32c3 \|\| rp2040)` | no-op |
-| `cmd/i2cscan/main.go` | MCU list as `serial_reader.go` | I2C scanner |
+| `examples/board/button.go` | `stm32 \|\| rp2040 \|\| esp32 \|\| esp32c3 \|\| nrf \|\| sam \|\| teensy \|\| fe310 \|\| hid \|\| xiao` | `PeekButton` (needs `machine`) |
+| `examples/board/serial_reader.go` | same list without `xiao` | `SerialReader` over `machine.Serialer` |
+| `examples/board/serial_reader_stub.go` | negation of the above | no-op `SerialReader` with a local `serialer` interface |
+| `examples/board/watchdog_rp2040.go` | `rp2040` | feeds `machine.Watchdog` |
+| `examples/board/watchdog_esp32.go` | `esp32 \|\| esp32c3` | no-op |
+| `examples/board/watchdog_stub.go` | `!(esp32 \|\| esp32c3 \|\| rp2040)` | no-op |
+| `examples/i2cscan/main.go` | MCU list as `examples/board/serial_reader.go` | I2C scanner |
 | `examples/choice`, `examples/gauge` | `m5stickc` | demos |
 | `examples/m5stick/cfg_m5stickc.go` | `tinygo \|\| m5stickc` | M5StickC pins, power, display |
 | `examples/m5stick/i2c/i2csoft_esp32.go` | `esp32` | busy-wait `nop` delay |
 
 Watch out for:
-- Tag lists hard-code chip families. `ui.go` and `serial_reader.go` differ (`xiao`), and a target outside the list silently gets the stub `SerialReader` and loses `PeekButton`: `tinygo info -target=xiao-esp32s3` reports tags `xtensa … esp32s3 esp … serial.usb tinygo.unicore` (no `esp32`). TinyGo already exposes `serial.usb` / `serial.uart` tags (`m5stick-c` has `serial.uart`), which describe the capability directly.
-- On host builds (`go test`), the root package compiles without `ui.go`, so `PeekButton` and `DurationAdd/Sub` are untested and invisible to host tooling.
-- `machine.Serialer` exists in TinyGo 0.43 only on USB-CDC targets, which breaks `serial_reader.go` on classic ESP32 ([[t-0001-m5stickc-examples-build]]).
+- Tag lists hard-code chip families. `examples/board/button.go` and `serial_reader.go` differ (`xiao`), and a target outside the list silently gets the stub `SerialReader` and loses `PeekButton`: `tinygo info -target=xiao-esp32s3` reports tags `xtensa … esp32s3 esp … serial.usb tinygo.unicore` (no `esp32`). TinyGo already exposes `serial.usb` / `serial.uart` tags (`m5stick-c` has `serial.uart`), which describe the capability directly.
+- The library packages import no chip package (a search for `machine` and `device/` imports in the Go files outside `examples/`, tests aside, finds none). `PeekButton` is in `examples/board` and is built only on the chip families of its tag list, so a host build does not see it; `DurationAdd/Sub` (`duration.go`) has no tag and is tested on the host.
+- `machine.Serialer` exists in TinyGo 0.43 only on USB-CDC targets, which breaks `examples/board/serial_reader.go` on classic ESP32 ([[t-0001-m5stickc-examples-build]]).
 
 ## Targets exercised
 

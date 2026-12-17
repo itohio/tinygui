@@ -45,7 +45,7 @@ sequenceDiagram
 
 ## Steps with sources
 
-1. **Input sampling.** The app polls pins each iteration, feeds each press or release to a `gesture.Detector` (`Feed`), calls `Tick`, and drains `Next` for `Short`, `Long` and `Double` (`examples/choice/main.go:31-55`, `:169-175`); [[navigation-and-input]] lists the input sources. The library also offers `PeekButton`, which blocks until release and services the watchdog (`ui.go:12-20`); the examples do not use it.
+1. **Input sampling.** The app polls pins each iteration, feeds each press or release to a `gesture.Detector` (`Feed`), calls `Tick`, and drains `Next` for `Short`, `Long` and `Double` (`examples/choice/main.go:31-55`, `:169-175`); [[navigation-and-input]] lists the input sources. `examples/board` also offers `PeekButton`, which blocks until release and services the watchdog (`examples/board/button.go:12-20`); the examples do not use it.
 2. **Command routing.** Two routes coexist:
    - *Navigator route*: `Navigator.Next/Prev/Focus/Enter/Back` change selection and activation on the container at the top of its stack (`navigator.go:104-213`).
    - *Direct route*: the app calls `navigator.Current().Interact(cmd)` itself (`examples/choice/main.go:184-186`). `Base.Interact` forwards a command to the selected child only when the container is active (`container/base.go:229-244`); otherwise it handles `PREV/NEXT/ENTER` (`container/base.go:340-363`).

@@ -1,6 +1,6 @@
 //go:build rp2040
 
-package ui
+package board
 
 import "machine"
 

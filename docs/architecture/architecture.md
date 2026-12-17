@@ -28,7 +28,7 @@ As-is description of TinyGUI at `b140156` (module `github.com/itohio/tinygui`, G
 
 | Package | Path | Responsibility |
 |---|---|---|
-| `ui` (root) | `*.go` | core interfaces (`Widget`, `Context`, `Navigable`, `Container`, capability interfaces), `WidgetBase`, contexts, drawing helpers, `Navigator`, `CommandStreamMux`, `SerialReader`, button/duration helpers, watchdog shims |
+| `ui` (root) | `*.go` | core interfaces (`Widget`, `Context`, `Navigable`, `Container`, capability interfaces), `WidgetBase`, contexts, drawing helpers, `Navigator`, `CommandStreamMux` (reads any `io.Reader`), duration helpers; no chip code |
 | `widget` | `widget/` | concrete widgets: text, gauges, bitmaps/icons, toggle, separator, multiline/log, interactive editors and selectors |
 | `container` | `container/` | `Base[T]` (child list, selection, activation, idle timeout, visibility events), `Scroll`, `ScrollChoice` |
 | `layout` | `layout/` | `Strategy` closures that advance a `Context` position between children: `HList`, `VList`, `Grid`, `HFlow`, `VFlow`; `Arranger`s that place all children at once: `Row`/`Column` (weights, alignment), `Wrap`, `Table`, `Anchor` ([[layouts-and-overlays]]) |
@@ -36,8 +36,8 @@ As-is description of TinyGUI at `b140156` (module `github.com/itohio/tinygui`, G
 | `input` | `input/` | `Encoder` (EC11 Gray-cycle decoder: one detent per full cycle, a bounce counts for nothing) and `Map` (which `ui.UserCommand` each detent or gesture becomes; `Menu` is the usual one); no pin, no timer, no chip code (`input/input.go`) |
 | `animation` | `animation/` | `Animator` interface, linear, quadratic ease-in/ease-out and smoothstep (cubic) ease-in-out over `float32` channels (`animation/ease.go:10-41`); not used by any widget (no importer in the repo) |
 | `fb` | `fb/` | framebuffers in RAM, no chip code: `RGB565` (a band or the whole screen; `ui.Displayer` and `ui.Clipper`), `Mono` (1 bit a pixel, the SSD1306 page layout or the e-paper row layout), `Canvas` (what both satisfy), the hand-in interfaces `RGB565Sink` and `RowSource`; allocates in constructors only (`fb/doc.go`) |
-| examples | `examples/` | M5StickC demos and board support: [[examples]] |
-| tools | `cmd/` | `i2cscan` (TinyGo), `png2bin` (host): [[examples]] |
+| examples | `examples/` | M5StickC demos and board support, including `examples/board` (`PeekButton`, `SerialReader`, the watchdog update: the chip-facing code the library does not carry) and `examples/i2cscan`: [[examples]] |
+| tools | `cmd/` | `png2bin` (host): [[examples]] |
 
 ## Core types
 

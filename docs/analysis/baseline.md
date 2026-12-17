@@ -25,7 +25,7 @@ Measured facts at `b140156`, 2026-11-10, darwin/arm64, Go 1.27.2, TinyGo 0.43.0 
 | `go vet ./...` | fails on the same `machine` import; clean on the host-buildable packages |
 | `go test -cover` | `ui` 49.6 %, `container` 43.5 %, `layout` 80.8 %, `widget` 51.5 %, `animation` 0 % (no tests) |
 
-Host coverage of the root package excludes `ui.go` (`PeekButton`, `DurationAdd/Sub`): its build tags exclude the host ([[topology]]).
+At `b140156`, host coverage of the root package excluded `ui.go` (`PeekButton`, `DurationAdd/Sub`): its build tags excluded the host ([[topology]]). Since the chip code moved out of the library (2026-12), `PeekButton` is `examples/board/button.go` and `DurationAdd/Sub` is `duration.go`, which has no build tag and runs under the host tests.
 
 ## TinyGo builds
 
@@ -36,7 +36,7 @@ Host coverage of the root package excludes `ui.go` (`PeekButton`, `DurationAdd/S
 | same + `return &display` | **fails**: `*st7735.Device does not implement ui.Displayer (missing method DrawRGBBitmap)` |
 | fix + demos return `*st7735.Device` (upstream driver) | builds; `Bitmap16` then draws nothing (no `BitmapDisplayer`) |
 | fix + board package uses the vendored `examples/m5stick/st7735` | builds; full `ui.Displayer` |
-| `tinygo build -target=m5stick-c ./cmd/i2cscan` | builds |
+| `tinygo build -target=m5stick-c ./cmd/i2cscan` (now `./examples/i2cscan`) | builds |
 | `go build ./cmd/png2bin` | builds (host tool); not run: no PNG in the repo |
 
 Exact diffs: [[t-0001-m5stickc-examples-build]].
