@@ -67,3 +67,19 @@ func TestEnterActivatesDropdownsAndToggles(t *testing.T) {
 	check.True(t, nav.Enter())
 	check.False(t, on)
 }
+
+// Enter on a Button presses it at once (it is an Activator, like Toggle), and
+// the cursor skips a disabled one.
+func TestEnterPressesAButtonAndTheCursorSkipsADisabledOne(t *testing.T) {
+	presses := 0
+	off := widget.NewButton(40, 14, overlayStyle, "Off", func() { t.Fatal("pressed while disabled") })
+	off.SetEnabled(false)
+	on := widget.NewButton(40, 14, overlayStyle, "On", func() { presses++ })
+	root := container.New[ui.Widget](100, 40, container.WithLayout[ui.Widget](layout.VList(1)), container.WithChildren[ui.Widget](off, on))
+	nav := ui.NewNavigator(root)
+	check.True(t, nav.Focus(0))
+	check.Equal(t, 1, root.Index(), "focus 0 is disabled: the cursor lands on the enabled button")
+	check.True(t, nav.Enter())
+	check.Equal(t, 1, presses)
+	check.False(t, root.Active(), "no edit mode: nothing is left active")
+}

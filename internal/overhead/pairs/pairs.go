@@ -17,6 +17,8 @@ import (
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/valuepage"
+	"github.com/itohio/tinygui/widget"
+	"tinygo.org/x/tinyfont"
 )
 
 // W and H are the panel of every pair: the pedal's 128 by 64 OLED.
@@ -131,6 +133,148 @@ func (t *Themed) Direct() {
 }
 
 func (t *Themed) Frame() []byte { return t.m.Bytes() }
+
+// ---------------------------------------------------------------- button
+
+// buttonTheme is the mono theme of the button and radio pairs, with the
+// default font and 12-pixel lines.
+func buttonTheme() *ui.Theme {
+	return &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
+}
+
+// Buttons is three widget.Buttons (rest, cursor on it, disabled) against the
+// same three drawn with the colours, the box and the label's position written
+// in.
+type Buttons struct {
+	m    *fb.Mono
+	btn  [3]*widget.Button
+	ctx  [3]ui.ContextImpl
+	font tinyfont.Fonter
+	lx   [3]int16 // label pen x and baseline y of each button, from setup
+	ly   int16
+}
+
+const (
+	btnW, btnH = 40, 14
+	btnLabel   = "Go"
+)
+
+func NewButtons() *Buttons {
+	m := fb.NewMono(W, H, fb.Pages)
+	b := &Buttons{m: m, font: ui.DefaultFont}
+	th := buttonTheme()
+	for i := range b.btn {
+		b.btn[i] = widget.NewButton(btnW, btnH, th, btnLabel, nil)
+		b.ctx[i] = ui.NewContext(m, W, H, int16(i)*(btnW+4), 4)
+	}
+	b.btn[1].SetSelected(true)
+	b.btn[2].SetEnabled(false)
+	// the label's pen start, centring its ink (what Button does at draw)
+	x0, y0, x1, y1 := ink(b.font, btnLabel)
+	for i := range b.lx {
+		b.lx[i] = int16(i)*(btnW+4) + (btnW-(x1-x0))/2 - x0
+	}
+	b.ly = 4 + (btnH-(y1-y0))/2 - y0
+	return b
+}
+
+// ink is the box the glyphs of s cover relative to the pen start and baseline.
+func ink(f tinyfont.Fonter, s string) (x0, y0, x1, y1 int16) {
+	pen := int16(0)
+	first := true
+	for _, c := range s {
+		g := f.GetGlyph(c).Info()
+		if g.Width > 0 && g.Height > 0 {
+			gx, gy := pen+int16(g.XOffset), int16(g.YOffset)
+			gx1, gy1 := gx+int16(g.Width), gy+int16(g.Height)
+			if first {
+				x0, y0, x1, y1, first = gx, gy, gx1, gy1, false
+			} else {
+				x0, y0, x1, y1 = min(x0, gx), min(y0, gy), max(x1, gx1), max(y1, gy1)
+			}
+		}
+		pen += int16(g.XAdvance)
+	}
+	return
+}
+
+func (b *Buttons) Via() {
+	b.m.Clear(fb.Dark)
+	for i := range b.btn {
+		b.btn[i].Draw(&b.ctx[i])
+	}
+}
+
+func (b *Buttons) Direct() {
+	b.m.Clear(fb.Dark)
+	for i := range 3 {
+		x := int16(i) * (btnW + 4)
+		bg, fg := fb.Dark, fb.Lit
+		if i == 1 { // the cursor is on it: the accent fill, the background as text
+			bg, fg = fb.Lit, fb.Dark
+		}
+		ui.FillRect(b.m, x, 4, btnW, btnH, bg)
+		ui.StrokeRect(b.m, x, 4, btnW, btnH, fb.Lit)
+		ui.DrawText(b.m, b.font, b.lx[i], b.ly, btnLabel, fg)
+	}
+}
+
+func (b *Buttons) Frame() []byte { return b.m.Bytes() }
+
+// ---------------------------------------------------------------- radio
+
+// Radio is a widget.RadioGroup of three options, the cursor on it, against the
+// same rows written out.
+type Radio struct {
+	m   *fb.Mono
+	g   *widget.RadioGroup
+	ctx ui.ContextImpl
+	idx int
+}
+
+var radioOptions = []string{"Low", "Mid", "High"}
+
+func NewRadio() *Radio {
+	m := fb.NewMono(W, H, fb.Pages)
+	r := &Radio{m: m, idx: 1}
+	r.g = widget.NewRadioGroup(80, buttonTheme(), radioOptions, widget.WithRadioIndex(&r.idx))
+	r.g.SetSelected(true)
+	r.ctx = ui.NewContext(m, W, H, 4, 4)
+	return r
+}
+
+func (r *Radio) Via() {
+	r.m.Clear(fb.Dark)
+	r.g.Draw(&r.ctx)
+}
+
+var radioRing = [7]uint8{0b0011100, 0b0100010, 0b1000001, 0b1000001, 0b1000001, 0b0100010, 0b0011100}
+
+func (r *Radio) Direct() {
+	r.m.Clear(fb.Dark)
+	ui.FillRect(r.m, 4, 4, 80, 36, fb.Dark)
+	for i, o := range radioOptions {
+		y := int16(4 + i*12)
+		fg := fb.Lit
+		if i == r.idx { // the chosen row, the cursor on it
+			ui.FillRect(r.m, 4, y, 80, 12, fb.Lit)
+			fg = fb.Dark
+		}
+		for row, bits := range radioRing {
+			for col := int16(0); col < 7; col++ {
+				if bits>>(6-col)&1 != 0 {
+					ui.FillRect(r.m, 4+2+col, y+2+int16(row), 1, 1, fg)
+				}
+			}
+		}
+		if i == r.idx {
+			ui.FillRect(r.m, 4+4, y+4, 3, 3, fg)
+		}
+		ui.DrawText(r.m, ui.DefaultFont, 4+13, y+12-3, o, fg)
+	}
+}
+
+func (r *Radio) Frame() []byte { return r.m.Bytes() }
 
 // ---------------------------------------------------------------- knob
 
@@ -281,12 +425,14 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed()
+	f, k, p, b, th, bt, rd := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
 		{"page", "valuepage.Page through a Context vs its calls written out", p.Via, p.Direct, p.Frame},
 		{"banded", "fb.PaintPages (8 passes, 1-page scratch) vs one full frame", b.Via, b.Direct, b.Frame},
+		{"button", "three widget.Buttons (rest, cursor, disabled) vs the same drawn with the colours and label position written in", bt.Via, bt.Direct, bt.Frame},
+		{"radio", "widget.RadioGroup (3 options, cursor on it) vs the same rows written out", rd.Via, rd.Direct, rd.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

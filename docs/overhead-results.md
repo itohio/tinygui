@@ -5,8 +5,10 @@ Sizes are bytes of the linked program minus the floor (`size/base`: 16712 B flas
 
 | pair | what | flash via | flash direct | Δ flash | RAM via | RAM direct | ns/op via | ns/op direct | Δ time | allocs via/direct |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| fill | fb.Canvas interface call vs *fb.Mono call | 544 | 480 | +64 | 0 | 0 | 1008 | 1045 | -3.5% | 0/0 |
-| knob | draw.Knob on fb.Canvas vs the same drawing on *fb.Mono | 7232 | 6896 | +336 | 0 | 0 | 1892 | 1850 | +2.3% | 0/0 |
-| page | valuepage.Page through a Context vs its calls written out | 18192 | 15792 | +2400 | 3800 | 3800 | 2618 | 2884 | -9.2% | 0/0 |
-| banded | fb.PaintPages (8 passes, 1-page scratch) vs one full frame | 44672 | 608 | +44064 | 1336 | 0 | 2360 | 1596 | +47.9% | 0/0 |
-| theme | colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells) | 2000 | 1024 | +976 | 0 | 0 | 2010 | 2537 | -20.8% | 0/0 |
+| fill | fb.Canvas interface call vs *fb.Mono call | 544 | 480 | +64 | 0 | 0 | 872.1 | 850.3 | +2.6% | 0/0 |
+| knob | draw.Knob on fb.Canvas vs the same drawing on *fb.Mono | 7232 | 6896 | +336 | 0 | 0 | 1874 | 1858 | +0.9% | 0/0 |
+| page | valuepage.Page through a Context vs its calls written out | 18192 | 15792 | +2400 | 3800 | 3800 | 2618 | 2619 | -0.0% | 0/0 |
+| banded | fb.PaintPages (8 passes, 1-page scratch) vs one full frame | 44672 | 608 | +44064 | 1336 | 0 | 1926 | 1286 | +49.8% | 0/0 |
+| theme | colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells) | 2000 | 1024 | +976 | 0 | 0 | 1681 | 1635 | +2.8% | 0/0 |
+| button | three widget.Buttons (rest, cursor, disabled) vs the same drawn with the colours and label position written in | 7104 | 6240 | +864 | 2712 | 2712 | 5314 | 5867 | -9.4% | 0/0 |
+| radio | widget.RadioGroup (3 options, cursor on it) vs the same rows written out | 7504 | 6064 | +1440 | 2736 | 2736 | 10229 | 10971 | -6.8% | 0/0 |

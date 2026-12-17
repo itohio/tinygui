@@ -54,6 +54,7 @@ type App struct {
 	count               int
 	gain                float32
 	choice, pick, ddIdx int
+	rdIdx, presses      int
 	ledOn               bool
 	curve               [1]float32
 	curveFrom, curveTo  [1]float32
@@ -217,7 +218,9 @@ func (a *App) pageList() ui.Widget {
 
 func (a *App) pageOverlays() ui.Widget {
 	a.dropdown = widget.NewDropdown(80, theme, []string{"x1", "x2", "x4"}, &a.ddIdx, func(int, string) {})
-	p := a.newPage(layout.VList(4), a.dropdown,
+	button := widget.NewButton(60, 14, theme, "Press", func() { a.presses++ })
+	radio := widget.NewRadioGroup(100, theme, []string{"x1", "x2", "x4"}, widget.WithRadioIndex(&a.rdIdx))
+	p := a.newPage(layout.VList(4), a.dropdown, button, radio,
 		widget.NewLabel(150, 11, font, func() string { return "dialogs open over this" }, fg))
 	a.navs[3] = a.nav(p)
 	return p

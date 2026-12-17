@@ -191,6 +191,9 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 			container.New[ui.Widget](80, 12, container.WithLayout[ui.Widget](layout.HList(1)), container.WithChildren[ui.Widget](widget.NewSeparator(30, 3, fg))),
 			container.New[ui.Widget](80, 12, container.WithLayout[ui.Widget](layout.HList(1)), container.WithChildren[ui.Widget](widget.NewSeparator(30, 3, fg))),
 		}), []ui.UserCommand{ui.DOWN, ui.UP}},
+		{"Button", widget.NewButton(60, 14, theme, "Press", func() {}), []ui.UserCommand{ui.ENTER, ui.NEXT}},
+		{"RadioGroup", widget.NewRadioGroup(100, theme, []string{"x1", "x2", "x4"}, widget.WithRadioIndex(&idx)),
+			[]ui.UserCommand{ui.DOWN, ui.UP, ui.NEXT, ui.PREV}},
 		{"Overlay+Dropdown", host, nil},
 	}
 	const runs = 50

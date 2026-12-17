@@ -25,10 +25,12 @@ dlg := widget.NewDialog(theme, "Reset?", nil, []string{"Yes", "No"}, nil, nil)
 dd := widget.NewDropdown(80, theme, []string{"x1", "x2"}, &pick, nil)
 ring := widget.NewRing(40, 40, &level, 0, 100, theme, widget.WithPercentLabel())
 l := list.New(theme, list.DefaultMetrics(128, 64), list.Title{}, rows...)
+btn := widget.NewButton(48, 16, theme, "Reset", func() { reset() })       // outline; the cursor fills it
+radio := widget.NewRadioGroup(72, theme, []string{"Low", "Mid", "High"}, widget.WithRadioIndex(&mode)) // a ring per option, a dot in the chosen one
 ```
 
 - **Nil is the mono theme.** `ui.DefaultTheme` is lit on dark with the default font and the selection inverted; pass nil to use it (the pedal's lists do).
-- **States come from the palette.** `theme.Colors(ui.StateSelected)` is the background as text on an `Accent` fill; `StateDisabled` is `Dim` text and outline; `StateActive` is `Selected`. To change one, set it: `theme.Active.Border = warn` keeps the derived text and fill. A field with no alpha keeps the derived colour. `Dialog` options, `Dropdown` and its open list draw from `Colors`; a `Dropdown` turned off with `SetEnabled(false)` is drawn disabled and skipped by the navigator.
+- **States come from the palette.** `theme.Colors(ui.StateSelected)` is the background as text on an `Accent` fill; `StateDisabled` is `Dim` text and outline; `StateActive` is `Selected`. To change one, set it: `theme.Active.Border = warn` keeps the derived text and fill. A field with no alpha keeps the derived colour. `Dialog` options, `Dropdown` and its open list, `Button` and `RadioGroup` draw from `Colors`; a `Dropdown` turned off with `SetEnabled(false)` is drawn disabled and skipped by the navigator.
 - **A theme is shared, not copied.** Widgets keep the pointer and read it when they draw, so `theme.Accent = other` restyles them on the next frame, and a day and a night theme are two themes and one pointer assigned in the app. Nothing is rebuilt and nothing allocates. The one exception is `StatBand`, which blends its band colours once: call `Restyle()` after changing `Ok`, `Warn`, `Bad`, `Dim` or `BG`.
 - **Geometry is not the theme.** What stays with the widget is sizes and behaviour: `list.Metrics` (row height, window, wrap, scrollbar place), `draw.ScrollbarStyle` (where the bar sits) and the widgets' options.
 
