@@ -404,6 +404,45 @@ func (f *Fit) Direct() {
 
 func (f *Fit) Frame() []byte { return f.m.Bytes() }
 
+// ---------------------------------------------------------------- scaledfont
+
+// ScaledText is a line of text drawn through draw.ScaledFont at scale 2 (the
+// text API, one glyph handed out and reused) against the same glyphs drawn
+// through draw.Scaled by hand.
+type ScaledText struct {
+	m    *fb.Mono
+	f    *draw.ScaledFont
+	base tinyfont.Fonter
+	sc   draw.Scaled // the hand-written version's display, kept so it makes none per glyph
+}
+
+const scaledLine = "Hi, Gq 09 tiny"
+
+func NewScaledText() *ScaledText {
+	return &ScaledText{m: fb.NewMono(W, H, fb.Pages), f: draw.NewScaledFont(ui.DefaultFont, 2), base: ui.DefaultFont}
+}
+
+func (t *ScaledText) Via() {
+	t.m.Clear(fb.Dark)
+	ui.DrawText(t.m, t.f, 4, 24, scaledLine, fb.Lit)
+	ui.DrawText(t.m, t.f, 4, 48, scaledLine, fb.Lit)
+}
+
+func (t *ScaledText) Direct() {
+	t.m.Clear(fb.Dark)
+	for _, y := range [2]int16{24, 48} {
+		x := int16(4)
+		for _, r := range scaledLine {
+			g := t.base.GetGlyph(r)
+			t.sc = draw.Scaled{D: t.m, OX: x, OY: y, K: 2}
+			g.Draw(&t.sc, 0, 0, fb.Lit)
+			x += int16(g.Info().XAdvance) * 2
+		}
+	}
+}
+
+func (t *ScaledText) Frame() []byte { return t.m.Bytes() }
+
 // ---------------------------------------------------------------- chart
 
 // Chart is a widget.Chart of two series, a 4 by 2 grid and axes, 100 by 40,
@@ -847,7 +886,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -862,6 +901,8 @@ func All() []Pair {
 		{"chart", "widget.Chart (two series, 4 by 2 grid, axes, y labels, 100 by 40) vs the same lines written out", ch.Via, ch.Direct, ch.Frame},
 		{"canvas", "widget.Canvas painting a knob and an outline in its own coordinates vs the same calls with the offset added by hand", cv.Via, cv.Direct, cv.Frame},
 		{"fit", "container.Base row of a fit label and two fit buttons (sizes measured from their text) vs the same row with every position worked out at setup", ft.Via, ft.Direct, ft.Frame},
+
+		{"scaledfont", "draw.ScaledFont at scale 2 through ui.DrawText vs the same glyphs through draw.Scaled by hand (two lines)", st.Via, st.Direct, st.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

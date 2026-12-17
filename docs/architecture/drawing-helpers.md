@@ -28,6 +28,7 @@ Every function draws into an `fb.Canvas` ([[architecture]], package `fb`): `driv
 | `Pot(m, c, cx, cy, r, value, top)` | a dotted track, a solid arc to the value, a pointer and a pivot | pedal `ui.DrawPot` |
 | `BlockFont.Draw(m, x, y, scale, c, b)`, `Digits5x7` | string-art glyphs at an integer scale; `Digits5x7` is the pedal's digits and period | pedal `bigText` |
 | `Scaled{D, OX, OY, K}` | a `drivers.Displayer` that draws every pixel as a K by K block: a scaled `tinyfont` glyph is `glyph.Draw(&scaled, 0, 0, c)` | EasyRobot `blockDisplay`, tufty `scaleDisplay` |
+| `NewScaledFont(base, k)` | a `tinyfont.Fonter` that draws `base` at scale k: pass it to any widget or `ui.DrawText` for a big title without a second font table; metrics grow by k; one reused glyph, so not for two goroutines; falls back to block fills on a displayer that is not an `fb.Canvas` | tufty `scaledFont` |
 | `Plot(m, c, Rect, trace, gain)` | a waveform trace with a dotted centre line | EasyRobot `scope.Plot` |
 
 `Knob` and `Pot` use `math.Sincos`; put them on a core with an FPU or time to spare.
