@@ -26,7 +26,7 @@ Measurements and evaluations of TinyGUI. Home: [[index]].
 | Question | Answer | Source |
 |---|---|---|
 | Which device with a screen does the owner hand over? | **Pimoroni Tufty 2040**: RP2040, ST7789 320×240 on an 8-bit parallel bus, buttons A/B/C/UP/DOWN/USER, user LED, light sensor, battery sense. Enumerates as VID 0x2E8A, serial df6750955f2a3536 (currently MicroPython) | owner, 2026-11-10; [[example-tufty2040]] |
-| How do we see a screen without hardware? | `examples/framebuffer` + the Tufty simulator write PNG screenshots of the real app code; making this host preview a library-level tool is the first TG-1c deliverable (UX-28 D3) | [[guide-port-to-board#4. See it before flashing]] |
+| How do we see a screen without hardware? | `fb` (the RAM framebuffer package) + the Tufty simulator write PNG screenshots of the real app code; making this host preview a library-level tool is the first TG-1c deliverable (UX-28 D3) | [[guide-port-to-board#4. See it before flashing]] |
 
 ## Known unknowns
 

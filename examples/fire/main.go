@@ -17,7 +17,7 @@ import (
 	"os"
 
 	ui "github.com/itohio/tinygui"
-	"github.com/itohio/tinygui/examples/framebuffer"
+	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/widget"
 )
 
@@ -71,8 +71,8 @@ func main() {
 
 	cells := make([]uint8, w*h)
 	grid := widget.NewCellGrid(w, h, pitch, 1, widget.CellRound, cells, palette, color.RGBA{8, 6, 6, 255})
-	fb := framebuffer.New(w*pitch, h*pitch, make([]uint16, w*pitch*h*pitch), nil)
-	ctx := ui.NewContext(fb, w*pitch, h*pitch, 0, 0)
+	frame := fb.NewRGB565(w*pitch, h*pitch, make([]uint16, w*pitch*h*pitch), nil)
+	ctx := ui.NewContext(frame, w*pitch, h*pitch, 0, 0)
 
 	gifPal := make(color.Palette, 0, len(palette)+1)
 	for _, c := range palette {
@@ -88,7 +88,7 @@ func main() {
 		}
 		grid.Draw(&ctx)
 		img := image.NewPaletted(image.Rect(0, 0, w*pitch, h*pitch), gifPal)
-		src := fb.Image()
+		src := frame.Image()
 		for y := range h * pitch {
 			for x := range w * pitch {
 				img.Set(x, y, src.At(x, y))

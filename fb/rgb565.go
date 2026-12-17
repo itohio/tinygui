@@ -1,20 +1,12 @@
-// Package framebuffer is an in-memory RGB565 display for TinyGUI examples.
-//
-// It implements every interface TinyGUI type-asserts for (ui.Displayer), clips
-// all writes to its bounds and hands the finished pixels to a flush callback on
-// Display. Boards push them to their panel; the host simulator encodes them as
-// PNG. Drawing into RAM and pushing once removes the clear-then-draw flicker of
-// unbuffered SPI/parallel panels.
-//
-// The buffer may cover only a horizontal band of the screen (NewBand): the app
-// draws the whole UI once per band and every write outside the band is clipped.
-// Two 120-row bands of a 320×240 screen need 76.8 KB instead of 153.6 KB.
-package framebuffer
+package fb
 
 import "image/color"
 
-// RGB565 is a W×H band of native-endian RGB565 pixels, row-major, covering
-// screen rows Y0 … Y0+H-1 of a W×ScreenH screen.
+// RGB565 is tinygui's former examples framebuffer, moved here
+// unchanged except the constructor names (NewRGB565, NewRGB565Band) and the
+// added PackRow and FlushTo below. It is a W×H band of native-endian RGB565
+// pixels, row-major, covering screen rows Y0 … Y0+H-1 of a W×ScreenH screen.
+// It implements ui.Displayer and ui.Clipper.
 type RGB565 struct {
 	W, H    int16 // buffer size
 	ScreenH int16 // full screen height reported by Size
@@ -23,14 +15,14 @@ type RGB565 struct {
 	flush   func(f *RGB565) error
 }
 
-// New wraps pix (len ≥ w*h) as a full w×h frame. flush may be nil.
-func New(w, h int16, pix []uint16, flush func(f *RGB565) error) *RGB565 {
-	return NewBand(w, h, h, pix, flush)
+// NewRGB565 wraps pix (len ≥ w*h) as a full w×h frame. flush may be nil.
+func NewRGB565(w, h int16, pix []uint16, flush func(f *RGB565) error) *RGB565 {
+	return NewRGB565Band(w, h, h, pix, flush)
 }
 
-// NewBand wraps pix (len ≥ w*bandH) as a band of a w×screenH screen. Select the
+// NewRGB565Band wraps pix (len ≥ w*bandH) as a band of a w×screenH screen. Select the
 // band with SetY0 before drawing it.
-func NewBand(w, screenH, bandH int16, pix []uint16, flush func(f *RGB565) error) *RGB565 {
+func NewRGB565Band(w, screenH, bandH int16, pix []uint16, flush func(f *RGB565) error) *RGB565 {
 	return &RGB565{W: w, H: bandH, ScreenH: screenH, Pix: pix[:int(w)*int(bandH)], flush: flush}
 }
 
@@ -180,4 +172,28 @@ func (f *RGB565) DrawRGBBitmap8(x, y int16, data []uint8, w, h int16) error {
 		}
 	}
 	return nil
+}
+
+// FlushTo pushes the band to sink at its screen position (Y0). It is the
+// usual flush callback body: fb.NewRGB565Band(…, func(f *RGB565) error { return f.FlushTo(lcd) }).
+func (f *RGB565) FlushTo(sink RGB565Sink) error {
+	rows := min(int(f.H), int(f.ScreenH-f.Y0))
+	return sink.PushRGB565(f.Y0, f.Pix[:rows*int(f.W)])
+}
+
+// PackRow packs band row y (a screen row inside the band) into dst, one bit a
+// pixel, bit 7 leftmost, a bit set when the pixel equals lit. It is the
+// RowSource of an e-paper update fed from an RGB565 band (EasyRobot
+// drivers/panel/demo/demo.go:125-145). len(dst) is (W+7)/8.
+func (f *RGB565) PackRow(y int, lit uint16, dst []byte) {
+	line := f.Pix[(y-int(f.Y0))*int(f.W) : (y-int(f.Y0)+1)*int(f.W)]
+	for i := range dst {
+		var b byte
+		for bit := 0; bit < 8 && i*8+bit < len(line); bit++ {
+			if line[i*8+bit] == lit {
+				b |= 0x80 >> bit
+			}
+		}
+		dst[i] = b
+	}
 }

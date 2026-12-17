@@ -33,6 +33,7 @@ As-is description of TinyGUI at `b140156` (module `github.com/itohio/tinygui`, G
 | `container` | `container/` | `Base[T]` (child list, selection, activation, idle timeout, visibility events), `Scroll`, `ScrollChoice` |
 | `layout` | `layout/` | `Strategy` closures that advance a `Context` position between children: `HList`, `VList`, `Grid`, `HFlow`, `VFlow`; `Arranger`s that place all children at once: `Row`/`Column` (weights, alignment), `Wrap`, `Table`, `Anchor` ([[layouts-and-overlays]]) |
 | `animation` | `animation/` | `Animator` interface, linear, quadratic ease-in/ease-out and smoothstep (cubic) ease-in-out over `float32` channels (`animation/ease.go:10-41`); not used by any widget (no importer in the repo) |
+| `fb` | `fb/` | framebuffers in RAM, no chip code: `RGB565` (a band or the whole screen; `ui.Displayer` and `ui.Clipper`), `Mono` (1 bit a pixel, the SSD1306 page layout or the e-paper row layout), `Canvas` (what both satisfy), the hand-in interfaces `RGB565Sink` and `RowSource`; allocates in constructors only (`fb/doc.go`) |
 | examples | `examples/` | M5StickC demos and board support: [[examples]] |
 | tools | `cmd/` | `i2cscan` (TinyGo), `png2bin` (host): [[examples]] |
 

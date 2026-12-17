@@ -11,7 +11,7 @@ import (
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/animation"
 	"github.com/itohio/tinygui/container"
-	"github.com/itohio/tinygui/examples/framebuffer"
+	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/widget"
 )
@@ -92,9 +92,9 @@ func TestSoakDoesNotAllocate(t *testing.T) {
 }
 
 // display is a 320×80 band framebuffer drawn as band 0.
-func display() (*framebuffer.RGB565, ui.ContextImpl) {
-	fb := framebuffer.NewBand(W, H, BandH, make([]uint16, W*BandH), nil)
-	return fb, ui.NewContext(fb, W, BandH, 0, 0)
+func display() (*fb.RGB565, ui.ContextImpl) {
+	frame := fb.NewRGB565Band(W, H, BandH, make([]uint16, W*BandH), nil)
+	return frame, ui.NewContext(frame, W, BandH, 0, 0)
 }
 
 // Every widget draws, and handles its commands, without allocating: exactly
@@ -275,8 +275,8 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 	}
 	// a screensaver: a RandomContext moved every frame, its text drawn through
 	// a reused child context (found in review: Clone allocated per frame)
-	fb, _ := display()
-	saver := ui.NewRandomContext(fb, 0, 100, 12)
+	screen, _ := display()
+	saver := ui.NewRandomContext(screen, 0, 100, 12)
 	text := widget.NewLabel(100, 12, font, func() string { return "saver" }, fg)
 	var sctx ui.ContextImpl
 	frame := func() {

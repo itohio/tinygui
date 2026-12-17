@@ -5,7 +5,7 @@ import (
 
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/container"
-	"github.com/itohio/tinygui/examples/framebuffer"
+	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/layout"
 )
 
@@ -17,7 +17,7 @@ type counted struct {
 }
 
 func (c *counted) Draw(ctx ui.Context) {
-	c.bands = append(c.bands, ctx.D().(*framebuffer.RGB565).Y0)
+	c.bands = append(c.bands, ctx.D().(*fb.RGB565).Y0)
 }
 func (c *counted) Interact(ui.UserCommand) bool { return false }
 func (c *counted) OnVisible(v bool)             { c.events = append(c.events, v) }
@@ -49,11 +49,11 @@ func TestChildrenDrawOnlyInTheBandsTheyReach(t *testing.T) {
 			c := &counted{WidgetBase: ui.NewWidgetBase(screenW, 40)}
 			cont := tc.opt(a, b, c)
 			pix := make([]uint16, screenW*bandH)
-			fb := framebuffer.NewBand(screenW, screenH, bandH, pix, nil)
-			ctx := ui.NewContext(fb, screenW, screenH, 0, 10)
+			band := fb.NewRGB565Band(screenW, screenH, bandH, pix, nil)
+			ctx := ui.NewContext(band, screenW, screenH, 0, 10)
 			for frame := range 2 {
 				for y0 := int16(0); y0 < screenH; y0 += bandH {
-					fb.SetY0(y0)
+					band.SetY0(y0)
 					c := ctx
 					cont.Draw(&c)
 				}
@@ -82,8 +82,8 @@ func TestChildrenDrawWithoutAClipper(t *testing.T) {
 	b := &counted{WidgetBase: ui.NewWidgetBase(100, 50)}
 	cont := container.New[ui.Widget](100, 240, container.WithLayout[ui.Widget](layout.VList(30)), container.WithChildren[ui.Widget](a, b))
 	pix := make([]uint16, 100*240)
-	fb := framebuffer.New(100, 240, pix, nil) // one band: the whole screen
-	ctx := ui.NewContext(fb, 100, 240, 0, 0)
+	frame := fb.NewRGB565(100, 240, pix, nil) // one band: the whole screen
+	ctx := ui.NewContext(frame, 100, 240, 0, 0)
 	cont.Draw(&ctx)
 	if len(a.bands) != 1 || len(b.bands) != 1 {
 		t.Fatalf("full screen: a drawn %d times, b %d, want once each", len(a.bands), len(b.bands))

@@ -120,7 +120,7 @@ The showcase heap is 142 KB with peaks of 116 KB, so the 8 KB automaton fits ins
 ## Library features this adds (to land as tinygui widgets, not demo code)
 
 - `widget.CellGrid` / LED-matrix renderer: W×H cells of `uint8`, palette (LUT), cell pitch, gap, round/square dots; renders row strips (no frame buffer needed) — used by Life, water and fire.
-- indexed-colour frames (8-bit / 4-bit + LUT) next to `examples/framebuffer.RGB565`.
+- indexed-colour frames (8-bit / 4-bit + LUT) next to `fb.RGB565`.
 - dirty-rectangle tracking in the frame loop (ping-pong, boids, UIs).
 - fixed-point helpers (Q16.16 mul/div, sin/cos LUT) for physics without an FPU.
 - frame pacing and timing (`ui.Run` from UX-28 A3) with the `stats` numbers built in.

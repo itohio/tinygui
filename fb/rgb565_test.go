@@ -1,4 +1,4 @@
-package framebuffer
+package fb
 
 import (
 	"image/color"
@@ -22,11 +22,11 @@ func TestBandsMatchFullFrame(t *testing.T) {
 		_ = f.FillRectangle(-3, -3, 5, 5, color.RGBA{0, 0, 255, 255}) // clipped corner
 	}
 
-	full := New(w, h, make([]uint16, w*h), nil)
+	full := NewRGB565(w, h, make([]uint16, w*h), nil)
 	scene(full)
 
 	var stitched []uint16
-	b := NewBand(w, h, band, make([]uint16, w*band), func(f *RGB565) error {
+	b := NewRGB565Band(w, h, band, make([]uint16, w*band), func(f *RGB565) error {
 		rows := min(int(f.H), int(f.ScreenH-f.Y0))
 		stitched = append(stitched, f.Pix[:rows*int(f.W)]...)
 		return nil

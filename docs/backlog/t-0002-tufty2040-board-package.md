@@ -44,7 +44,7 @@ Owner request 2026-11-10 (direct): "a demo for this board that showcases all fea
 
 ## Verification
 
-In tinygui: `go vet ./examples/framebuffer`. In the demo repo, `tinytufty2040`: `go vet ./...`; `go run ./sim -out <dir>`; `tinygo build -target=tufty2040 -size short -o /dev/null .`; on the device: `tinygo flash -target=tufty2040 .`, then the serial `stats`, `pins` and `dump` commands.
+In tinygui: `go vet ./fb`. In the demo repo, `tinytufty2040`: `go vet ./...`; `go run ./sim -out <dir>`; `tinygo build -target=tufty2040 -size short -o /dev/null .`; on the device: `tinygo flash -target=tufty2040 .`, then the serial `stats`, `pins` and `dump` commands.
 
 ## Log
 

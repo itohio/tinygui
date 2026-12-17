@@ -24,7 +24,7 @@ Demos and tools at `b140156`. Build status measured on 2026-11-10 with TinyGo 0.
 | [[tool-png2bin]] | `cmd/png2bin` | host tool | host | yes; not run (no PNG in the repo) |
 | [[example-tufty2040]] | `tinytufty2040` (demo repo) | showcase demo + host simulator (moved out of tinygui) | `tufty2040` (Pimoroni Tufty 2040), host sim | yes, on the owner's badge |
 | [[tufty2040-commands]] | `tinytufty2040` (demo repo) | command set (serial + buttons) | `tufty2040` | — |
-| — | `examples/framebuffer` | RGB565 RAM display | any | yes (used by the Tufty demo and its simulator) |
+| — | `fb` (a library package, not an example) | RGB565 RAM display | any | yes (used by the Tufty demo and its simulator) |
 
 ## Build commands
 

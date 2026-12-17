@@ -15,7 +15,7 @@ import (
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/animation"
 	"github.com/itohio/tinygui/container"
-	"github.com/itohio/tinygui/examples/framebuffer"
+	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont/proggy"
@@ -44,7 +44,7 @@ var statStyle = widget.StatBandStyle{BG: bg, Zone: track, Threshold: acc, Drift:
 // App is the reference UI: a root column of a page area (container.Pages)
 // over an Overlay, a navigator per page, animated values.
 type App struct {
-	FB      *framebuffer.RGB565
+	FB      *fb.RGB565
 	root    *container.Base[ui.Widget]
 	overlay *container.Overlay
 	pages   *container.Pages
@@ -87,7 +87,7 @@ func (o observer) OnNavigatorEvent(ui.NavigatorEvent) { *o.n++ }
 // allocates (construction, first draws, lazily built pages) happens here.
 func New() *App {
 	a := &App{
-		FB:      framebuffer.NewBand(W, H, BandH, make([]uint16, W*BandH), nil),
+		FB:      fb.NewRGB565Band(W, H, BandH, make([]uint16, W*BandH), nil),
 		level:   40,
 		mix:     []float32{20, 30, 25},
 		gain:    1.5,
