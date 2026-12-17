@@ -64,6 +64,18 @@ func Run(oled fb.PageWriter, encoder func() (a, b bool), wait func()) {
 }
 ```
 
+## Hello: a title and a button
+
+![The hello screen: a title, a button and a press counter](docs/images/hello.png)
+
+`examples/hellobutton/main.go` is the whole UI in 20 lines of code (non-blank, non-comment, the whole file: `package`, imports and the function): a title, a button that counts its presses, and the count. It runs with no board, and on an M5StickC.
+
+```sh
+go run github.com/itohio/tinygui/examples/hellobutton@latest -out hello.png
+```
+
+On the board it is `tinygo build -target=m5stick-c -tags=m5stickc ./examples/hellobutton` (89,668 B flash, 7,740 B RAM with TinyGo 0.43.0); the display and button setup is in `board_m5stick.go`, the PNG in `host.go`.
+
 ## Packages
 
 | Package | What it is |

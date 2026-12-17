@@ -31,11 +31,12 @@ rev=${1:-$(git -C "$here" ls-remote "https://$repo" refs/heads/main | cut -f1)}
 BOARDS=(
 	"choice|./examples/choice|m5stick-c|-tags=m5stickc"
 	"gauge|./examples/gauge|m5stick-c|-tags=m5stickc"
+	"hellobutton|./examples/hellobutton|m5stick-c|-tags=m5stickc"
 	"i2cscan-rp2040|./examples/i2cscan|waveshare-rp2040-zero|"
 	"i2cscan-m5stick|./examples/i2cscan|m5stick-c|"
 )
 # packages that run on the host
-HOSTS=(./examples/fire ./cmd/png2bin ./internal/refapp/cmd/refsoak)
+HOSTS=(./examples/fire ./examples/hellobutton ./cmd/png2bin ./internal/refapp/cmd/refsoak)
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/tinygui-check.XXXXXX")
 wt="$work/tree"
