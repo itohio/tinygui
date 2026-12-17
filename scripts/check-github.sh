@@ -54,6 +54,7 @@ run() {
 		echo "ok   $name"
 	else
 		echo "FAIL $name"
+		grep -E '^(--- FAIL|FAIL|panic:)|_test\.go:[0-9]+' "$log" | head -n 8 | sed 's/^/     /'
 		tail -n 8 "$log" | sed 's/^/     /'
 		failed=1
 	fi
@@ -88,16 +89,25 @@ func main() {
 	page.Draw(&ctx)
 	var k input.Encoder
 	_ = k.Update(false, false)
-	_ = list.Style{}
-	lit := 0
-	for _, b := range m.Bytes() {
-		for ; b != 0; b &= b - 1 {
-			lit++
+	// a list through its constructors only (New, DefaultMetrics, Row, Title): a rename or a removed field fails the build here, loudly
+	l := list.New(nil, list.DefaultMetrics(128, 64), list.Title{}, &list.Row{Label: "Item", Static: true})
+	m2 := fb.NewMono(128, 64, fb.Pages)
+	ctx2 := ui.NewContext(m2, 128, 64, 0, 0)
+	l.Draw(&ctx2)
+	lit := func(f *fb.Mono) (n int) {
+		for _, b := range f.Bytes() {
+			for ; b != 0; b &= b - 1 {
+				n++
+			}
 		}
+		return n
 	}
-	fmt.Println("importer: lit pixels", lit)
-	if lit == 0 {
+	fmt.Println("importer: lit pixels", lit(m), lit(m2))
+	if lit(m) == 0 {
 		panic("the page drew nothing")
+	}
+	if lit(m2) == 0 {
+		panic("the list drew nothing")
 	}
 }
 GO
