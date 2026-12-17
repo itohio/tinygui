@@ -11,6 +11,7 @@
 | `theme` | colours from `ui.Theme.Colors(state)`, 24 cells | the same colours as constants |
 | `button` | three `widget.Button`s (rest, cursor, disabled) | the same drawn with the colours and the label position written in |
 | `radio` | a `widget.RadioGroup`, three options, cursor on it | the same rows written out |
+| `label` | `widget.ValueLabel`: a `Format` written into its own buffer, 4 rows | `strconv.AppendInt` and the point and unit put by hand |
 
 ## How to run it
 

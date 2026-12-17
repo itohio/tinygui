@@ -1,0 +1,161 @@
+package widget
+
+import (
+	ui "github.com/itohio/tinygui"
+)
+
+// Format says how ValueLabel writes an integer: as a number scaled by a power
+// of ten (fixed point), with a prefix, a unit and a sign rule. The zero Format
+// writes the integer as it is. It uses no fmt and no strconv, and allocates
+// nothing.
+type Format struct {
+	// Decimals is how many of the value's low digits are after the point: the
+	// value 1234 with Decimals 1 is 123.4. At most 9 (a larger number is 9).
+	Decimals uint8
+	// Plus writes a + before zero and positive values.
+	Plus bool
+	// Width is the least width of the number with its sign, padded with spaces
+	// on the left so a changing value does not move its unit. The prefix and the
+	// suffix are outside it.
+	Width uint8
+	// Prefix and Suffix surround the number ("T=", " C").
+	Prefix, Suffix string
+}
+
+const maxDecimals = 9
+
+// Put writes v into buf and returns the number of bytes written. It never
+// writes past buf: when the text does not fit, the whole of buf is '#'
+// (the overflow mark: a cut number would read as a different number) and
+// the result is len(buf). An empty buf writes nothing.
+func (f *Format) Put(buf []byte, v int32) int {
+	if len(buf) == 0 {
+		return 0
+	}
+	dec := min(int(f.Decimals), maxDecimals)
+
+	u := uint32(v)
+	if v < 0 {
+		u = -u // exact for the smallest int32 too
+	}
+	var digits [10]byte // from the end: the least digit last
+	nd := 0
+	for u > 0 || nd < dec+1 { // at least a digit before the point
+		digits[len(digits)-1-nd] = byte('0' + u%10)
+		u /= 10
+		nd++
+	}
+	ds := digits[len(digits)-nd:]
+
+	sign := byte(0)
+	switch {
+	case v < 0:
+		sign = '-'
+	case f.Plus:
+		sign = '+'
+	}
+	num := nd
+	if sign != 0 {
+		num++
+	}
+	if dec > 0 {
+		num++ // the point
+	}
+	pad := max(int(f.Width)-num, 0)
+
+	if len(f.Prefix)+pad+num+len(f.Suffix) > len(buf) {
+		for i := range buf {
+			buf[i] = '#'
+		}
+		return len(buf)
+	}
+
+	n := copy(buf, f.Prefix)
+	for range pad {
+		buf[n] = ' '
+		n++
+	}
+	if sign != 0 {
+		buf[n] = sign
+		n++
+	}
+	whole := nd - dec
+	n += copy(buf[n:], ds[:whole])
+	if dec > 0 {
+		buf[n] = '.'
+		n++
+		n += copy(buf[n:], ds[whole:])
+	}
+	return n + copy(buf[n:], f.Suffix)
+}
+
+// size is the longest text Format can write for any int32: the prefix, the
+// padding to Width, a sign, 10 digits (more when Decimals is larger, up to a
+// point and a leading zero), the point and the suffix.
+func (f *Format) size() int {
+	dec := min(int(f.Decimals), maxDecimals)
+	num := max(10, dec+1) + 1 // digits and a sign
+	if dec > 0 {
+		num++
+	}
+	return len(f.Prefix) + max(num, int(f.Width)) + len(f.Suffix)
+}
+
+// ValueLabel is a line of text that shows an integer from a callback,
+// formatted by a Format into a buffer made at construction: drawing allocates
+// nothing, and there is no fmt, no strconv and no string per frame. Selected,
+// it is drawn in the theme's selected colours.
+//
+//	temp := widget.NewValueLabel(th, 64, 12, widget.Format{Decimals: 1, Suffix: " C"},
+//		func() int32 { return sensor.Tenths() })
+type ValueLabel struct {
+	ui.WidgetBase
+	th  *ui.Theme
+	f   Format
+	get func() int32
+	buf []byte
+}
+
+// NewValueLabel makes a label w by h that shows get() as f says, in th's font
+// and colours (nil th is ui.DefaultTheme). Its buffer is sized for any int32
+// with f, so it never shows the overflow mark; SetBuffer hands in a smaller
+// one that is the caller's own.
+func NewValueLabel(th *ui.Theme, w, h uint16, f Format, get func() int32) *ValueLabel {
+	if get == nil {
+		get = func() int32 { return 0 }
+	}
+	return &ValueLabel{
+		WidgetBase: ui.NewWidgetBase(w, h),
+		th:         ui.ThemeOr(th),
+		f:          f,
+		get:        get,
+		buf:        make([]byte, f.size()),
+	}
+}
+
+// SetBuffer makes the label format into b (a buffer the caller owns, a static
+// array's slice, for no heap use at all). A value whose text is longer than b
+// shows as '#' in the whole of b.
+func (l *ValueLabel) SetBuffer(b []byte) { l.buf = b }
+
+// Draw writes get() into the buffer and draws it.
+func (l *ValueLabel) Draw(ctx ui.Context) {
+	d := ctx.D()
+	if d == nil {
+		return
+	}
+	x, y := ctx.DisplayPos()
+	k := l.th.Colors(ui.StateNormal)
+	if l.Selected() {
+		k = l.th.Colors(ui.StateSelected)
+		if fast, ok := d.(ui.RectangleDisplayer); ok {
+			_ = fast.FillRectangle(x, y, int16(l.Width), int16(l.Height), k.BG)
+		} else {
+			for dy := int16(0); dy < int16(l.Height); dy++ {
+				ui.HLine(d, x, y+dy, int16(l.Width), k.BG)
+			}
+		}
+	}
+	n := l.f.Put(l.buf, l.get())
+	ui.DrawTextBytes(d, l.th.Font, x, baseline(l.th, y), l.buf[:n], k.FG)
+}

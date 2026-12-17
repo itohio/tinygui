@@ -12,6 +12,7 @@ package pairs
 import (
 	"image/color"
 	"math"
+	"strconv"
 
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/draw"
@@ -368,6 +369,60 @@ func (p *Page) Direct() {
 
 func (p *Page) Frame() []byte { return p.m.Bytes() }
 
+// ---------------------------------------------------------------- label
+
+// labelValues are what the label rows show: tenths of a degree, so every one is
+// written as -12.3 C; negative, zero and a longer value among them.
+var labelValues = [4]int32{-123, 0, 7, 2051}
+
+// Label is widget.ValueLabel (a Format into its own buffer) against the label
+// a program writes without it: strconv appends the digits into a buffer, the
+// point and the unit are put by hand, and the text is drawn. 4 rows.
+type Label struct {
+	m      *fb.Mono
+	th     *ui.Theme
+	labels [4]*widget.ValueLabel
+	ctx    [4]ui.ContextImpl
+	buf    [16]byte
+}
+
+func NewLabel() *Label {
+	m := fb.NewMono(W, H, fb.Pages)
+	l := &Label{m: m, th: &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}}
+	for i := range l.labels {
+		v := labelValues[i]
+		l.labels[i] = widget.NewValueLabel(l.th, 64, 12, widget.Format{Decimals: 1, Suffix: " C"}, func() int32 { return v })
+		l.ctx[i] = ui.NewContext(m, 64, 12, 2, int16(i)*14)
+	}
+	return l
+}
+
+func (l *Label) Via() {
+	l.m.Clear(fb.Dark)
+	for i, w := range l.labels {
+		w.Draw(&l.ctx[i])
+	}
+}
+
+func (l *Label) Direct() {
+	l.m.Clear(fb.Dark)
+	for i, v := range labelValues {
+		b := l.buf[:0]
+		u := int64(v)
+		if v < 0 {
+			b = append(b, '-')
+			u = -u
+		}
+		b = strconv.AppendInt(b, u/10, 10)
+		b = append(b, '.')
+		b = strconv.AppendInt(b, u%10, 10)
+		b = append(b, " C"...)
+		ui.DrawTextBytes(l.m, l.th.Font, 2, int16(i)*14+l.th.LineH-3, b, fb.Lit)
+	}
+}
+
+func (l *Label) Frame() []byte { return l.m.Bytes() }
+
 // ---------------------------------------------------------------- banded
 
 // Banded is fb.PaintPages (a one-page scratch, the screen drawn eight times)
@@ -425,7 +480,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio()
+	f, k, p, b, th, bt, rd, lb := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -433,6 +488,7 @@ func All() []Pair {
 		{"banded", "fb.PaintPages (8 passes, 1-page scratch) vs one full frame", b.Via, b.Direct, b.Frame},
 		{"button", "three widget.Buttons (rest, cursor, disabled) vs the same drawn with the colours and label position written in", bt.Via, bt.Direct, bt.Frame},
 		{"radio", "widget.RadioGroup (3 options, cursor on it) vs the same rows written out", rd.Via, rd.Direct, rd.Frame},
+		{"label", "widget.ValueLabel (Format into its own buffer) vs strconv.AppendInt and hand-placed point and unit (4 rows)", lb.Via, lb.Direct, lb.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
