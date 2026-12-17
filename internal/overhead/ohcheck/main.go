@@ -1,0 +1,197 @@
+// Command ohcheck compares a run of the overhead harness with the committed
+// baseline (internal/overhead/baseline.txt) and fails when an abstraction got
+// more expensive between releases. scripts/overhead-check.sh runs the harness
+// and then this.
+//
+//	ohcheck -baseline internal/overhead/baseline.txt -results docs/overhead-results.md [-ref v0.1.0]
+//
+// It fails, naming the pair, when:
+//   - a pair's flash cost (via minus direct) grew by more than 32 B over the baseline's;
+//   - a pair allocates (allocs per run above 0, via or direct);
+//   - a pair in the baseline is not in the run.
+//
+// A pair that is in the run and not in the baseline is reported and passes.
+package main
+
+import (
+	"bufio"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// MaxGrowth is the most a pair's flash cost may grow, in bytes, between the
+// baseline and a run.
+const MaxGrowth = 32
+
+// Row is one pair's numbers: flash and RAM of the via and direct size programs
+// (each relative to the harness floor, as the results table prints them) and the
+// allocations per run of each.
+type Row struct {
+	FlashVia, FlashDirect   int
+	RAMVia, RAMDirect       int
+	AllocsVia, AllocsDirect int
+}
+
+// Cost is what the abstraction adds in flash: via minus direct.
+func (r Row) Cost() int { return r.FlashVia - r.FlashDirect }
+
+// ParseResults reads the table scripts/overhead.sh writes: one row per pair
+// with the columns pair, what, via flash, direct flash, cost, via RAM, direct
+// RAM, via ns, direct ns, ns difference, allocs ("via/direct").
+func ParseResults(r io.Reader) (map[string]Row, error) {
+	out := map[string]Row{}
+	sc := bufio.NewScanner(r)
+	for sc.Scan() {
+		c := strings.Split(sc.Text(), "|")
+		if len(c) < 12 {
+			continue
+		}
+		for i := range c {
+			c[i] = strings.TrimSpace(c[i])
+		}
+		fv, e1 := strconv.Atoi(c[3])
+		fd, e2 := strconv.Atoi(c[4])
+		rv, e3 := strconv.Atoi(c[6])
+		rd, e4 := strconv.Atoi(c[7])
+		av, ad, ok := strings.Cut(c[11], "/")
+		a1, e5 := strconv.Atoi(av)
+		a2, e6 := strconv.Atoi(ad)
+		if !ok || e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil || e6 != nil {
+			continue // the header and the rule
+		}
+		out[c[1]] = Row{fv, fd, rv, rd, a1, a2}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no pair rows in the results")
+	}
+	return out, sc.Err()
+}
+
+// ParseBaseline reads the baseline file: "[name commit]" starts a section, a line
+// "pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect" is a pair,
+// "#" starts a comment. ref names the section to take; "" takes the last one.
+// It returns the name of the section taken.
+func ParseBaseline(r io.Reader, ref string) (string, map[string]Row, error) {
+	sections := map[string]map[string]Row{}
+	var order []string
+	var cur map[string]Row
+	sc := bufio.NewScanner(r)
+	for n := 1; sc.Scan(); n++ {
+		line := strings.TrimSpace(sc.Text())
+		switch {
+		case line == "" || strings.HasPrefix(line, "#"):
+		case strings.HasPrefix(line, "["):
+			f := strings.Fields(strings.Trim(line, "[]"))
+			if len(f) == 0 {
+				return "", nil, fmt.Errorf("line %d: empty section name", n)
+			}
+			cur = map[string]Row{}
+			sections[f[0]] = cur
+			order = append(order, f[0])
+		default:
+			f := strings.Fields(line)
+			if len(f) != 7 || cur == nil {
+				return "", nil, fmt.Errorf("line %d: want a section, then 'pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect'", n)
+			}
+			var v [6]int
+			for i := range v {
+				x, err := strconv.Atoi(f[i+1])
+				if err != nil {
+					return "", nil, fmt.Errorf("line %d: %v", n, err)
+				}
+				v[i] = x
+			}
+			cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5]}
+		}
+	}
+	if len(order) == 0 {
+		return "", nil, fmt.Errorf("no section in the baseline")
+	}
+	if ref == "" {
+		ref = order[len(order)-1]
+	}
+	rows, ok := sections[ref]
+	if !ok {
+		return "", nil, fmt.Errorf("no section %q in the baseline (have %v)", ref, order)
+	}
+	return ref, rows, sc.Err()
+}
+
+// Compare checks a run against a baseline and returns the failures and the
+// notes (pairs the baseline does not have), each naming the pair.
+func Compare(baseline, run map[string]Row) (fails, notes []string) {
+	names := make([]string, 0, len(run)+len(baseline))
+	seen := map[string]bool{}
+	for n := range baseline {
+		names, seen[n] = append(names, n), true
+	}
+	for n := range run {
+		if !seen[n] {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		b, inBase := baseline[n]
+		r, inRun := run[n]
+		switch {
+		case !inRun:
+			fails = append(fails, fmt.Sprintf("%s: the pair is in the baseline and not in the run", n))
+			continue
+		case !inBase:
+			notes = append(notes, fmt.Sprintf("%s: new pair (not in the baseline), flash cost %+d B", n, r.Cost()))
+		case r.Cost()-b.Cost() > MaxGrowth:
+			fails = append(fails, fmt.Sprintf("%s: flash cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.Cost(), b.Cost(), r.Cost()-b.Cost(), MaxGrowth))
+		}
+		if r.AllocsVia > 0 || r.AllocsDirect > 0 {
+			fails = append(fails, fmt.Sprintf("%s: allocates %d/%d per run (via/direct), must be 0/0", n, r.AllocsVia, r.AllocsDirect))
+		}
+	}
+	return fails, notes
+}
+
+func main() {
+	basePath := flag.String("baseline", "internal/overhead/baseline.txt", "the committed baseline")
+	resPath := flag.String("results", "docs/overhead-results.md", "the table scripts/overhead.sh wrote")
+	ref := flag.String("ref", "", "baseline section to compare with (default: the last)")
+	flag.Parse()
+	bf, err := os.Open(*basePath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ohcheck:", err)
+		os.Exit(2)
+	}
+	defer bf.Close()
+	name, base, err := ParseBaseline(bf, *ref)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ohcheck:", err)
+		os.Exit(2)
+	}
+	rf, err := os.Open(*resPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ohcheck:", err)
+		os.Exit(2)
+	}
+	defer rf.Close()
+	run, err := ParseResults(rf)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ohcheck:", err)
+		os.Exit(2)
+	}
+	fails, notes := Compare(base, run)
+	for _, n := range notes {
+		fmt.Println("note:", n)
+	}
+	for _, f := range fails {
+		fmt.Println("FAIL:", f)
+	}
+	if len(fails) > 0 {
+		fmt.Printf("ohcheck: %d pair(s) over the baseline %s\n", len(fails), name)
+		os.Exit(1)
+	}
+	fmt.Printf("ohcheck: ok, %d pairs within %d B of the baseline %s, no allocations\n", len(run), MaxGrowth, name)
+}

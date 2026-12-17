@@ -30,6 +30,18 @@ scripts/overhead.sh            # writes docs/overhead-results.md and prints it
 
 It needs `go` and `tinygo` and fetches nothing. Sizes come from `tinygo build -size short` for `waveshare-rp2040-zero` of one small program per variant (`internal/overhead/size/<pair>_via|_direct`) minus the floor (`size/base`). They are exact and repeat to the byte. Time is host `go test -bench`, the fastest of 5 runs; it moves with the machine, so compare a run with an earlier run on the same machine, and read a difference under about 15 % as noise. Cycles on the chip: `internal/overhead/chip` prints microseconds per run for every pair. It builds (`tinygo build -target=waveshare-rp2040-zero ./internal/overhead/chip`) and has not been flashed or run; it waits for a board slot.
 
+## The release check
+
+`internal/overhead/baseline.txt` holds the harness numbers per pair (flash and RAM of the via and direct programs, allocations of each) at `v0.1.0` and at a later `main`, each section named with its commit. `scripts/overhead-check.sh` runs the harness and compares it with the last section (or `scripts/overhead-check.sh v0.1.0` with that one). It exits 1, naming the pair, when:
+
+- a pair's flash cost (via minus direct) grew by more than 32 B over the baseline's;
+- a pair allocates (allocs per run above 0);
+- a pair that is in the baseline is gone.
+
+A pair that is new is listed and passes; add its numbers to the baseline when it lands. A cost that fell is not a failure; lower the baseline's number in the same change so the gain is kept.
+
+**When it runs:** at every release point, before a tag. It builds a TinyGo program per variant and takes a few minutes, so it is not part of the LAND minimal gate (unit tests of the touched packages). The comparison itself is tested without TinyGo: `go test ./internal/overhead/ohcheck`; `RESULTS=docs/overhead-results.md scripts/overhead-check.sh` compares an existing table.
+
 ## The three largest costs (at eba49f0)
 
 1. **The band path links `fmt`: +44,064 B flash.** `banded` via is 44,672 B over the floor, direct is 608 B. The path is `fb.WithBand`, `Mono.SetBand` and `PaintPages`, whose setup panics are written with `fmt.Sprintf` (`fb/mono.go:59, 62, 90, 93, 105, 110, 127`). On a copy of the tree with those panics as constant strings, the same `banded_via` program links to 12,444 B flash in total instead of 61,384 B (measured once on a scratch copy; nothing in the repo changed). This is the cost TG-S07 found and removed in `container`, where string concatenation with `strconv.Itoa` took a Pages program from 62,568 B to 14,332 B. Cheaper design to consider: the same for `fb`, which every OLED program without a frame buffer links.
