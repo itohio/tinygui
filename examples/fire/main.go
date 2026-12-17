@@ -12,6 +12,7 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"io"
 	"log"
 	"math/rand/v2"
 	"os"
@@ -46,15 +47,15 @@ var palette = func() []color.RGBA {
 // step spreads heat up from the burning bottom row: each cell takes the
 // heat of the cell below, drifted sideways and cooled by 0-2 at random
 // (on average 1 per row: flames about 36 of the 48 rows tall).
-func step(cells []uint8) {
+func step(rng *rand.Rand, cells []uint8) {
 	for x := range w {
 		cells[(h-1)*w+x] = hot
 	}
 	for y := 1; y < h; y++ {
 		for x := range w {
 			v := cells[y*w+x]
-			nx := min(max(x+rand.IntN(3)-1, 0), w-1)
-			if cool := uint8(rand.IntN(3)); v > cool {
+			nx := min(max(x+rng.IntN(3)-1, 0), w-1)
+			if cool := uint8(rng.IntN(3)); v > cool {
 				v -= cool
 			} else {
 				v = 0
@@ -64,11 +65,10 @@ func step(cells []uint8) {
 	}
 }
 
-func main() {
-	out := flag.String("out", "fire.gif", "animated GIF to write")
-	frames := flag.Int("frames", 60, "frames to render")
-	flag.Parse()
-
+// render runs the fire for frames frames (after 40 to let it rise) and writes
+// the animated GIF to out. The same seed gives the same GIF.
+func render(out io.Writer, frames int, seed uint64) error {
+	rng := rand.New(rand.NewPCG(seed, 0))
 	cells := make([]uint8, w*h)
 	grid := widget.NewCellGrid(w, h, pitch, 1, widget.CellRound, cells, palette, color.RGBA{8, 6, 6, 255})
 	frame := fb.NewRGB565(w*pitch, h*pitch, make([]uint16, w*pitch*h*pitch), nil)
@@ -81,8 +81,8 @@ func main() {
 	gifPal = append(gifPal, color.RGBA{8, 6, 6, 255})
 
 	anim := &gif.GIF{}
-	for f := 0; f < *frames+40; f++ { // 40 frames to let the fire rise first
-		step(cells)
+	for f := 0; f < frames+40; f++ { // 40 frames to let the fire rise first
+		step(rng, cells)
 		if f < 40 {
 			continue
 		}
@@ -97,13 +97,22 @@ func main() {
 		anim.Image = append(anim.Image, img)
 		anim.Delay = append(anim.Delay, 4) // 25 fps
 	}
+	return gif.EncodeAll(out, anim)
+}
+
+func main() {
+	out := flag.String("out", "fire.gif", "animated GIF to write")
+	frames := flag.Int("frames", 60, "frames to render")
+	seed := flag.Uint64("seed", 1, "random seed: the same seed writes the same GIF")
+	flag.Parse()
+
 	file, err := os.Create(*out)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer file.Close()
-	if err := gif.EncodeAll(file, anim); err != nil {
+	if err := render(file, *frames, *seed); err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("wrote %s: %d frames", *out, len(anim.Image))
+	log.Printf("wrote %s: %d frames", *out, *frames)
 }
