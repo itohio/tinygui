@@ -20,6 +20,7 @@
 | `fit` | a `container.Base` row of a `NewFitLabel` and two `NewFitButton`s, zero-sized and measured from their text | the same row with every position worked out at setup |
 | `scaledfont` | `draw.ScaledFont` at scale 2 drawn through `ui.DrawText`, two lines | the same glyphs through `draw.Scaled` by hand |
 | `row` | a status line (a marker and three `NewFitValueLabel`s) laid out by `container.Base` with `layout.HList` from their own sizes | the same text at x offsets worked out at setup |
+| `shift` | a `widget.Button` drawn through `ui.Shift` (a context moved by 3, 4) | the same button drawn through a context started at the moved position |
 
 ## How to run it
 

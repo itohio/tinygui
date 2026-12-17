@@ -35,6 +35,7 @@ Owner (2026-11-12): "utilise layout algorithms properly (we should have all usef
 | `Anchor{H, V, DX, DY}` | arranger | **added** | every child aligned in the whole box, offset: centred dialogs, corner badges, stacks in draw order |
 | `Measurer` | arranger option | **added** | a zero-sized container takes the arranger's measured size (`Line`, `Anchor`) |
 | `Hinter` | widget option (`ui.Hint`) | **added** | a widget says the size it needs (a label's text, a button's caption, a container's children); `widget.NewFitLabel` and `widget.NewFitButton` are as big as that and follow their text, so a zero-sized container of them measures to its content; `container.Base.Hint` is the measure plus margins and padding for a parent. Fixed-size widgets and every existing constructor are unchanged. Tests: `widget/fit_test.go`, `container/fit_test.go`; harness pair `fit` |
+| `Shifted` | widget wrapper (`ui.Shift(w, dx, dy)`) | **added** | draws a widget moved by dx, dy (either sign) from its slot, as the wrapped widget does everything else; a container inside it moves too; no allocation per draw. `container.WithPadding`/`WithMargin` shift all the children of a container by one symmetric amount and add to its size, so they do not do this for one widget. Tests: `widget/shift_test.go`, `container/shift_test.go`; harness pair `shift` |
 
 ## Overlays (added, `90a2821`; `262e609` DrawLayers; on the badge `ab01c77`)
 

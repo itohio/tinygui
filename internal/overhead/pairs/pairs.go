@@ -499,6 +499,40 @@ func (r *Row) Direct() {
 
 func (r *Row) Frame() []byte { return r.m.Bytes() }
 
+// ---------------------------------------------------------------- shift
+
+// Shifted is a button drawn through ui.Shift (a context moved by 3, 4) against
+// the same button drawn through a context started at the moved position.
+type Shifted struct {
+	m   *fb.Mono
+	via *ui.Shifted
+	btn *widget.Button
+	a   ui.ContextImpl // where the slot is
+	b   ui.ContextImpl // the moved position
+}
+
+func NewShifted() *Shifted {
+	m := fb.NewMono(W, H, fb.Pages)
+	s := &Shifted{m: m, btn: widget.NewButton(btnW, btnH, buttonTheme(), btnLabel, nil)}
+	s.btn.SetSelected(true)
+	s.via = ui.Shift(s.btn, 3, 4)
+	s.a = ui.NewContext(m, W, H, 10, 10)
+	s.b = ui.NewContext(m, W, H, 13, 14)
+	return s
+}
+
+func (s *Shifted) Via() {
+	s.m.Clear(fb.Dark)
+	s.via.Draw(&s.a)
+}
+
+func (s *Shifted) Direct() {
+	s.m.Clear(fb.Dark)
+	s.btn.Draw(&s.b)
+}
+
+func (s *Shifted) Frame() []byte { return s.m.Bytes() }
+
 // ---------------------------------------------------------------- chart
 
 // Chart is a widget.Chart of two series, a 4 by 2 grid and axes, 100 by 40,
@@ -942,7 +976,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -960,6 +994,7 @@ func All() []Pair {
 
 		{"scaledfont", "draw.ScaledFont at scale 2 through ui.DrawText vs the same glyphs through draw.Scaled by hand (two lines)", st.Via, st.Direct, st.Frame},
 		{"row", "container.Base with layout.HList placing a marker and three fit value labels from their own sizes vs the same text at x offsets worked out at setup", rw.Via, rw.Direct, rw.Frame},
+		{"shift", "ui.Shift (a button drawn through a context moved by 3, 4) vs the same button drawn through a context started at the moved position", sh.Via, sh.Direct, sh.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
