@@ -76,6 +76,27 @@ func handle(nav *ui.Navigator, root *container.Base[ui.Widget], b button) {
 }
 ```
 
+## Gestures from buttons
+
+Debounce, then interpret; both live in package `gesture` and read no pin and no clock (the caller passes levels and milliseconds), so a board loop, a test and a simulator feed them the same way. Nothing allocates after setup.
+
+```go
+deb := gesture.NewDebouncer(3, gesture.DefaultDebounceMs) // 3 buttons, raw levels in, clean edges out
+det := gesture.New()                                       // short, long (600 ms) and double (300 ms)
+for {
+	now := millis()
+	if e, ok := deb.Poll(pins(), now); ok { // pins(): bit i set while button i is down
+		det.Feed(e)
+	}
+	det.Tick(now)
+	for g, ok := det.Next(); ok; g, ok = det.Next() {
+		// g.Button, g.Kind: gesture.Short, gesture.Long or gesture.Double
+	}
+}
+```
+
+A long press fires while the button is still held (`Detector`); when the length itself is the answer ("short is PREV, over 1 s is LONG_UP, over 5 s is RESET") use `gesture.NewHoldTiers(buttons, debounceMs, 1000, 5000)`, which decides when the button is let go. Swipe and pinch are pointer gestures and wait for a pointer; buttons have none. Tests: `gesture/gesture_test.go`, `gesture/holdtiers_test.go`.
+
 ## Reading the buttons
 
 - **Debounce and long press** in board code: fire navigation keys on press with auto-repeat while held, fire ok/back on release with "held ≥ 500 ms = long" (`tinytufty2040/badge_tufty2040.go`, `button.poll`). Long presses map to `ui.LONG_UP`/`LONG_DOWN`, which numeric editors use for the large step.
