@@ -24,7 +24,7 @@ Shared board package for the demos, not a runnable example. Part of [[examples]]
 | `InitPower()` | `:37-43` | soft-I2C on the internal bus, AXP192 LDO2 on (panel backlight) |
 | `NewDisplay()` | `:46-65` | `machine.SPI3` at 32 MHz, ST7735 `MINI80x160`, 80×160, column offset 26, row offset 1, `ROTATION_270`; sleeps 1 s before init; returns `*Display` (`display.go`) |
 | `Display` | `examples/m5stick/display.go` | the upstream `*st7735.Device` plus `DrawRGBBitmap([]uint16)` built on the driver's `DrawRGBBitmap8` (one row at a time, no allocation), so the display satisfies `ui.Displayer`; no driver code is copied |
-| `mlx90614/` | `examples/m5stick/mlx90614/` | IR thermometer driver; unused |
+| MLX90614 | `github.com/itohio/EasyRobot/x/devices/mlx90614` (dc74034a) | IR thermometer driver moved to EasyRobot; not part of this repo |
 
 Build constraint `tinygo || m5stickc` (`cfg_m5stickc.go:1`): the file is included for every TinyGo target, but it compiles only for ESP32 targets because it names ESP32 pins (`tinygo build -target=pico` of an importer: `cfg_m5stickc.go:16:23: undefined: machine.IO10`).
 

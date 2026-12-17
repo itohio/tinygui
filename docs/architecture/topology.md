@@ -33,7 +33,6 @@ flowchart BT
   m5stick["examples/m5stick"]
   choice["examples/choice"] --> ui & container & layout & widget & m5stick & icons["examples/choice/icons"]
   gauge["examples/gauge"] --> ui & container & layout & widget & m5stick
-  mlx["examples/m5stick/mlx90614 (unused)"]
   i2cscan["examples/i2cscan"]
   board["examples/board"]
   png2bin["cmd/png2bin (stdlib only)"]
@@ -47,12 +46,11 @@ flowchart BT
   m5stick --> drivers & machine
   st --> drivers & machine
   i2c --> machine
-  mlx --> drivers
   i2cscan --> drivers & machine
 ```
 
 - `container` depends on `widget` only for `ScrollChoice` (`container/choice.go:6`); everything else in `container` needs only `ui` and `layout`.
-- `examples/m5stick/mlx90614` is not imported by anything. `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:9-12`).
+- The MLX90614 driver is not in this repo; it lives at `github.com/itohio/EasyRobot/x/devices/mlx90614` (dc74034a). `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:9-12`).
 
 ## External modules (`go.mod`)
 
