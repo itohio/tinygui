@@ -11,6 +11,8 @@
 //     backing slice (Wrap...) allocates nothing but the small header; one that
 //     is not (New...) allocates the pixels once. Drawing, Flush and Row never
 //     allocate.
+//   - A device with no frame buffer is drawn one 8-row page at a time through a
+//     banded Mono (WithBand, SetBand) and PaintPages; see painter.go.
 //   - Two formats and two mono layouts, the ones the four repos use today.
 package fb
 
