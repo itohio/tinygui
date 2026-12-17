@@ -13,6 +13,7 @@
 | `radio` | a `widget.RadioGroup`, three options, cursor on it | the same rows written out |
 | `label` | `widget.ValueLabel`: a `Format` written into its own buffer, 4 rows | `strconv.AppendInt` and the point and unit put by hand |
 | `bar` | `widget.ThresholdBar`, selected: a value line and two marks, 4 bars of 120 by 8 | the same lines drawn by hand with the positions computed inline |
+| `hold` | `gesture.HoldTiers`: 3 buttons, tiers over 1 s and 5 s, 7 presses | the same decoder written by hand on a `Debouncer` |
 
 ## How to run it
 

@@ -17,6 +17,7 @@ import (
 	ui "github.com/itohio/tinygui"
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
+	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/valuepage"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -475,6 +476,89 @@ func (b *Bar) Direct() {
 
 func (b *Bar) Frame() []byte { return b.m.Bytes() }
 
+// ---------------------------------------------------------------- hold
+
+// holdScript is the presses of the hold pair: button, press time and time held,
+// in milliseconds, on three buttons; some short, some over 1 s, one over 5 s,
+// one exactly on a boundary.
+var holdScript = [...][3]uint32{
+	{0, 100, 200}, {1, 500, 1500}, {2, 3000, 300}, {0, 5000, 6000},
+	{1, 12000, 1000}, {2, 14000, 1001}, {0, 16000, 90},
+}
+
+const holdEnd = 20000
+
+// Hold is gesture.HoldTiers against the same decoder written by hand on a
+// Debouncer (the press time kept, the held time compared in a switch), driven
+// by the script above polled every 5 ms (it ends with every button released, so
+// a run leaves the decoder as a new one). The frame is the log of releases:
+// button and tier of each, in order.
+type Hold struct {
+	tiers *gesture.HoldTiers
+	deb   *gesture.Debouncer
+	log   [16]byte
+	n     int
+}
+
+func NewHold() *Hold {
+	return &Hold{
+		tiers: gesture.NewHoldTiers(3, 10, 1000, 5000),
+		deb:   gesture.NewDebouncer(3, 10),
+	}
+}
+
+// level is the bit mask of the buttons the script holds down at now.
+func level(now uint32) uint8 {
+	var down uint8
+	for _, e := range holdScript {
+		if now >= e[1] && now < e[1]+e[2] {
+			down |= 1 << e[0]
+		}
+	}
+	return down
+}
+
+func (h *Hold) Via() {
+	h.n = 0
+	h.log = [16]byte{}
+	for now := uint32(0); now < holdEnd; now += 5 {
+		if r, ok := h.tiers.Poll(level(now), now); ok && h.n < len(h.log) {
+			h.log[h.n] = r.Button<<4 | r.Tier + 1
+			h.n++
+		}
+	}
+}
+
+func (h *Hold) Direct() {
+	h.n = 0
+	h.log = [16]byte{}
+	var downAt [3]uint32
+	for now := uint32(0); now < holdEnd; now += 5 {
+		e, ok := h.deb.Poll(level(now), now)
+		if !ok {
+			continue
+		}
+		if e.Pressed {
+			downAt[e.Button] = e.AtMs
+			continue
+		}
+		held := e.AtMs - downAt[e.Button]
+		tier := uint8(0)
+		switch {
+		case held > 5000:
+			tier = 2
+		case held > 1000:
+			tier = 1
+		}
+		if h.n < len(h.log) {
+			h.log[h.n] = e.Button<<4 | tier + 1
+			h.n++
+		}
+	}
+}
+
+func (h *Hold) Frame() []byte { return h.log[:] }
+
 // ---------------------------------------------------------------- banded
 
 // Banded is fb.PaintPages (a one-page scratch, the screen drawn eight times)
@@ -532,7 +616,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar()
+	f, k, p, b, th, bt, rd, lb, br, ho := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -542,6 +626,7 @@ func All() []Pair {
 		{"radio", "widget.RadioGroup (3 options, cursor on it) vs the same rows written out", rd.Via, rd.Direct, rd.Frame},
 		{"label", "widget.ValueLabel (Format into its own buffer) vs strconv.AppendInt and hand-placed point and unit (4 rows)", lb.Via, lb.Direct, lb.Frame},
 		{"bar", "widget.ThresholdBar (value line, two marks, selected) vs the same lines drawn by hand (4 bars)", br.Via, br.Direct, br.Frame},
+		{"hold", "gesture.HoldTiers (3 buttons, tiers over 1 s and 5 s) vs the same decoder written by hand on a Debouncer, 7 presses polled every 5 ms", ho.Via, ho.Direct, ho.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
