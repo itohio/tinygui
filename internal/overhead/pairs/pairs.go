@@ -15,6 +15,7 @@ import (
 	"strconv"
 
 	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/container"
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
@@ -277,6 +278,165 @@ func (r *Radio) Direct() {
 }
 
 func (r *Radio) Frame() []byte { return r.m.Bytes() }
+
+// ---------------------------------------------------------------- tabs
+
+// blankPage is a page that draws nothing: the tabs pair measures the strip.
+type blankPage struct{ ui.WidgetBase }
+
+func (blankPage) Draw(ui.Context)              {}
+func (blankPage) Interact(ui.UserCommand) bool { return false }
+
+var tabNames = [3]string{"Main", "Set", "Log"}
+
+// Tabs is a container.Pages with a strip of three tabs (the second shown)
+// against the strip written out.
+type Tabs struct {
+	m     *fb.Mono
+	p     *container.Pages
+	ctx   ui.ContextImpl
+	shown int
+}
+
+func NewTabs() *Tabs {
+	m := fb.NewMono(W, H, fb.Pages)
+	specs := make([]container.PageSpec, len(tabNames))
+	for i, n := range tabNames {
+		specs[i] = container.PageSpec{Name: n, Build: func() ui.Widget { return &blankPage{ui.NewWidgetBase(W, H-12)} }}
+	}
+	t := &Tabs{m: m, shown: 1}
+	t.p = container.NewPages(W, H, specs, container.WithTabs(container.Tabs{Theme: buttonTheme(), Height: 12}))
+	t.p.Show(container.PageID(t.shown))
+	t.ctx = ui.NewContext(m, W, H, 0, 0)
+	return t
+}
+
+func (t *Tabs) Via() {
+	t.m.Clear(fb.Dark)
+	t.p.Draw(&t.ctx)
+}
+
+func (t *Tabs) Direct() {
+	t.m.Clear(fb.Dark)
+	for i, n := range tabNames {
+		tx := int16(W * i / 3)
+		tw := int16(W*(i+1)/3) - tx
+		fg := fb.Lit
+		if i == t.shown {
+			ui.FillRect(t.m, tx, 0, tw, 11, fb.Lit)
+			fg = fb.Dark
+		}
+		ui.DrawText(t.m, ui.DefaultFont, tx+(tw-ui.TextWidth(ui.DefaultFont, n))/2, 8, n, fg)
+	}
+	ui.FillRect(t.m, 0, 11, W, 1, fb.Lit)
+}
+
+func (t *Tabs) Frame() []byte { return t.m.Bytes() }
+
+// ---------------------------------------------------------------- chart
+
+// Chart is a widget.Chart of two series, a 4 by 2 grid and axes, 100 by 40,
+// against the same lines written out.
+type Chart struct {
+	m   *fb.Mono
+	c   *widget.Chart
+	ctx ui.ContextImpl
+	s   [2][100]int16
+}
+
+func NewChart() *Chart {
+	m := fb.NewMono(W, H, fb.Pages)
+	ch := &Chart{m: m}
+	for i := range ch.s[0] {
+		ch.s[0][i] = int16(80 * math.Sin(float64(i)/8))
+		ch.s[1][i] = int16(i) - 50
+	}
+	th := buttonTheme()
+	th.Ok, th.Warn, th.Bad = fb.Lit, fb.Lit, fb.Lit
+	ch.c = widget.NewChart(100, 40, th)
+	ch.c.Lo, ch.c.Hi, ch.c.DivX, ch.c.DivY = -100, 100, 4, 2
+	ch.c.YLabels = true
+	ch.c.Series = []widget.Series{{Samples: ch.s[0][:]}, {Samples: ch.s[1][:]}}
+	ch.ctx = ui.NewContext(m, W, H, 4, 4)
+	return ch
+}
+
+func (c *Chart) Via() {
+	c.m.Clear(fb.Dark)
+	c.c.Draw(&c.ctx)
+}
+
+func chartRow(v int) int16 { return int16(39 - (v+100)*39/200) }
+
+func (c *Chart) Direct() {
+	c.m.Clear(fb.Dark)
+	f := ui.DefaultFont
+	m := max(ui.TextWidth(f, "-100"), ui.TextWidth(f, "100")) + 2 // the label margin
+	x0, pw := 4+m, 100-m
+	ui.FillRect(c.m, 4, 4, 100, 40, fb.Dark)
+	for i := int16(1); i < 4; i++ {
+		ui.FillRect(c.m, x0+pw*i/4, 4, 1, 40, fb.Lit)
+	}
+	ui.FillRect(c.m, x0, 4+20, pw, 1, fb.Lit)
+	ui.FillRect(c.m, x0, 4, 1, 40, fb.Lit)
+	ui.FillRect(c.m, x0, 4+39, pw, 1, fb.Lit)
+	for i := int16(1); i < 4; i++ {
+		ui.FillRect(c.m, x0+pw*i/4, 4+37, 1, 3, fb.Lit)
+	}
+	ui.FillRect(c.m, x0, 4+20, 3, 1, fb.Lit)
+	for si := range c.s {
+		prev := chartRow(int(c.s[si][0]))
+		for x := range int(pw) {
+			i0 := x * 100 / int(pw)
+			i1 := max(i0+1, (x+1)*100/int(pw))
+			top, bot := prev, prev
+			for _, v := range c.s[si][i0:min(i1, 100)] {
+				r := chartRow(int(v))
+				top, bot = min(top, r), max(bot, r)
+			}
+			ui.FillRect(c.m, x0+int16(x), 4+top, 1, bot-top+1, fb.Lit)
+			prev = chartRow(int(c.s[si][min(i1, 100)-1]))
+		}
+	}
+	ui.DrawText(c.m, f, 4, 4+12-3, "100", fb.Lit)
+	ui.DrawText(c.m, f, 4, 4+40-2, "-100", fb.Lit)
+}
+
+func (c *Chart) Frame() []byte { return c.m.Bytes() }
+
+// ---------------------------------------------------------------- canvas
+
+// CanvasPair is a widget.Canvas whose Paint draws a knob and an outline in its
+// own coordinates against the same two calls with the offset added by hand.
+type CanvasPair struct {
+	m   *fb.Mono
+	w   *widget.Canvas
+	ctx ui.ContextImpl
+}
+
+func NewCanvasPair() *CanvasPair {
+	m := fb.NewMono(W, H, fb.Pages)
+	c := &CanvasPair{m: m}
+	c.w = widget.NewCanvas(53, 53, func(p fb.Canvas) {
+		draw.Knob(p, fb.Lit, 26, 26, 5, 10)
+		draw.Outline(p, 0, 0, 53, 53, fb.Lit)
+	})
+	c.ctx = ui.NewContext(m, W, H, 30, 10)
+	return c
+}
+
+func (c *CanvasPair) Via() {
+	c.m.Clear(fb.Dark)
+	c.w.Draw(&c.ctx)
+}
+
+func (c *CanvasPair) Direct() {
+	c.m.Clear(fb.Dark)
+	draw.Knob(c.m, fb.Lit, 30+26, 10+26, 5, 10)
+	draw.Outline(c.m, 30, 10, 53, 53, fb.Lit)
+}
+
+func (c *CanvasPair) Frame() []byte { return c.m.Bytes() }
 
 // ---------------------------------------------------------------- knob
 
@@ -616,7 +776,7 @@ func (b *Banded) Frame() []byte { return b.out[:] }
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -627,6 +787,9 @@ func All() []Pair {
 		{"label", "widget.ValueLabel (Format into its own buffer) vs strconv.AppendInt and hand-placed point and unit (4 rows)", lb.Via, lb.Direct, lb.Frame},
 		{"bar", "widget.ThresholdBar (value line, two marks, selected) vs the same lines drawn by hand (4 bars)", br.Via, br.Direct, br.Frame},
 		{"hold", "gesture.HoldTiers (3 buttons, tiers over 1 s and 5 s) vs the same decoder written by hand on a Debouncer, 7 presses polled every 5 ms", ho.Via, ho.Direct, ho.Frame},
+		{"tabs", "container.Pages with a three-tab strip (WithTabs) vs the strip written out", tb.Via, tb.Direct, tb.Frame},
+		{"chart", "widget.Chart (two series, 4 by 2 grid, axes, y labels, 100 by 40) vs the same lines written out", ch.Via, ch.Direct, ch.Frame},
+		{"canvas", "widget.Canvas painting a knob and an outline in its own coordinates vs the same calls with the offset added by hand", cv.Via, cv.Direct, cv.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

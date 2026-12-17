@@ -26,6 +26,35 @@ type pagesConfig struct {
 	keep, history int
 	onRelease     func(PageID, ui.Widget)
 	home          *Home
+	tabs          *Tabs
+}
+
+// Tabs is the tab strip of a Pages: a row across the top with a tab for each
+// page, the name of the page in it, the shown page's tab in the theme's
+// selected colours and a rule under the strip. The page is drawn below the
+// strip, so give NewPages the page area's height with the strip's added.
+type Tabs struct {
+	// Theme gives the font and the colours; nil is ui.DefaultTheme.
+	Theme *ui.Theme
+	// Height is the strip's height in pixels; 0 is Theme.LineH + 2.
+	Height int16
+	// Prev and Next, when set, switch to the previous or next tab (wrapping)
+	// when the page shown leaves the command unhandled, so a page that
+	// uses NEXT itself keeps it. ui.IDLE (0) is no key.
+	Prev, Next ui.UserCommand
+}
+
+// WithTabs draws a strip of tabs above the page: the tabs share the width
+// equally and show the pages' names (short ones: a name wider than its tab is
+// cut at the tab's edge by the next tab's fill). Drawing it allocates nothing.
+func WithTabs(t Tabs) PagesOption {
+	return func(c *pagesConfig) {
+		t.Theme = ui.ThemeOr(t.Theme)
+		if t.Height <= 0 {
+			t.Height = t.Theme.LineH + 2
+		}
+		c.tabs = &t
+	}
 }
 
 // Home is the idle-to-home rule of a Pages: after Idle without an Interact (or
@@ -95,6 +124,7 @@ type Pages struct {
 	ctx       ui.ContextImpl
 	onRelease func(PageID, ui.Widget)
 	home      *Home
+	tabs      *Tabs
 	lastInput time.Duration // Home.Clock at the last Interact or Show
 	skew      time.Duration // Tick time added on top of the clock
 }
@@ -139,6 +169,7 @@ func NewPages(w, h uint16, specs []PageSpec, opts ...PagesOption) *Pages {
 		cur:        -1,
 		onRelease:  cfg.onRelease,
 		home:       cfg.home,
+		tabs:       cfg.tabs,
 	}
 }
 
@@ -297,7 +328,8 @@ func (p *Pages) checkHome() bool {
 	return true
 }
 
-// Draw draws the page shown, after going home if the idle time is up.
+// Draw draws the tab strip (with WithTabs) and the page shown, after going
+// home if the idle time is up.
 func (p *Pages) Draw(ctx ui.Context) {
 	if p.home != nil {
 		p.checkHome()
@@ -307,14 +339,51 @@ func (p *Pages) Draw(ctx ui.Context) {
 		return
 	}
 	pw, ph := w.Size()
-	w.Draw(ui.ChildContext(ctx, &p.ctx, w, pw, ph))
+	child := ui.ChildContext(ctx, &p.ctx, w, pw, ph)
+	if p.tabs != nil {
+		p.drawTabs(ctx)
+		p.ctx.AddPos(0, p.tabs.Height)
+	}
+	w.Draw(child)
 }
 
-// Interact passes cmd to the page shown.
+// drawTabs draws the strip at the context's position.
+func (p *Pages) drawTabs(ctx ui.Context) {
+	t, d := p.tabs, ctx.D()
+	x0, y0 := ctx.DisplayPos()
+	n := len(p.specs)
+	th := t.Theme
+	for i := range p.specs {
+		tx := x0 + int16(int(p.Width)*i/n)
+		tw := x0 + int16(int(p.Width)*(i+1)/n) - tx
+		k := th.Colors(ui.StateNormal)
+		if i == p.cur {
+			k = th.Colors(ui.StateSelected)
+		}
+		ui.FillRect(d, tx, y0, tw, t.Height-1, k.BG)
+		name := p.specs[i].Name
+		ui.DrawText(d, th.Font, tx+(tw-ui.TextWidth(th.Font, name))/2, y0+t.Height-1-(t.Height-th.LineH)/2-3, name, k.FG)
+	}
+	ui.FillRect(d, x0, y0+t.Height-1, int16(p.Width), 1, th.Border)
+}
+
+// Interact passes cmd to the page shown; with tab keys (WithTabs), a command
+// the page leaves unhandled that is one of them switches the tab.
 func (p *Pages) Interact(cmd ui.UserCommand) bool {
 	p.touchInput()
-	if w := p.Current(); w != nil {
-		return w.Interact(cmd)
+	if w := p.Current(); w != nil && w.Interact(cmd) {
+		return true
+	}
+	if t := p.tabs; t != nil && p.cur >= 0 {
+		n := len(p.specs)
+		switch {
+		case t.Next != ui.IDLE && cmd == t.Next:
+			p.Show(PageID((p.cur + 1) % n))
+			return true
+		case t.Prev != ui.IDLE && cmd == t.Prev:
+			p.Show(PageID((p.cur + n - 1) % n))
+			return true
+		}
 	}
 	return false
 }
