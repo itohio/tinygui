@@ -25,7 +25,7 @@ type Dialog struct {
 	title    string
 	lines    []string
 	options  []string
-	vertical bool
+	rects    []optRect // where each option goes, from optionRects
 	sel      int
 	onChoose func(int)
 	onCancel func()
@@ -35,27 +35,50 @@ type Dialog struct {
 func NewDialog(th *ui.Theme, title string, lines, options []string, onChoose func(int), onCancel func()) *Dialog {
 	th = ui.ThemeOr(th)
 	d := &Dialog{th: th, title: title, lines: lines, options: options, onChoose: onChoose, onCancel: onCancel}
-	d.vertical = len(options) > 2
 	w := ui.TextWidth(th.Font, title)
 	for _, l := range lines {
 		w = max(w, ui.TextWidth(th.Font, l))
 	}
-	rows := 1 + len(lines)
-	if d.vertical {
+	rects, w, optRows := optionRects(th, options, len(options) > 2, w)
+	d.rects = rects
+	rows := 1 + len(lines) + optRows
+	d.WidgetBase = ui.NewWidgetBase(uint16(w+2*dialogPad), uint16(int16(rows)*th.LineH+2*dialogPad+4))
+	return d
+}
+
+// optRect is where an option goes: its offset from the first option's top-left
+// corner, and its width (its height is the theme's line height).
+type optRect struct{ x, y, w int16 }
+
+// optionRects lays the options out and sizes the dialog's content: minW is the width
+// the title and the lines need; it returns each option's rectangle, the content width
+// (minW or wider, if the options need it) and how many rows the options take.
+// Options in a row (two or fewer) are as wide as their text and sit side by side, one
+// row in all; vertical options (more than two) fill the width and take a row each. It
+// allocates the rectangles, so it is for setup. It is the only place the layout is
+// worked out: NewDialog sizes with it and Draw places with it.
+func optionRects(th *ui.Theme, options []string, vertical bool, minW int16) (rects []optRect, w int16, rows int) {
+	if len(options) == 0 {
+		return nil, minW, 0
+	}
+	rects = make([]optRect, len(options))
+	w = minW
+	if vertical {
 		for _, o := range options {
 			w = max(w, ui.TextWidth(th.Font, o)+8)
 		}
-		rows += len(options)
-	} else if len(options) > 0 {
-		row := int16(0)
-		for _, o := range options {
-			row += ui.TextWidth(th.Font, o) + 12 + dialogPad
+		for i := range rects {
+			rects[i] = optRect{y: int16(i) * th.LineH, w: w}
 		}
-		w = max(w, row-dialogPad)
-		rows++
+		return rects, w, len(options)
 	}
-	d.WidgetBase = ui.NewWidgetBase(uint16(w+2*dialogPad), uint16(int16(rows)*th.LineH+2*dialogPad+4))
-	return d
+	x := int16(0)
+	for i, o := range options {
+		ow := ui.TextWidth(th.Font, o) + 12
+		rects[i] = optRect{x: x, w: ow}
+		x += ow + dialogPad
+	}
+	return rects, max(w, x-dialogPad), 1
 }
 
 // Selected option index.
@@ -122,22 +145,14 @@ func (d *Dialog) Draw(ctx ui.Context) {
 		ty += s.LineH
 	}
 	for i, o := range d.options {
-		ow := ui.TextWidth(s.Font, o) + 12
-		if d.vertical {
-			ow = w - 2*dialogPad
-		}
+		r := d.rects[i]
 		fg := normal.FG
 		if i == d.sel {
-			ui.FillRect(disp, tx, ty, ow, s.LineH, picked.BG)
+			ui.FillRect(disp, tx+r.x, ty+r.y, r.w, s.LineH, picked.BG)
 			fg = picked.FG
 		} else {
-			ui.StrokeRect(disp, tx, ty, ow, s.LineH, normal.Border)
+			ui.StrokeRect(disp, tx+r.x, ty+r.y, r.w, s.LineH, normal.Border)
 		}
-		ui.DrawText(disp, s.Font, tx+6, baseline(s, ty), o, fg)
-		if d.vertical {
-			ty += s.LineH
-		} else {
-			tx += ow + dialogPad
-		}
+		ui.DrawText(disp, s.Font, tx+r.x+6, baseline(s, ty+r.y), o, fg)
 	}
 }
