@@ -108,3 +108,40 @@ func TestTheCommittedBaselineParses(t *testing.T) {
 		t.Fatalf("v0.1.0 section %q: %d pairs, err %v", old, len(ro), err)
 	}
 }
+
+// RAM is gated like flash: a pair whose RAM cost (via minus direct) grows by more
+// than 32 B fails, naming the pair; 32 B is allowed and a smaller cost passes.
+func TestCompareFailsWhenAPairsRAMCostGrows(t *testing.T) {
+	cur := rows(t, base)
+	lower := rows(t, strings.Replace(base, "bar 7120 6640 2712 2712", "bar 7120 6640 2672 2712", 1)) // baseline RAM cost -40, run 0: +40
+	fails, _ := Compare(lower, cur)
+	if len(fails) != 1 || !strings.Contains(fails[0], "bar") || !strings.Contains(fails[0], "RAM") {
+		t.Fatalf("failures %v, want one naming bar and RAM", fails)
+	}
+	exact := rows(t, strings.Replace(base, "bar 7120 6640 2712 2712", "bar 7120 6640 2680 2712", 1)) // baseline -32, run 0: +32 is allowed
+	if fails, _ := Compare(exact, cur); len(fails) != 0 {
+		t.Fatalf("a 32 B RAM growth failed: %v", fails)
+	}
+	better := rows(t, strings.Replace(base, "bar 7120 6640 2712 2712", "bar 7120 6640 2712 2600", 1)) // RAM cost fell
+	if fails, _ := Compare(better, cur); len(fails) != 0 {
+		t.Fatalf("a smaller RAM cost failed: %v", fails)
+	}
+}
+
+// When a pair's via flash grows by more than 32 B but its cost does not (the
+// direct side grew with it), the check says so in a note and does not fail.
+func TestCompareNotesViaFlashGrowthThatTheCostDoesNotShow(t *testing.T) {
+	cur := rows(t, strings.Replace(base, "bar 7120 6640", "bar 7200 6720", 1)) // via +80, direct +80, cost unchanged
+	fails, notes := Compare(rows(t, base), cur)
+	if len(fails) != 0 {
+		t.Fatalf("failed on a cost that did not grow: %v", fails)
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0], "bar") || !strings.Contains(notes[0], "via") {
+		t.Fatalf("notes %v, want one naming bar and its via flash", notes)
+	}
+	// a via growth that is also a cost growth is a failure, not a note
+	cost := rows(t, strings.Replace(base, "bar 7120 6640", "bar 7200 6640", 1))
+	if fails, notes := Compare(rows(t, base), cost); len(fails) != 1 || len(notes) != 0 {
+		t.Fatalf("fails %v notes %v, want one failure and no note", fails, notes)
+	}
+}

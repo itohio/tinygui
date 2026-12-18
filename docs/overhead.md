@@ -35,10 +35,11 @@ It needs `go` and `tinygo` and fetches nothing. Sizes come from `tinygo build -s
 `internal/overhead/baseline.txt` holds the harness numbers per pair (flash and RAM of the via and direct programs, allocations of each) at `v0.1.0` and at a later `main`, each section named with its commit. `scripts/overhead-check.sh` runs the harness and compares it with the last section (or `scripts/overhead-check.sh v0.1.0` with that one). It exits 1, naming the pair, when:
 
 - a pair's flash cost (via minus direct) grew by more than 32 B over the baseline's;
+- a pair's RAM cost (static RAM via minus direct) grew by more than 32 B over the baseline's;
 - a pair allocates (allocs per run above 0);
 - a pair that is in the baseline is gone.
 
-A pair that is new is listed and passes; add its numbers to the baseline when it lands. A cost that fell is not a failure; lower the baseline's number in the same change so the gain is kept.
+A pair whose via flash grew by more than 32 B while its flash cost did not (the direct program grew with it) is listed in a note and passes. A pair that is new is listed and passes; add its numbers to the baseline when it lands. A cost that fell is not a failure; lower the baseline's number in the same change so the gain is kept.
 
 **When it runs:** at every release point, before a tag. It builds a TinyGo program per variant and takes a few minutes, so it is not part of the LAND minimal gate (unit tests of the touched packages). The comparison itself is tested without TinyGo: `go test ./internal/overhead/ohcheck`; `RESULTS=docs/overhead-results.md scripts/overhead-check.sh` compares an existing table.
 

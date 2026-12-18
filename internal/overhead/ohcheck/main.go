@@ -40,6 +40,9 @@ type Row struct {
 // Cost is what the abstraction adds in flash: via minus direct.
 func (r Row) Cost() int { return r.FlashVia - r.FlashDirect }
 
+// RAMCost is what the abstraction adds in static RAM: via minus direct.
+func (r Row) RAMCost() int { return r.RAMVia - r.RAMDirect }
+
 // ParseResults reads the table scripts/overhead.sh writes: one row per pair
 // with the columns pair, what, via flash, direct flash, cost, via RAM, direct
 // RAM, via ns, direct ns, ns difference, allocs ("via/direct").
@@ -147,6 +150,11 @@ func Compare(baseline, run map[string]Row) (fails, notes []string) {
 			notes = append(notes, fmt.Sprintf("%s: new pair (not in the baseline), flash cost %+d B", n, r.Cost()))
 		case r.Cost()-b.Cost() > MaxGrowth:
 			fails = append(fails, fmt.Sprintf("%s: flash cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.Cost(), b.Cost(), r.Cost()-b.Cost(), MaxGrowth))
+		case r.FlashVia-b.FlashVia > MaxGrowth:
+			notes = append(notes, fmt.Sprintf("%s: via flash grew by %d B (%d to %d) while the cost did not: the direct side grew too", n, r.FlashVia-b.FlashVia, b.FlashVia, r.FlashVia))
+		}
+		if inBase && r.RAMCost()-b.RAMCost() > MaxGrowth {
+			fails = append(fails, fmt.Sprintf("%s: RAM cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.RAMCost(), b.RAMCost(), r.RAMCost()-b.RAMCost(), MaxGrowth))
 		}
 		if r.AllocsVia > 0 || r.AllocsDirect > 0 {
 			fails = append(fails, fmt.Sprintf("%s: allocates %d/%d per run (via/direct), must be 0/0", n, r.AllocsVia, r.AllocsDirect))
