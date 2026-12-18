@@ -1,5 +1,7 @@
 # tinygui
 
+[![check](https://github.com/itohio/tinygui/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/itohio/tinygui/actions/workflows/check.yml)
+
 A small GUI for TinyGo displays that does only UI: the display and the inputs are handed in, there is no chip code in the library, and a screen allocates only when it is set up.
 
 ![The fire example: an LED-matrix fire rendered on the host](docs/images/fire.gif)

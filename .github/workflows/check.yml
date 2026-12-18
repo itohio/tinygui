@@ -1,0 +1,25 @@
+# The release check, on every push to main: the same script that is run by hand (scripts/check-github.sh), nothing more.
+name: check
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      # Docker Hub tinygo/tinygo:0.43.0 (the TinyGo project's release image; ghcr.io/tinygo-org/tinygo:0.43.0 has the same index digest), by digest
+      image: tinygo/tinygo@sha256:3470986dbce0b43cc5c590d46b8770f656528bc3e9f29267214d464c0fbbe9c5
+      # the image's default user cannot write the runner's workspace
+      options: --user root
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: go version && tinygo version
+      - run: scripts/check-github.sh "$GITHUB_SHA"
