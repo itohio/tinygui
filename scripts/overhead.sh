@@ -17,7 +17,7 @@ cd "$root"
 out=${1:-docs/overhead-results.md}
 target=${TARGET:-waveshare-rp2040-zero}
 export GOWORK=off GOFLAGS=-mod=readonly GOPROXY=off GOTOOLCHAIN=local
-pairs=(fill knob page banded theme button radio label bar hold tabs chart canvas fit scaledfont row shift gauge nav)
+pairs=(fill knob page banded theme button radio label bar hold tabs chart canvas fit scaledfont row shift gauge nav list)
 
 echo "== pairs draw the same bytes" >&2
 go test -count=1 ./internal/overhead/... >&2

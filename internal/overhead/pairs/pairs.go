@@ -20,6 +20,7 @@ import (
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/layout"
+	"github.com/itohio/tinygui/list"
 	"github.com/itohio/tinygui/valuepage"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -1245,9 +1246,105 @@ func (n *Nav) Direct() {
 
 func (n *Nav) Frame() []byte { return n.m.Bytes() }
 
+// ---------------------------------------------------------------- list
+
+// listRows is how many rows the list pair has: six, with a window of four, so a
+// scroll moves the window.
+const listRows = 6
+
+var listLabels = [listRows]string{"Volume", "Tone", "Mix", "Delay", "Reverb", "About"}
+
+// listScrolls is how many NEXT presses the scroll takes: the cursor goes down
+// three rows and the window, which keeps one row above it, moves two.
+const listScrolls = 3
+
+// List is list.List of six rows (five showing an int, one static) in a window of
+// four rows, drawn and then scrolled by three NEXT presses and drawn again,
+// against the same rows held in a slice and drawn by hand: the label and the
+// value in the same places, the cursor row inverted, and the scrollbar.
+type List struct {
+	m    *fb.Mono
+	ctx  ui.ContextImpl
+	th   *ui.Theme
+	list *list.List
+	vals [listRows]int
+	buf  [24]byte
+	// the direct version's state
+	idx, top int
+}
+
+func NewList() *List {
+	m := fb.NewMono(W, H, fb.Pages)
+	l := &List{m: m, th: buttonTheme(), ctx: ui.NewContext(m, W, H, 0, 0)}
+	rows := make([]*list.Row, listRows)
+	for i := range rows {
+		l.vals[i] = (i + 1) * 17
+		if i == listRows-1 {
+			rows[i] = &list.Row{Label: listLabels[i], Static: true}
+			continue
+		}
+		rows[i] = &list.Row{Label: listLabels[i], Static: true, Value: list.IntValue(&l.vals[i])}
+	}
+	l.list = list.New(l.th, list.DefaultMetrics(W, H), list.Title{}, rows...)
+	return l
+}
+
+// Via draws the list at the top, scrolls it, and draws it again; then it puts the
+// cursor back, so every run starts at the top.
+func (l *List) Via() {
+	l.m.Clear(fb.Dark)
+	l.list.Draw(&l.ctx)
+	for range listScrolls {
+		l.list.Interact(ui.NEXT)
+	}
+	l.m.Clear(fb.Dark)
+	l.list.Draw(&l.ctx)
+	l.list.Reset()
+}
+
+// Direct does the same with the rows in a slice and the cursor and window kept in
+// two ints, using the primitives the list draws with.
+func (l *List) Direct() {
+	l.m.Clear(fb.Dark)
+	l.drawDirect()
+	for range listScrolls {
+		l.nextDirect()
+	}
+	l.m.Clear(fb.Dark)
+	l.drawDirect()
+	l.idx, l.top = 0, 0
+}
+
+// nextDirect moves the cursor down one row, stopping at the last, and the window
+// with it, keeping one row above the cursor.
+func (l *List) nextDirect() {
+	if l.idx+1 < listRows {
+		l.idx++
+		l.top = min(max(l.idx-1, 0), listRows-4)
+	}
+}
+
+func (l *List) drawDirect() {
+	th := l.th
+	for i := l.top; i < min(l.top+4, listRows); i++ {
+		y := int16(i-l.top) * 16
+		ui.DrawText(l.m, th.Font, 5, y+12, listLabels[i], th.FG)
+		if i != listRows-1 {
+			v := strconv.AppendInt(l.buf[:0], int64(l.vals[i]), 10)
+			ui.DrawTextBytes(l.m, th.Font, W-9-ui.TextWidthBytes(th.Font, v), y+12, v, th.FG)
+		}
+		if i == l.idx {
+			draw.Invert(l.m, 0, y, W-4, 16)
+		}
+	}
+	draw.Scrollbar(l.m, draw.ScrollbarStyle{X: W - 3, Height: H}, th.FG, listRows, l.top, 4)
+}
+
+func (l *List) Frame() []byte { return l.m.Bytes() }
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1268,6 +1365,7 @@ func All() []Pair {
 		{"shift", "ui.Shift (a button drawn through a context moved by 3, 4) vs the same button drawn through a context started at the moved position", sh.Via, sh.Direct, sh.Frame},
 		{"gauge", "widget.Gauge[int16] (3 horizontal and 1 vertical bar) vs the same bars with the position worked out for int16 inline", ga.Via, ga.Direct, ga.Frame},
 		{"nav", "ui.Navigator moving through two pages of two buttons (focus, enter, next, back, 11 presses) vs the same presses handled with an index per level and a switch", nv.Via, nv.Direct, nv.Frame},
+		{"list", "list.List (6 rows in a window of 4, int values, scrollbar; drawn, scrolled by three presses, drawn) vs the same rows in a slice, the cursor and the window in two ints, drawn by hand", ls.Via, ls.Direct, ls.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

@@ -3,6 +3,9 @@ package pairs
 import (
 	"bytes"
 	"testing"
+
+	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/fb"
 )
 
 // Each pair does the same work: after Via and after Direct the frame holds the
@@ -112,5 +115,47 @@ func TestNavScriptEndsOnOneSelectedButtonAndResets(t *testing.T) {
 	}
 	if got := selected(m); got != [4]bool{false, false, false, true} {
 		t.Fatalf("the script should end on the second page's second button, got %v", got)
+	}
+}
+
+// The list pair's hand-written cursor and window follow list.List press by press,
+// past the last row too (where the list stops), not only at the pair's three.
+func TestListDirectFollowsTheListPressByPress(t *testing.T) {
+	for k := 0; k <= listRows+2; k++ {
+		via, direct := NewList(), NewList()
+		for range k {
+			via.list.Interact(ui.NEXT)
+			direct.nextDirect()
+		}
+		via.m.Clear(fb.Dark)
+		via.list.Draw(&via.ctx)
+		direct.m.Clear(fb.Dark)
+		direct.drawDirect()
+		if !bytes.Equal(via.Frame(), direct.Frame()) {
+			t.Fatalf("after %d presses the list and the hand-written rows draw other bytes (list top %d, direct top %d)", k, via.list.Top(), direct.top)
+		}
+	}
+}
+
+// The pair scrolls: the window moves, so the two frames of a run differ, and a run
+// leaves the list at the top.
+func TestListPairScrollsTheWindowAndResets(t *testing.T) {
+	l := NewList()
+	l.m.Clear(fb.Dark)
+	l.list.Draw(&l.ctx)
+	top := append([]byte(nil), l.Frame()...)
+	l.Via()
+	if bytes.Equal(top, l.Frame()) {
+		t.Fatal("scrolling by three presses drew the same frame as the top")
+	}
+	if l.list.Index() != 0 || l.list.Top() != 0 {
+		t.Fatalf("after a run the list is at row %d, top %d, want 0, 0", l.list.Index(), l.list.Top())
+	}
+	scrolled := NewList()
+	for range listScrolls {
+		scrolled.list.Interact(ui.NEXT)
+	}
+	if scrolled.list.Top() != 2 {
+		t.Fatalf("three presses put the window at %d, want 2", scrolled.list.Top())
 	}
 }
