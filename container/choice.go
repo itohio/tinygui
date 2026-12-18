@@ -104,12 +104,7 @@ func (c *ScrollChoice) Interact(cmd ui.UserCommand) bool {
 		return true
 	}
 
-	handled := c.Scroll.Interact(cmd)
-	if handled {
-		c.selector.SetIndex(c.Index(), false)
-		c.ensureVisible(c.Index())
-	}
-	return handled
+	return c.Scroll.Interact(cmd)
 }
 
 // SetIndex overrides the base implementation to keep selector and scroll offsets synchronised.
@@ -163,20 +158,13 @@ type childRect struct {
 	w, h int16
 }
 
+// measure is where child target starts in the content, from the layout pass that sizes
+// the container (walkLayout), and its size.
 func (c *ScrollChoice) measure(target int) (childRect, bool) {
-	c.measured = ui.NewContext(nil, 0x7fff, 0x7fff, 0, 0)
-	ctx := &c.measured
-	ctx.SetPos(c.paddingX, c.paddingY)
-
-	for i, child := range c.Items {
-		x, y := ctx.Pos()
-		width, height := child.Size()
-		if i == target {
-			return childRect{x: x, y: y, w: int16(width), h: int16(height)}, true
-		}
-		if c.layouter != nil && !c.layouter(ctx, child) {
-			break
-		}
+	_, _, x, y, ok := walkLayout(&c.measured, c.layouter, c.paddingX, c.paddingY, c.Items, target)
+	if !ok {
+		return childRect{}, false
 	}
-	return childRect{}, false
+	width, height := c.Items[target].Size()
+	return childRect{x: x, y: y, w: int16(width), h: int16(height)}, true
 }
