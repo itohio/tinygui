@@ -149,3 +149,30 @@ func TestFitValueLabelIsAsWideAsItsText(t *testing.T) {
 		t.Fatalf("hint %d", hw)
 	}
 }
+
+// A selected fit label draws its selection box as wide as its text, and reads
+// and formats its value once per draw (the box is measured from the text that
+// was just formatted, not by asking for the value again).
+func TestSelectedFitLabelFillsItsTextAndFormatsOnce(t *testing.T) {
+	th := ui.DefaultTheme
+	calls := 0
+	l := NewFitValueLabel(th, Format{Decimals: 1, Suffix: " C"}, func() int32 { calls++; return 231 })
+	l.SetSelected(true)
+	c := newCanvas(80, 16)
+	ctx := ui.NewContext(c, 80, 16, 0, 0)
+	calls = 0
+	l.Draw(&ctx)
+	if calls != 1 {
+		t.Fatalf("one draw read the value %d times, want 1", calls)
+	}
+	w := int16(ui.TextWidth(th.Font, "23.1 C"))
+	bg := th.Colors(ui.StateSelected).BG
+	inside, past := false, false
+	for y := 0; y < int(th.LineH); y++ {
+		inside = inside || c.px[y*80+int(w)-1] == bg
+		past = past || c.px[y*80+int(w)] == bg
+	}
+	if !inside || past {
+		t.Fatalf("selection box is not exactly the text width %d (last column filled %v, next column filled %v)", w, inside, past)
+	}
+}

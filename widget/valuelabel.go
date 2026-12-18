@@ -114,7 +114,9 @@ type ValueLabel struct {
 	f   Format
 	get func() int32
 	buf []byte
-	fit bool
+	// fit measures the text just formatted into buf; set by NewFitValueLabel
+	// only, so a fixed label never links or pays for it.
+	fit func(text []byte) (w, h uint16)
 }
 
 // NewValueLabel makes a label w by h that shows get() as f says, in th's font
@@ -141,7 +143,9 @@ func NewValueLabel(th *ui.Theme, w, h uint16, f Format, get func() int32) *Value
 // zero-sized container measures its children: it must be safe to call then.
 func NewFitValueLabel(th *ui.Theme, f Format, get func() int32) *ValueLabel {
 	l := NewValueLabel(th, 0, 0, f, get)
-	l.fit = true
+	l.fit = func(text []byte) (uint16, uint16) {
+		return uint16(ui.TextWidthBytes(l.th.Font, text)), uint16(l.th.LineH)
+	}
 	return l
 }
 
@@ -153,7 +157,7 @@ func (l *ValueLabel) Hint() (uint16, uint16) {
 
 // Size is the fixed size, or for a label made by NewFitValueLabel its Hint.
 func (l *ValueLabel) Size() (uint16, uint16) {
-	if l.fit {
+	if l.fit != nil {
 		return l.Hint()
 	}
 	return l.Width, l.Height
@@ -176,8 +180,8 @@ func (l *ValueLabel) Draw(ctx ui.Context) {
 	if l.Selected() {
 		k = l.th.Colors(ui.StateSelected)
 		w, h := l.Width, l.Height
-		if l.fit {
-			w, h = uint16(ui.TextWidthBytes(l.th.Font, l.buf[:n])), uint16(l.th.LineH)
+		if l.fit != nil {
+			w, h = l.fit(l.buf[:n])
 		}
 		ui.FillRect(d, x, y, int16(w), int16(h), k.BG)
 	}
