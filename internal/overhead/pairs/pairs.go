@@ -19,6 +19,7 @@ import (
 	"github.com/itohio/tinygui/draw"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
+	"github.com/itohio/tinygui/input"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/list"
 	"github.com/itohio/tinygui/valuepage"
@@ -1342,9 +1343,189 @@ func (l *List) drawDirect() {
 
 func (l *List) Frame() []byte { return l.m.Bytes() }
 
+// ---------------------------------------------------------------- input
+
+// inputEv is one event of the input pair's script: a reading of the encoder's two
+// phases, or a button gesture.
+type inputEv struct {
+	press bool
+	a, b  bool         // the phases
+	kind  gesture.Kind // the gesture
+}
+
+// The script turns the encoder three detents clockwise (a detent is the cycle of
+// states 00, 01, 11, 10, 00), presses short (mark), presses long (clear the
+// marks), turns one detent back, presses short, bounces between two states
+// and loses an edge (neither counts), turns one detent on, presses short and double clicks (which
+// does nothing). It ends with two cells marked and the cursor on the fourth.
+var inputScript = [...]inputEv{
+	{a: false, b: true},
+	{a: true, b: true},
+	{a: true, b: false},
+	{a: false, b: false},
+	{a: false, b: true},
+	{a: true, b: true},
+	{a: true, b: false},
+	{a: false, b: false},
+	{a: false, b: true},
+	{a: true, b: true},
+	{a: true, b: false},
+	{a: false, b: false},
+	{press: true, kind: gesture.Short},
+	{press: true, kind: gesture.Long},
+	{a: true, b: false},
+	{a: true, b: true},
+	{a: false, b: true},
+	{a: false, b: false},
+	{press: true, kind: gesture.Short},
+	{a: false, b: true},
+	{a: false, b: false},
+	{a: false, b: true},
+	{a: true, b: true},
+	{a: false, b: false},
+	{a: false, b: true},
+	{a: true, b: true},
+	{a: true, b: false},
+	{a: false, b: false},
+	{press: true, kind: gesture.Short},
+	{press: true, kind: gesture.Double},
+}
+
+// inputCells is how many cells the screen has.
+const inputCells = 6
+
+// Input is input.Encoder and input.Map (the menu's) turning a script of encoder
+// readings and button gestures into commands, against the same decoding and
+// mapping written out: a table of the transitions between the phase states, the
+// count of them in a cycle, and a switch over the gesture. Both apply the
+// commands the same way to six cells (NEXT and PREV move the cursor, ENTER
+// marks the cell, BACK clears the marks) and draw them.
+type Input struct {
+	m      *fb.Mono
+	enc    input.Encoder
+	keymap input.Map
+	// the direct decoder's state: the place in the Gray cycle and the count
+	last int8
+	acc  int
+	// what the commands act on
+	sel   int
+	marks [inputCells]bool
+}
+
+func NewInput() *Input {
+	return &Input{m: fb.NewMono(W, H, fb.Pages), keymap: input.Menu}
+}
+
+// transition is the change of place in the Gray cycle (0, 1, 3, 2) that moving from
+// the state at the row to the state at the column makes: +1 for a step on, -1 for a step
+// back, 0 for none or for a jump of two.
+var transition = [16]int8{
+	0, 1, 0, -1,
+	-1, 0, 1, 0,
+	0, -1, 0, 1,
+	1, 0, -1, 0,
+}
+
+// place is the place of a state (a<<1 | b) in the Gray cycle.
+var place = [4]int8{0, 1, 3, 2}
+
+func (n *Input) apply(cmd ui.UserCommand) {
+	switch cmd {
+	case ui.NEXT:
+		n.sel = min(n.sel+1, inputCells-1)
+	case ui.PREV:
+		n.sel = max(n.sel-1, 0)
+	case ui.ENTER:
+		n.marks[n.sel] = !n.marks[n.sel]
+	case ui.BACK:
+		n.marks = [inputCells]bool{}
+	}
+}
+
+func (n *Input) reset() {
+	n.sel = 0
+	n.marks = [inputCells]bool{}
+}
+
+func (n *Input) draw() {
+	n.m.Clear(fb.Dark)
+	for i := range inputCells {
+		x := int16(2 + i*20)
+		ui.StrokeRect(n.m, x, 10, 16, 12, fb.Lit)
+		if n.marks[i] {
+			ui.FillRect(n.m, x+2, 12, 12, 8, fb.Lit)
+		}
+		if i == n.sel {
+			ui.FillRect(n.m, x, 26, 16, 3, fb.Lit)
+		}
+	}
+}
+
+// cmdVia is the command input.Encoder and input.Map make of one event.
+func (n *Input) cmdVia(ev inputEv) ui.UserCommand {
+	if ev.press {
+		return n.keymap.Gesture(gesture.Gesture{Kind: ev.kind})
+	}
+	return n.keymap.Detent(n.enc.Update(ev.a, ev.b))
+}
+
+// cmdDirect is the command the written-out decoding and mapping make of it.
+func (n *Input) cmdDirect(ev inputEv) ui.UserCommand {
+	if ev.press {
+		switch ev.kind {
+		case gesture.Short:
+			return ui.ENTER
+		case gesture.Long:
+			return ui.BACK
+		}
+		return ui.IDLE
+	}
+	state := 0
+	if ev.a {
+		state |= 2
+	}
+	if ev.b {
+		state |= 1
+	}
+	p := place[state]
+	n.acc += int(transition[n.last*4+p])
+	n.last = p
+	switch {
+	case n.acc >= 4:
+		n.acc = 0
+		return ui.NEXT
+	case n.acc <= -4:
+		n.acc = 0
+		return ui.PREV
+	case p == 0:
+		n.acc = 0
+	}
+	return ui.IDLE
+}
+
+// Via runs the script through input.Encoder and input.Map, and draws.
+func (n *Input) Via() {
+	n.reset()
+	for _, ev := range inputScript {
+		n.apply(n.cmdVia(ev))
+	}
+	n.draw()
+}
+
+// Direct runs the same script with the decoding and the mapping written out.
+func (n *Input) Direct() {
+	n.reset()
+	for _, ev := range inputScript {
+		n.apply(n.cmdDirect(ev))
+	}
+	n.draw()
+}
+
+func (n *Input) Frame() []byte { return n.m.Bytes() }
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1366,6 +1547,7 @@ func All() []Pair {
 		{"gauge", "widget.Gauge[int16] (3 horizontal and 1 vertical bar) vs the same bars with the position worked out for int16 inline", ga.Via, ga.Direct, ga.Frame},
 		{"nav", "ui.Navigator moving through two pages of two buttons (focus, enter, next, back, 11 presses) vs the same presses handled with an index per level and a switch", nv.Via, nv.Direct, nv.Frame},
 		{"list", "list.List (6 rows in a window of 4, int values, scrollbar; drawn, scrolled by three presses, drawn) vs the same rows in a slice, the cursor and the window in two ints, drawn by hand", ls.Via, ls.Direct, ls.Frame},
+		{"input", "input.Encoder and input.Map turning 25 encoder readings (5 detents, a bounce and a missed edge) and 4 gestures into commands vs the same decoding with a transition table and the mapping as a switch", ip.Via, ip.Direct, ip.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

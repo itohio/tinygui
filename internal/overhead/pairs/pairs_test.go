@@ -159,3 +159,45 @@ func TestListPairScrollsTheWindowAndResets(t *testing.T) {
 		t.Fatalf("three presses put the window at %d, want 2", scrolled.list.Top())
 	}
 }
+
+// The input pair's hand-written decoding makes the command input.Encoder and
+// input.Map make of every event of the script, and the script is what it says: the
+// detents give NEXT, NEXT, NEXT, PREV, NEXT, the bounce gives none, the gestures give
+// ENTER, BACK, ENTER and nothing.
+func TestInputDirectMakesTheSameCommandsEventByEvent(t *testing.T) {
+	via, direct := NewInput(), NewInput()
+	var cmds []ui.UserCommand
+	for i, ev := range inputScript {
+		v, d := via.cmdVia(ev), direct.cmdDirect(ev)
+		if v != d {
+			t.Fatalf("event %d: input gives command %v, the hand-written decoding %v", i, v, d)
+		}
+		if v != ui.IDLE {
+			cmds = append(cmds, v)
+		}
+	}
+	want := []ui.UserCommand{ui.NEXT, ui.NEXT, ui.NEXT, ui.ENTER, ui.BACK, ui.PREV, ui.ENTER, ui.NEXT, ui.ENTER}
+	if len(cmds) != len(want) {
+		t.Fatalf("the script makes commands %v, want %v", cmds, want)
+	}
+	for i := range want {
+		if cmds[i] != want[i] {
+			t.Fatalf("the script makes commands %v, want %v", cmds, want)
+		}
+	}
+}
+
+// A run ends with the third and the fourth cells marked and the cursor on the fourth,
+// and the encoder at rest, so the next run decodes the same.
+func TestInputScriptEndsOnTheCellsItShouldAndRepeats(t *testing.T) {
+	n := NewInput()
+	n.Via()
+	if n.sel != 3 || n.marks != [inputCells]bool{false, false, true, true} {
+		t.Fatalf("after a run the cursor is on %d with marks %v, want 3 and the third and fourth cells", n.sel, n.marks)
+	}
+	first := append([]byte(nil), n.Frame()...)
+	n.Via()
+	if !bytes.Equal(first, n.Frame()) {
+		t.Fatal("a second run draws another frame: the encoder was left mid-cycle")
+	}
+}
