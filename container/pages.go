@@ -311,20 +311,11 @@ func (p *Pages) Tick(dt time.Duration) bool {
 
 // checkHome returns to the home page when Idle has passed since the last input.
 func (p *Pages) checkHome() bool {
-	h := p.home
-	if p.cur < 0 || PageID(p.cur) == h.Page {
-		return false
-	}
-	for _, e := range h.Except {
-		if PageID(p.cur) == e {
-			return false
-		}
-	}
-	if h.Clock()-p.lastInput+p.skew < h.Idle {
+	if !homeDue(p.home, p.cur, p.lastInput, p.skew) {
 		return false
 	}
 	p.histN, p.histHead = 0, 0
-	p.show(int(h.Page))
+	p.show(int(p.home.Page))
 	return true
 }
 
@@ -345,26 +336,6 @@ func (p *Pages) Draw(ctx ui.Context) {
 		p.ctx.AddPos(0, p.tabs.Height)
 	}
 	w.Draw(child)
-}
-
-// drawTabs draws the strip at the context's position.
-func (p *Pages) drawTabs(ctx ui.Context) {
-	t, d := p.tabs, ctx.D()
-	x0, y0 := ctx.DisplayPos()
-	n := len(p.specs)
-	th := t.Theme
-	for i := range p.specs {
-		tx := x0 + int16(int(p.Width)*i/n)
-		tw := x0 + int16(int(p.Width)*(i+1)/n) - tx
-		k := th.Colors(ui.StateNormal)
-		if i == p.cur {
-			k = th.Colors(ui.StateSelected)
-		}
-		ui.FillRect(d, tx, y0, tw, t.Height-1, k.BG)
-		name := p.specs[i].Name
-		ui.DrawText(d, th.Font, tx+(tw-ui.TextWidth(th.Font, name))/2, y0+t.Height-1-(t.Height-th.LineH)/2-3, name, k.FG)
-	}
-	ui.FillRect(d, x0, y0+t.Height-1, int16(p.Width), 1, th.Border)
 }
 
 // Interact passes cmd to the page shown; with tab keys (WithTabs), a command
