@@ -20,7 +20,7 @@ The module is `github.com/itohio/tinygui`; its root package is named `ui`. The l
 go run github.com/itohio/tinygui/examples/fire@latest -out fire.gif
 ```
 
-This renders the picture above into `fire.gif` in the current directory. In a clone, `go run ./examples/fire -out fire.gif` does the same, and `go test ./examples/hello` runs the screen below against a fake display.
+This renders the picture above into `fire.gif` in the current directory. In a clone, `go run ./examples/fire -out fire.gif` does the same.
 
 ## The smallest screen
 
