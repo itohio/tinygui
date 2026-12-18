@@ -50,3 +50,18 @@ func BenchmarkPairs(b *testing.B) {
 		})
 	}
 }
+
+// Gauge2 is the size probe for a second value type: it draws the first type's
+// gauges and then the second's over them at the same boxes, so its frame is the
+// Gauge pair's, and it allocates nothing.
+func TestGauge2DrawsTheGaugePairsFrameWithASecondType(t *testing.T) {
+	g, g2 := NewGauge(), NewGauge2()
+	g.Via()
+	g2.Via()
+	if !bytes.Equal(g.Frame(), g2.Frame()) {
+		t.Fatal("gauge2's frame is not the gauge pair's: the second type draws other pixels")
+	}
+	if n := testing.AllocsPerRun(20, g2.Via); n != 0 {
+		t.Fatalf("gauge2 via: %v allocs per run", n)
+	}
+}

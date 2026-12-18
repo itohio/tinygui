@@ -974,9 +974,138 @@ func (b *Banded) Direct() {
 
 func (b *Banded) Frame() []byte { return b.out[:] }
 
+// ---------------------------------------------------------------- gauge
+
+// gaugeCases are the gauges' value, min and max: the empty and the full bar, a
+// value in the middle, a range that starts below zero, and (the last) a
+// vertical one.
+var gaugeCases = [4][3]int16{{0, 0, 100}, {100, 0, 100}, {37, 0, 100}, {-20, -50, 50}}
+
+// gaugeBox is where gauge i is drawn and how big it is: three horizontal bars
+// of 100 by 8 and one vertical of 8 by 50.
+func gaugeBox(i int) (x, y int16, w, h uint16) {
+	if i == 3 {
+		return 112, 2, 8, 50
+	}
+	return 2, int16(i) * 10, 100, 8
+}
+
+// Gauge is the generic widget.Gauge[int16] (a type the compiler stencils its
+// own copy of) against the same bars written out for int16 with the
+// position worked out inline. 3 horizontal gauges and 1 vertical.
+type Gauge struct {
+	m      *fb.Mono
+	vals   [4]int16 // what the gauges point at
+	gauges [4]*widget.Gauge[int16]
+	ctx    [4]ui.ContextImpl
+}
+
+func newGauges[T widget.Number](m *fb.Mono, vals *[4]T, g *[4]*widget.Gauge[T], ctx *[4]ui.ContextImpl) {
+	for i, c := range gaugeCases {
+		vals[i] = T(c[0])
+		x, y, w, h := gaugeBox(i)
+		g[i] = widget.NewGauge(w, h, &vals[i], T(c[1]), T(c[2]), fb.Lit, fb.Dark)
+		ctx[i] = ui.NewContext(m, w, h, x, y)
+	}
+}
+
+func NewGauge() *Gauge {
+	m := fb.NewMono(W, H, fb.Pages)
+	g := &Gauge{m: m}
+	newGauges(m, &g.vals, &g.gauges, &g.ctx)
+	return g
+}
+
+func (g *Gauge) Via() {
+	g.m.Clear(fb.Dark)
+	for i, w := range g.gauges {
+		w.Draw(&g.ctx[i])
+	}
+}
+
+// gaugeFill is widget.position for an int16 written out: the part of span the
+// value falls on between lo and hi, rounded down.
+func gaugeFill(lo, hi, v int16, span int16) int16 {
+	if span <= 0 {
+		return 0
+	}
+	if v <= lo {
+		return 0
+	}
+	if v >= hi {
+		return span
+	}
+	return int16(float32(uint32(v)-uint32(lo)) / float32(uint32(hi)-uint32(lo)) * float32(span))
+}
+
+func (g *Gauge) Direct() {
+	g.m.Clear(fb.Dark)
+	for i, c := range gaugeCases {
+		x, y, w, h := gaugeBox(i)
+		v := min(max(c[0], c[1]), c[2])
+		if i == 3 {
+			fill := gaugeFill(c[1], c[2], v, int16(h)-2)
+			ui.FillRect(g.m, x, y, int16(w), int16(h), fb.Dark)
+			ui.FillRect(g.m, x+1, y+int16(h)-1-fill, int16(w)-2, fill, fb.Lit)
+			continue
+		}
+		fill := gaugeFill(c[1], c[2], v, int16(w)-2)
+		ui.FillRect(g.m, x, y, int16(w), int16(h), fb.Dark)
+		ui.FillRect(g.m, x+1, y+1, fill, int16(h)-2, fb.Lit)
+	}
+}
+
+func (g *Gauge) Frame() []byte { return g.m.Bytes() }
+
+// Gauge2 is the Gauge pair's via side plus the same four gauges over a second
+// value type, uint8: its size program less gauge_via's is what each further
+// type a program uses the generic gauge with costs in flash (the compiler
+// stencils one copy per type). It is a size probe, not a pair: it has no direct
+// version, and its frame is the first gauges' with the second type's drawn over
+// them at the same boxes.
+type Gauge2 struct {
+	Gauge
+	small  [4]*widget.Gauge[uint8]
+	smallV [4]uint8
+	ctx2   [4]ui.ContextImpl
+}
+
+func NewGauge2() *Gauge2 {
+	g := &Gauge2{}
+	g.m = fb.NewMono(W, H, fb.Pages)
+	newGauges(g.m, &g.vals, &g.gauges, &g.ctx)
+	var cases [4]uint8
+	for i, c := range gaugeCases {
+		if c[1] < 0 { // uint8 has no negative range: shift it up
+			cases[i] = uint8(c[0] + 50)
+		} else {
+			cases[i] = uint8(c[0])
+		}
+	}
+	for i, c := range gaugeCases {
+		x, y, w, h := gaugeBox(i)
+		lo, hi := uint8(c[1]), uint8(c[2])
+		if c[1] < 0 {
+			lo, hi = 0, uint8(c[2]-c[1])
+		}
+		g.smallV[i] = cases[i]
+		g.small[i] = widget.NewGauge(w, h, &g.smallV[i], lo, hi, fb.Lit, fb.Dark)
+		g.ctx2[i] = ui.NewContext(g.m, w, h, x, y)
+	}
+	return g
+}
+
+// Via draws the int16 gauges, then the uint8 ones over them.
+func (g *Gauge2) Via() {
+	g.Gauge.Via()
+	for i, w := range g.small {
+		w.Draw(&g.ctx2[i])
+	}
+}
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -995,6 +1124,7 @@ func All() []Pair {
 		{"scaledfont", "draw.ScaledFont at scale 2 through ui.DrawText vs the same glyphs through draw.Scaled by hand (two lines)", st.Via, st.Direct, st.Frame},
 		{"row", "container.Base with layout.HList placing a marker and three fit value labels from their own sizes vs the same text at x offsets worked out at setup", rw.Via, rw.Direct, rw.Frame},
 		{"shift", "ui.Shift (a button drawn through a context moved by 3, 4) vs the same button drawn through a context started at the moved position", sh.Via, sh.Direct, sh.Frame},
+		{"gauge", "widget.Gauge[int16] (3 horizontal and 1 vertical bar) vs the same bars with the position worked out for int16 inline", ga.Via, ga.Direct, ga.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

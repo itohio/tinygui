@@ -1,6 +1,6 @@
 # What tinygui's abstractions cost
 
-`scripts/overhead.sh` measures 17 abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
+`scripts/overhead.sh` measures 18 abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
 
 | pair | via the abstraction | direct |
 |---|---|---|
@@ -21,6 +21,9 @@
 | `scaledfont` | `draw.ScaledFont` at scale 2 drawn through `ui.DrawText`, two lines | the same glyphs through `draw.Scaled` by hand |
 | `row` | a status line (a marker and three `NewFitValueLabel`s) laid out by `container.Base` with `layout.HList` from their own sizes | the same text at x offsets worked out at setup |
 | `shift` | a `widget.Button` drawn through `ui.Shift` (a context moved by 3, 4) | the same button drawn through a context started at the moved position |
+| `gauge` | `widget.Gauge[int16]`: three horizontal bars of 100 by 8 and one vertical of 8 by 50, drawn through the generic widget | the same four bars with the position worked out for `int16` inline |
+
+**What a second value type costs.** `widget.Gauge` and the rest of the gauge family are generic over `widget.Number`, and TinyGo compiles a separate copy of the generic code for each type it is used with. `size/gauge2_via` is the `gauge` pair's via side plus the same four gauges over `uint8`; its flash less `gauge_via`'s is what one more type costs. Measured on this tree: `gauge_via` 2,928 B and `gauge2_via` 3,920 B over the floor, so **a second type costs 992 B of flash**, about a third of the gauge's own cost; the gauge pair's cost over the direct version is +288 B. `scripts/overhead.sh` prints the figure on standard error as a `stencil:` line; it is not a pair (it has no direct version), so it is not in the results table or the gate. The probe uses an integer type of 32 bits or less on both sides, so it does not measure what a float type adds (the float path links the soft-float adder); that is not measured.
 
 ## How to run it
 
@@ -60,4 +63,4 @@ Smaller: the interface call through `fb.Canvas` costs +64 B flash on `fill` and 
 - Cycles on the RP2040 (the runner is built, not run).
 - RAM of a frame made with `make`: the static RAM column counts data and bss only. Use `fb.BytesLen`.
 - A stack-depth comparison.
-- Widgets other than the pairs above (the gauge family, `list`, `ui.Navigator`, `input`, Dialog and Dropdown have no pair yet).
+- Widgets other than the pairs above (`list`, `ui.Navigator`, `input`, Dialog and Dropdown have no pair yet).

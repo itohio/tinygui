@@ -17,7 +17,7 @@ cd "$root"
 out=${1:-docs/overhead-results.md}
 target=${TARGET:-waveshare-rp2040-zero}
 export GOWORK=off GOFLAGS=-mod=readonly GOPROXY=off GOTOOLCHAIN=local
-pairs=(fill knob page banded theme button radio label bar hold tabs chart canvas fit scaledfont row shift)
+pairs=(fill knob page banded theme button radio label bar hold tabs chart canvas fit scaledfont row shift gauge)
 
 echo "== pairs draw the same bytes" >&2
 go test -count=1 ./internal/overhead/... >&2
@@ -55,6 +55,10 @@ read -r base_flash base_ram < <(size_of base)
 		printf '| %s | %s | %d | %d | %+d | %d | %d | %s | %s | %s | %s/%s |\n' "$p" "$what" \
 			$((fv - base_flash)) $((fd - base_flash)) $((fv - fd)) $((rv - base_ram)) $((rd - base_ram)) "$tv" "$td" "$dt" "$av" "$ad"
 	done
+	# the cost of one more type the generic gauge is used with: gauge2_via (the gauge pair's via side and the same gauges over uint8) less gauge_via
+	read -r g1 _ < <(size_of gauge_via)
+	read -r g2 _ < <(size_of gauge2_via)
+	echo "stencil: gauge2_via $((g2 - base_flash)) B, gauge_via $((g1 - base_flash)) B, one more value type for the generic gauge costs $((g2 - g1)) B flash" >&2
 } >"$out"
 
 echo "== on-chip runner builds" >&2
