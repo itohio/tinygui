@@ -1,6 +1,6 @@
 # What tinygui's abstractions cost
 
-`scripts/overhead.sh` measures seven abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
+`scripts/overhead.sh` measures 17 abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
 
 | pair | via the abstraction | direct |
 |---|---|---|
@@ -43,6 +43,10 @@ A pair whose via flash grew by more than 32 B while its flash cost did not (the 
 
 **When it runs:** at every release point, before a tag. It builds a TinyGo program per variant and takes a few minutes, so it is not part of the LAND minimal gate (unit tests of the touched packages). The comparison itself is tested without TinyGo: `go test ./internal/overhead/ohcheck`; `RESULTS=docs/overhead-results.md scripts/overhead-check.sh` compares an existing table.
 
+## Results per release
+
+One frozen table per release, to compare sizes byte for byte: [v0.1.0](overhead-results-v0.1.0.md) (13 pairs, from the baseline's v0.1.0 section) and [v0.2.0](overhead-results-v0.2.0.md) (17 pairs, from the size-gate run before the tag). A new `docs/overhead-results-<tag>.md` is written at each tag, from that tag's size-gate run (`scripts/overhead-check.sh` runs the harness; its table is the one to keep). [`overhead-results.md`](overhead-results.md) is the file `scripts/overhead.sh` writes by default, so it is the latest run and is overwritten by the next one.
+
 ## The three largest costs (at eba49f0)
 
 1. **The band path links `fmt`: +44,064 B flash.** `banded` via is 44,672 B over the floor, direct is 608 B. The path is `fb.WithBand`, `Mono.SetBand` and `PaintPages`, whose setup panics are written with `fmt.Sprintf` (`fb/mono.go:59, 62, 90, 93, 105, 110, 127`). On a copy of the tree with those panics as constant strings, the same `banded_via` program links to 12,444 B flash in total instead of 61,384 B (measured once on a scratch copy; nothing in the repo changed). This is the cost TG-S07 found and removed in `container`, where string concatenation with `strconv.Itoa` took a Pages program from 62,568 B to 14,332 B. Cheaper design to consider: the same for `fb`, which every OLED program without a frame buffer links.
@@ -56,4 +60,4 @@ Smaller: the interface call through `fb.Canvas` costs +64 B flash on `fill` and 
 - Cycles on the RP2040 (the runner is built, not run).
 - RAM of a frame made with `make`: the static RAM column counts data and bss only. Use `fb.BytesLen`.
 - A stack-depth comparison.
-- Widgets other than the ones above, and a regression history: this is the first run. Keep each release's `docs/overhead-results.md` to compare sizes byte for byte.
+- Widgets other than the pairs above (the gauge family, `list`, `ui.Navigator`, `input`, Dialog and Dropdown have no pair yet).
