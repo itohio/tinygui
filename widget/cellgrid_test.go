@@ -182,3 +182,36 @@ func TestCellGridStripsMatchRectangles(t *testing.T) {
 		}
 	}
 }
+
+// Cols, Pitch and Palette are exported: an app may grow them after
+// NewCellGrid. The strip path's scanline and palette buffers then grow on the
+// first Draw after the change and never again; a grid whose sizes stay the same
+// allocates nothing per frame. The grown grid is drawn with its new palette.
+func TestCellGridGrowsItsStripBuffersOnceWhenItsSizesGrowAfterNew(t *testing.T) {
+	cells := make([]uint8, 2*2)
+	g := NewCellGrid(2, 2, 2, 0, CellSquare, cells, []color.RGBA{dim, lit}, off)
+	c := &canvas565{canvas: newCanvas(30, 20), bits: make([]uint16, 30*20)}
+	ctx := ui.NewContext(c, 30, 20, 0, 0)
+	g.Draw(&ctx)
+
+	// bigger cells, more of them, and more colours than the buffers were sized for
+	pal := make([]color.RGBA, 5)
+	for i := range pal {
+		pal[i] = color.RGBA{uint8(40 * (i + 1)), 0, 0, 255}
+	}
+	g.Cols, g.Rows, g.Pitch, g.Width, g.Height = 4, 3, 5, 20, 15
+	g.Cells = make([]uint8, 4*3)
+	for i := range g.Cells {
+		g.Cells[i] = uint8(i % 5)
+	}
+	g.Palette = pal
+	g.Draw(&ctx) // the first draw after the growth may allocate
+	for i := range g.Cells {
+		x, y := (i%4)*5, (i/4)*5 // the cell's top left pixel
+		check.Equal(t, rgb565(pal[i%5]), c.bits[y*30+x], "cell %d drawn with the grown palette", i)
+	}
+
+	if n := testing.AllocsPerRun(100, func() { g.Draw(&ctx) }); n != 0 {
+		t.Fatalf("the draws after the growth allocate %.0f times each, want 0", n)
+	}
+}

@@ -5,8 +5,8 @@
 # Owner rule: tinygui allocates nothing after setup (it must run with the GC disabled).
 
 animation/ease.go NewEaseInOut 1  # constructor (setup)
-container/base.go Base.drawArranged 1  # only if Items grew after New (New sizes the rectangles; growth guard)
-container/base.go Base.resetVisibility 2  # from New (setup), or when Items was replaced after New
+container/base.go Base.drawArranged 1  # growth guard, cold: runs once after an app grew Items since New (New sizes the rectangles), never on a frame after that; container/growth_guard_test.go
+container/base.go Base.resetVisibility 2  # from New (setup); also a growth guard, cold: runs once after an app replaced or grew Items since New; container/growth_guard_test.go
 container/base.go New 2  # constructor (setup)
 container/base.go WithChildren 1  # option (setup)
 container/base.go WithLayout 1  # option (setup)
@@ -26,7 +26,7 @@ widget/bitmap.go NewBitmap16 1  # constructor (setup)
 widget/bitmap.go NewBitmap8 1  # constructor (setup)
 widget/bitmap.go NewBitmapBase 1  # constructor (setup)
 widget/button.go NewButton 1  # constructor (setup)
-widget/cellgrid.go CellGrid.drawStrips 2  # only if Cols, Pitch or Palette grew after NewCellGrid (which sizes them; growth guards)
+widget/cellgrid.go CellGrid.drawStrips 2  # growth guards, cold: run once after an app grew Cols, Pitch or Palette since NewCellGrid (which sizes them), never on a frame after that; widget/cellgrid_test.go
 widget/cellgrid.go NewCellGrid 3  # constructor (setup)
 widget/dialog.go NewDialog 1  # constructor (setup)
 widget/dropdown.go NewDropdown 1  # constructor (setup)
