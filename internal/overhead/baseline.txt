@@ -21,23 +21,22 @@ tabs 11768 10472 2792 2792 0 0
 chart 15456 14368 2712 2712 0 0
 canvas 8384 7520 0 0 0 0
 
-[main 5363c086f75291b1c76311ce89f17c38e565f834]
+[main 3ba705d2019a854f47de9a6bb195f2fba2218b6b]
+# One source: scripts/overhead.sh in a detached worktree of this commit (the v0.3.0 size gate, TG-TAG-LAND-3; go1.27.2, TinyGo 0.43.0, darwin/arm64); the numbers are docs/overhead-results-v0.3.0.md.
 fill 544 480 0 0 0 0
 knob 7232 6896 0 0 0 0
 page 18192 15792 3800 3800 0 0
 banded 44672 608 1336 0 0 0
 theme 2000 1024 0 0 0 0
-button 7120 6272 2712 2712 0 0
-radio 7504 6064 2736 2736 0 0
-# label re-recorded from scripts/overhead.sh at the TG-LABEL-FIT-1 patch on 6c552fdd00ab89ec68a141eec05722bff7e6826c (fit support moved behind a func field set by NewFitValueLabel); the other lines of this section are as measured at 5363c086.
+button 7136 6256 2712 2712 0 0
+radio 7504 6048 2736 2736 0 0
 label 6744 6888 2792 2792 0 0
 bar 7120 6640 2712 2712 0 0
-# hold re-recorded from scripts/overhead.sh at e57c2396028ebb6ee6a462d0ed61d5f9f2a55f01 (fmt left package gesture in f5607fb, -4,320 B); the other lines of this section are as measured at 5363c086.
 hold -4380 -4460 -60 -60 0 0
-tabs 11768 10472 2792 2792 0 0
-chart 15456 14368 2712 2712 0 0
+tabs 11784 10472 2792 2792 0 0
+chart 15472 14368 2712 2712 0 0
 canvas 8384 7520 0 0 0 0
 fit 36876 34492 8840 8840 0 0
 scaledfont 7056 5056 2712 2712 0 0
-row 35468 33628 8840 8840 0 0
+row 35500 33724 8840 8840 0 0
 shift 8976 6704 2712 2712 0 0
