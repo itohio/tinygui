@@ -63,7 +63,8 @@ type Row struct {
 	// effect's SOLO silences).
 	Dim func() bool
 
-	owner *List
+	// nav is the navigator a Back row goes up through, bound by List.SetNavigator.
+	nav *ui.Navigator
 }
 
 // Draw implements ui.Widget and draws nothing: the List draws its rows.
@@ -77,9 +78,26 @@ func (r *Row) Activate() bool {
 	case r.Do != nil:
 		return r.Do()
 	case r.Back:
-		return r.owner != nil && r.owner.nav != nil && r.owner.nav.Back()
+		return r.nav != nil && r.nav.Back()
 	}
 	return false
+}
+
+// validate panics, with the row's place i in its list in the text, when the row is
+// nil or does not have exactly one of Child, Do, Back and Static. It is called by New.
+func (r *Row) validate(i int) {
+	if r == nil {
+		panic("list.New: row " + strconv.Itoa(i) + " is nil")
+	}
+	n := 0
+	for _, set := range [...]bool{r.Child != nil, r.Do != nil, r.Back, r.Static} {
+		if set {
+			n++
+		}
+	}
+	if n != 1 {
+		panic("list.New: row " + strconv.Itoa(i) + " " + strconv.Quote(r.Label) + " must have exactly one of Child, Do, Back, Static, has " + strconv.Itoa(n))
+	}
 }
 
 // IntValue is a Value that shows *p in decimal: the common case, so that an app
@@ -158,7 +176,6 @@ type List struct {
 	title Title
 	idx   int
 	top   int
-	nav   *ui.Navigator
 	buf   [24]byte
 }
 
@@ -172,25 +189,13 @@ func New(th *ui.Theme, style Metrics, title Title, rows ...*Row) *List {
 		panic("list.New: Window " + strconv.Itoa(style.Window) + " and RowH " + strconv.Itoa(int(style.RowH)) + " must be at least 1")
 	}
 	for i, r := range rows {
-		if r == nil {
-			panic("list.New: row " + strconv.Itoa(i) + " is nil")
-		}
-		n := 0
-		for _, set := range [...]bool{r.Child != nil, r.Do != nil, r.Back, r.Static} {
-			if set {
-				n++
-			}
-		}
-		if n != 1 {
-			panic("list.New: row " + strconv.Itoa(i) + " " + strconv.Quote(r.Label) + " must have exactly one of Child, Do, Back, Static, has " + strconv.Itoa(n))
-		}
+		r.validate(i)
 	}
 	if style.TextBase == 0 {
 		style.TextBase = style.RowH * 3 / 4
 	}
 	l := &List{WidgetBase: ui.NewWidgetBase(0, 0), rows: rows, th: ui.ThemeOr(th), style: style, title: title}
 	for _, r := range rows {
-		r.owner = l
 		r.SetParent(l)
 		if r.Child != nil {
 			r.Child.SetParent(l)
@@ -202,8 +207,8 @@ func New(th *ui.Theme, style Metrics, title Title, rows ...*Row) *List {
 // SetNavigator binds the navigator whose Back a Back row calls, in this list
 // and in every list below it. Call it on the root list after ui.NewNavigator.
 func (l *List) SetNavigator(n *ui.Navigator) {
-	l.nav = n
 	for _, r := range l.rows {
+		r.nav = n
 		if r.Child != nil {
 			r.Child.SetNavigator(n)
 		}
