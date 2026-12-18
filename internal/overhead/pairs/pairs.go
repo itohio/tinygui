@@ -1103,9 +1103,151 @@ func (g *Gauge2) Via() {
 	}
 }
 
+// ---------------------------------------------------------------- nav
+
+// navOp is one input of the nav pair's script: a button press.
+type navOp byte
+
+const (
+	navNext navOp = iota
+	navEnter
+	navBack
+)
+
+// navMain walks two pages of two buttons each: focus the first page, enter it,
+// move to its second button, back out of it, move to the second page, enter it
+// and move to its second button. navReset backs out of everything, so each run
+// starts from the same place. The frame is drawn between the two.
+var (
+	navMain  = [...]navOp{navNext, navEnter, navNext, navBack, navBack, navNext, navEnter, navNext}
+	navReset = [...]navOp{navBack, navBack, navBack}
+)
+
+// Nav is ui.Navigator over two container.Base pages of two buttons (the
+// Navigable the navigator moves in) against the same moves written out with an
+// index per level and a switch. Both read the same script of presses and draw
+// the same four buttons in the same places; the selection shows on the button
+// that has it. The navigator is the only thing that differs.
+type Nav struct {
+	m   *fb.Mono
+	btn [4]*widget.Button
+	ctx [4]ui.ContextImpl
+	nav *ui.Navigator
+	// the direct version's state: depth 1 is the page chooser, 2 is inside a page
+	depth  int
+	root   int
+	page   [2]int
+	active [3]bool // the chooser and the two pages
+}
+
+func NewNav() *Nav {
+	m := fb.NewMono(W, H, fb.Pages)
+	th := &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
+	n := &Nav{m: m, depth: 1, root: -1, page: [2]int{-1, -1}}
+	labels := [4]string{"A1", "A2", "B1", "B2"}
+	for i := range n.btn {
+		n.btn[i] = widget.NewButton(56, 16, th, labels[i], nil)
+		n.ctx[i] = ui.NewContext(m, 56, 16, int16(2+(i/2)*62), int16(2+(i%2)*20))
+	}
+	pageA := container.New[ui.Widget](56, 40, container.WithLayout[ui.Widget](layout.VList(0)), container.WithChildren[ui.Widget](n.btn[0], n.btn[1]))
+	pageB := container.New[ui.Widget](56, 40, container.WithLayout[ui.Widget](layout.VList(0)), container.WithChildren[ui.Widget](n.btn[2], n.btn[3]))
+	root := container.New[ui.Widget](120, 40, container.WithLayout[ui.Widget](layout.HList(0)), container.WithChildren[ui.Widget](pageA, pageB))
+	n.nav = ui.NewNavigator(root)
+	return n
+}
+
+// press sends one press to the navigator.
+func (n *Nav) press(op navOp) {
+	switch op {
+	case navNext:
+		n.nav.Next()
+	case navEnter:
+		n.nav.Enter()
+	case navBack:
+		n.nav.Back()
+	}
+}
+
+// pressDirect does what the navigator does for one press on this tree, with an
+// index per level: the chooser's, and the one of the page it is in.
+func (n *Nav) pressDirect(op navOp) {
+	switch op {
+	case navNext:
+		if n.depth == 1 {
+			if n.root < 1 {
+				n.root++
+			}
+		} else if n.page[n.root] < 1 {
+			n.page[n.root]++
+		}
+	case navEnter:
+		if n.depth == 1 {
+			if n.root < 0 {
+				n.root = 0
+			}
+			n.active[0] = true
+			n.depth = 2
+			if n.page[n.root] < 0 {
+				n.page[n.root] = 0
+			}
+			n.active[1+n.root] = true
+		} else {
+			n.active[1+n.root] = true
+		}
+	case navBack:
+		if n.depth == 2 {
+			was := n.active[1+n.root]
+			n.active[1+n.root] = false
+			n.page[n.root] = -1
+			if !was {
+				n.depth = 1
+			}
+		} else {
+			n.active[0] = false
+			n.root = -1
+		}
+	}
+}
+
+func (n *Nav) draw(direct bool) {
+	if direct {
+		for i, b := range n.btn {
+			b.SetSelected(n.page[i/2] == i%2)
+		}
+	}
+	n.m.Clear(fb.Dark)
+	for i, b := range n.btn {
+		b.Draw(&n.ctx[i])
+	}
+}
+
+// Via presses the script on the navigator, draws, and presses the reset.
+func (n *Nav) Via() {
+	for _, op := range navMain {
+		n.press(op)
+	}
+	n.draw(false)
+	for _, op := range navReset {
+		n.press(op)
+	}
+}
+
+// Direct does the same with the hand-written presses.
+func (n *Nav) Direct() {
+	for _, op := range navMain {
+		n.pressDirect(op)
+	}
+	n.draw(true)
+	for _, op := range navReset {
+		n.pressDirect(op)
+	}
+}
+
+func (n *Nav) Frame() []byte { return n.m.Bytes() }
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1125,6 +1267,7 @@ func All() []Pair {
 		{"row", "container.Base with layout.HList placing a marker and three fit value labels from their own sizes vs the same text at x offsets worked out at setup", rw.Via, rw.Direct, rw.Frame},
 		{"shift", "ui.Shift (a button drawn through a context moved by 3, 4) vs the same button drawn through a context started at the moved position", sh.Via, sh.Direct, sh.Frame},
 		{"gauge", "widget.Gauge[int16] (3 horizontal and 1 vertical bar) vs the same bars with the position worked out for int16 inline", ga.Via, ga.Direct, ga.Frame},
+		{"nav", "ui.Navigator moving through two pages of two buttons (focus, enter, next, back, 11 presses) vs the same presses handled with an index per level and a switch", nv.Via, nv.Direct, nv.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

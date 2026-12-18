@@ -65,3 +65,52 @@ func TestGauge2DrawsTheGaugePairsFrameWithASecondType(t *testing.T) {
 		t.Fatalf("gauge2 via: %v allocs per run", n)
 	}
 }
+
+// The nav pair's hand-written presses follow the navigator press by press, not
+// only to the end of the script: after every prefix of the script (and of the
+// script with its reset) the four buttons show the same selection.
+func TestNavDirectFollowsTheNavigatorPressByPress(t *testing.T) {
+	all := append(append([]navOp(nil), navMain[:]...), navReset[:]...)
+	for k := 0; k <= len(all); k++ {
+		via, direct := NewNav(), NewNav()
+		for _, op := range all[:k] {
+			via.press(op)
+			direct.pressDirect(op)
+		}
+		via.draw(false)
+		direct.draw(true)
+		if !bytes.Equal(via.Frame(), direct.Frame()) {
+			t.Fatalf("after %d presses the selection differs: navigator %v, direct %v", k, selected(via), selected(direct))
+		}
+	}
+}
+
+func selected(n *Nav) [4]bool {
+	var s [4]bool
+	for i, b := range n.btn {
+		s[i] = b.Selected()
+	}
+	return s
+}
+
+// The script ends with one button selected, and a run leaves the navigator where
+// it started, so every run draws the same frame.
+func TestNavScriptEndsOnOneSelectedButtonAndResets(t *testing.T) {
+	n := NewNav()
+	n.Via()
+	first := append([]byte(nil), n.Frame()...)
+	if p := n.nav.Path(); n.nav.Depth() != 1 || len(p) != 1 || p[0].Index != -1 {
+		t.Fatalf("after a run the navigator is at depth %d with path %v, want the chooser with nothing selected", n.nav.Depth(), p)
+	}
+	n.Via()
+	if !bytes.Equal(first, n.Frame()) {
+		t.Fatal("a second run draws another frame: the reset left state behind")
+	}
+	m := NewNav()
+	for _, op := range navMain {
+		m.press(op)
+	}
+	if got := selected(m); got != [4]bool{false, false, false, true} {
+		t.Fatalf("the script should end on the second page's second button, got %v", got)
+	}
+}
