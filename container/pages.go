@@ -70,6 +70,12 @@ type Home struct {
 	// body). Draw reads it, so the return happens as the screen is drawn and no
 	// tick can be forgotten. Required.
 	Clock func() time.Duration
+	// OnHome, when not nil, is called once each time Pages goes home on its own,
+	// from Draw or Tick, after the home page is shown and the history cleared: the
+	// place for an app to reset what it keeps for the screen it left (a menu's
+	// cursor). It is not called by Show, Back or a tab key, only by the idle
+	// return. It runs in the frame path: it must not allocate.
+	OnHome func()
 }
 
 // WithHome makes Pages return to h.Page after h.Idle without an input: the
@@ -77,6 +83,12 @@ type Home struct {
 // forgets the history, as the pages shown on the way are no longer "before". It
 // panics in NewPages when h.Clock is nil, h.Idle <= 0, or h.Page or an Except
 // entry is not a page of the specs.
+//
+// Setup only: it is an option of NewPages, and the closure it returns is allocated
+// there. The marker below tells the allocation report (tools that read tinygo
+// -print-allocs) that.
+//
+//tinygui:setup
 func WithHome(h Home) PagesOption {
 	return func(c *pagesConfig) { c.home = &h }
 }
@@ -291,6 +303,12 @@ func (p *Pages) release(i int) {
 	// the history may name released pages: they are rebuilt when Back reaches them
 }
 
+// Touch restarts the idle timer, as an Interact or a Show of the current page does,
+// without drawing or changing the page or its history: for an app that handles an
+// input itself and must still keep Pages from going home. It does nothing without
+// WithHome.
+func (p *Pages) Touch() { p.touchInput() }
+
 // touchInput restarts the idle timer.
 func (p *Pages) touchInput() {
 	if p.home != nil {
@@ -316,6 +334,9 @@ func (p *Pages) checkHome() bool {
 	}
 	p.histN, p.histHead = 0, 0
 	p.show(int(p.home.Page))
+	if p.home.OnHome != nil {
+		p.home.OnHome()
+	}
 	return true
 }
 

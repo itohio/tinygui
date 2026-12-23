@@ -14,11 +14,11 @@ type Glyph struct {
 	// Advance is the step to the next glyph in glyph pixels (multiplied by the
 	// draw scale).
 	Advance int16
-	// DX and DAdv are in output pixels, not multiplied by the scale: DX moves
-	// every block of the glyph right, DAdv is added to the advance. They fit a
+	// DX, DY and DAdv are in output pixels, not multiplied by the scale: DX moves
+	// every block of the glyph right, DY down, DAdv is added to the advance. They fit a
 	// glyph whose art does not sit on the scale grid, such as a period drawn as
-	// one block a little in from the left edge.
-	DX, DAdv int16
+	// one block a little in from the left edge, or a sign bar a pixel off the rows.
+	DX, DY, DAdv int16
 }
 
 // BlockFont is a font of string-art glyphs drawn at an integer scale: each lit
@@ -39,7 +39,7 @@ func (f *BlockFont) Draw(m fb.Canvas, x, y, scale int16, c color.RGBA, b []byte)
 			continue
 		}
 		for j, r := range g.Rows {
-			py := y + int16(j)*scale
+			py := y + g.DY + int16(j)*scale
 			if py+scale <= lo || py >= hi {
 				continue
 			}

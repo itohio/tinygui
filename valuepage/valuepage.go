@@ -89,17 +89,43 @@ type Spec struct {
 	// Digits is the big-digit font; nil uses draw.Digits5x7.
 	Digits *draw.BlockFont
 	// Format appends the number to dst, which has room for 16 bytes (a longer
-	// result is cut); nil is IntFormat.
+	// result is cut); nil is IntFormat. With Sign set it is given |v|.
 	Format func(dst []byte, v int) []byte
+	// Sign draws the sign of the value as its own glyph left of the number, so the
+	// digits stay at the same x whatever the sign (see SignMode). The zero value
+	// draws none.
+	Sign SignMode
+
+	// Body, when not nil, is drawn in place of the dial (Dial is not drawn); the
+	// number, label, unit, scale and marks still follow. x, y, w, h is the page's
+	// rectangle in display pixels. It must not allocate: it runs every frame.
+	Body func(c fb.Canvas, x, y, w, h int16)
 
 	// Label and Unit are the small text under the number.
 	Label, Unit string
+	// UnitFunc, when not nil, gives the unit for the value v and is used instead of
+	// Unit: it appends the text to dst (16 bytes, the number's buffer, reused once
+	// the number is drawn; a longer result is cut) and returns it, strconv.AppendInt
+	// style, so a unit that follows the value ("CENT", "CENTS") costs no allocation.
+	UnitFunc func(dst []byte, v int) []byte
 	// ScaleLo and ScaleHi are the ends of the scale along the bottom, "" for none.
 	ScaleLo, ScaleHi string
 
 	// Marks are drawn after the page body, on top of it (a CLIP tag, a BYPASS badge).
 	Marks []Mark
 }
+
+// SignMode says how a page draws the sign of its value.
+type SignMode uint8
+
+const (
+	// SignNone is the default: Format gets v and draws what it likes.
+	SignNone SignMode = iota
+	// SignMinus draws a '-' glyph of Digits for a negative value, none otherwise.
+	SignMinus
+	// SignBoth also draws a '+' glyph for zero and positive values.
+	SignBoth
+)
 
 // Mark is a status badge drawn over a page when On returns true. Draw gets the
 // display itself, in display coordinates.
@@ -189,21 +215,39 @@ func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
 		icon.Draw(c, ox, oy, 1, fb.Lit)
 		ui.DrawText(c, s.Font, ox+14, oy+9, name, fb.Lit)
 	}
-	switch s.Dial {
-	case DialKnob:
+	switch {
+	case s.Body != nil:
+		s.Body(c, ox, oy, w, h)
+	case s.Dial == DialKnob:
 		draw.Knob(c, fb.Lit, ox+l.DialX, oy+l.DialY, v, top)
-	case DialPot:
+	case s.Dial == DialPot:
 		draw.Pot(c, fb.Lit, ox+l.DialX, oy+l.DialY, s.PotRadius, v, top)
 	}
-	num := s.Format(p.num[:0], v)
+	mag := v
+	if s.Sign != SignNone && mag < 0 {
+		mag = -mag
+	}
+	num := s.Format(p.num[:0], mag)
 	if len(num) > len(p.num) {
 		num = num[:len(p.num)]
 	}
 	s.Digits.Draw(c, ox+l.NumberX, oy+l.NumberY, l.Scale, fb.Lit, num)
+	if sign := signGlyph(s.Sign, v); sign != 0 {
+		// the sign glyph ends where the digits start; p.num is free again
+		p.num[0] = sign
+		b := p.num[:1]
+		s.Digits.Draw(c, ox+l.NumberX-s.Digits.Width(l.Scale, b), oy+l.NumberY, l.Scale, fb.Lit, b)
+	}
 	if s.Label != "" {
 		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.LabelY, s.Label, fb.Lit)
 	}
-	if s.Unit != "" {
+	if s.UnitFunc != nil {
+		u := s.UnitFunc(p.num[:0], v)
+		if len(u) > len(p.num) {
+			u = u[:len(p.num)]
+		}
+		ui.DrawTextBytes(c, s.Font, ox+l.LabelX, oy+l.UnitY, u, fb.Lit)
+	} else if s.Unit != "" {
 		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.UnitY, s.Unit, fb.Lit)
 	}
 	if s.ScaleLo != "" {
@@ -217,6 +261,19 @@ func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
 			s.Marks[i].Draw(c)
 		}
 	}
+}
+
+// signGlyph is the glyph of v's sign in mode m, or 0 for none.
+func signGlyph(m SignMode, v int) byte {
+	switch {
+	case m == SignNone:
+		return 0
+	case v < 0:
+		return '-'
+	case m == SignBoth:
+		return '+'
+	}
+	return 0
 }
 
 // Interact implements ui.Widget: NEXT and PREV call Step(+1 or -1) and are

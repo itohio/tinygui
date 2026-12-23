@@ -63,6 +63,15 @@ type Row struct {
 	// effect's SOLO silences).
 	Dim func() bool
 
+	// Paint, when not nil, draws the app's own part of the row: it is called
+	// after the icon, label, value and Dim, and before the cursor invert, so the
+	// cursor row's paint is inverted with the rest. x, y, w, h is the row's
+	// rectangle in display pixels (h is Metrics.RowH) and cursor says whether the
+	// row is the cursor row (a RowBoxed cursor row is filled, so draw in the
+	// background colour then). It must not allocate: it runs every frame. Rows
+	// without it draw as before.
+	Paint func(c fb.Canvas, x, y, w, h int16, cursor bool)
+
 	// nav is the navigator a Back row goes up through, bound by List.SetNavigator.
 	nav *ui.Navigator
 }
@@ -152,6 +161,10 @@ type Metrics struct {
 	// Scrollbar places the scrollbar, whose thumb is at X and track Height (0:
 	// no scrollbar). The cursor row is inverted up to X-1.
 	Scrollbar draw.ScrollbarStyle
+	// IconDY moves every row's icon down by this many pixels from the centred
+	// place, y+(RowH-h)/2 for an icon h rows high (0: centred as before). 1 gives
+	// y+2+(11-h)/2 in a 13 px row: the icon centred in the lower 11 px.
+	IconDY int16
 }
 
 // DefaultMetrics is a Metrics that works for a w by h display: 16 px rows, as many
@@ -221,7 +234,16 @@ func (l *List) SetNavigator(n *ui.Navigator) {
 }
 
 // Draw implements ui.Widget. The context's display must be an fb.Canvas.
-func (l *List) Draw(ctx ui.Context) {
+func (l *List) Draw(ctx ui.Context) { l.DrawFrom(ctx, l.top) }
+
+// DrawFrom draws the list as Draw does, with row top as the first visible one: for
+// a list shown at a place the cursor's window does not give (a preview, a
+// scroll). top is held to the window rule, 0 to len(rows)-Window, so no empty
+// window shows; the scrollbar's thumb is at top. The cursor row is the list's own
+// (Index): off screen, nothing is inverted. The list's cursor and window (Index,
+// Top) are not changed. It allocates nothing.
+func (l *List) DrawFrom(ctx ui.Context, top int) {
+	top = min(max(top, 0), max(len(l.rows)-l.style.Window, 0))
 	c, ok := ctx.D().(fb.Canvas)
 	if !ok {
 		panic("list: the display of the context is not an fb.Canvas")
@@ -238,14 +260,14 @@ func (l *List) Draw(ctx ui.Context) {
 	if s.Scrollbar.Height > 0 {
 		rowW = s.Scrollbar.X - 1
 	}
-	for i := l.top; i < min(l.top+s.Window, len(l.rows)); i++ {
-		y := oy + s.TitleH + int16(i-l.top)*(s.RowH+s.Gap)
+	for i := top; i < min(top+s.Window, len(l.rows)); i++ {
+		y := oy + s.TitleH + int16(i-top)*(s.RowH+s.Gap)
 		l.drawRow(c, l.rows[i], ox, y, rowW, i == l.idx)
 	}
 	if s.Scrollbar.Height > 0 {
 		bar := s.Scrollbar
 		bar.X += ox
-		draw.Scrollbar(c, bar, th.FG, len(l.rows), l.top, s.Window)
+		draw.Scrollbar(c, bar, th.FG, len(l.rows), top, s.Window)
 	}
 }
 
@@ -263,7 +285,7 @@ func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 	}
 	tx := s.Pad
 	if r.Icon != nil {
-		r.Icon.Draw(c, x+s.Pad, y+(s.RowH-int16(len(r.Icon)))/2, 1, fg)
+		r.Icon.Draw(c, x+s.Pad, y+(s.RowH-int16(len(r.Icon)))/2+s.IconDY, 1, fg)
 		tx = s.TextX
 	}
 	base := y + s.TextBase
@@ -280,6 +302,9 @@ func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 				}
 			}
 		}
+	}
+	if r.Paint != nil {
+		r.Paint(c, x, y, w, s.RowH, cursor)
 	}
 	if cursor && s.Row == RowInverted {
 		draw.Invert(c, x, y, w, s.RowH)
