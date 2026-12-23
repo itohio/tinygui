@@ -85,6 +85,11 @@ func (r *Row) Activate() bool {
 
 // validate panics, with the row's place i in its list in the text, when the row is
 // nil or does not have exactly one of Child, Do, Back and Static. It is called by New.
+//
+// Setup only: nothing else calls it. The marker below tells the allocation report
+// (tools that read tinygo -print-allocs) that.
+//
+//tinygui:setup
 func (r *Row) validate(i int) {
 	if r == nil {
 		panic("list.New: row " + strconv.Itoa(i) + " is nil")

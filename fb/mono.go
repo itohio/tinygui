@@ -85,6 +85,11 @@ func NewMono(w, h int16, layout Layout, opts ...MonoOption) *Mono {
 //     too: a device's transfer buffer with its control byte in front (tx, not
 //     tx[1:]) would otherwise be accepted and the picture shifted one byte.
 //     The message gives both lengths.
+//
+// Call it at setup, once: it allocates the Mono (NewMono does). The marker below tells the
+// allocation report (tools that read tinygo -print-allocs) that.
+//
+//tinygui:setup
 func WrapMono(w, h int16, layout Layout, buf []byte, opts ...MonoOption) *Mono {
 	if w <= 0 || h <= 0 {
 		panic(fmt.Sprintf("fb.WrapMono: size %dx%d must be positive", w, h))
