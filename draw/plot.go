@@ -25,18 +25,22 @@ func Plot(m fb.Canvas, c color.RGBA, r Rect, trace []int16, g int) {
 	}
 	top, bottom := r.Y, r.Y+r.H-1
 	mid, half := (top+bottom)/2, (bottom-top)/2
-	row := func(v int) int {
-		return min(max(mid-v*g*half/32768, top), bottom)
-	}
 	for x := 0; x < n; x += 4 {
 		m.SetPixel(int16(r.X+x), int16(mid), c)
 	}
-	prev := row(int(trace[0]))
+	prev := plotRow(int(trace[0]), g, mid, half, top, bottom)
 	for x, v := range trace[:n] {
-		yy := row(int(v))
+		yy := plotRow(int(v), g, mid, half, top, bottom)
 		for y := min(prev, yy); y <= max(prev, yy); y++ {
 			m.SetPixel(int16(r.X+x), int16(y), c)
 		}
 		prev = yy
 	}
+}
+
+// plotRow is the row of sample v at gain g, clamped to top..bottom. It is a plain
+// function, not a closure over Plot's locals: TinyGo puts such a closure, and every
+// local it captures, on the heap on each call.
+func plotRow(v, g, mid, half, top, bottom int) int {
+	return min(max(mid-v*g*half/32768, top), bottom)
 }
