@@ -100,6 +100,12 @@ On the board it is `tinygo build -target=m5stick-c -tags=m5stickc ./examples/hel
 
 The guides are in `docs/guides`: first screen, binding data, binding input, porting to a board.
 
+## Articles
+
+- [A Tufty 2040 badge UI in TinyGo with tinygui](https://itohi.com/blog/tinygui-tufty-badge/): a Pimoroni Tufty 2040 badge running a 320x240 UI in TinyGo with tinygui, 13 pages and live demos, drawn in five bands.
+- [tinygui demos: a small screen in a few lines of TinyGo](https://itohi.com/blog/tinygui-small-screen-demos/): a hello screen in 20 lines of tinygui, a fire effect on an LED-matrix grid and a real waterer app, and what a small TinyGo UI costs in lines, flash and allocations.
+- [How e-paper works, and how I drive it from TinyGo](https://itohi.com/blog/crowpanel-epaper-tinygo/): how e-paper particles, waveforms and greys work, and how TinyGo drives a CrowPanel 4.2 inch with fast refresh and four greys.
+
 ## Licence
 
 MIT, see `LICENSE`.
