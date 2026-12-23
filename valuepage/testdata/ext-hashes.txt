@@ -1,0 +1,7 @@
+body-wave-box c210c486e303f6ac
+sign-negative 2338daf3e8c4eeed
+sign-negative-two-digits 3a3e0ed7961fc5b5
+sign-positive de3a6a97a3ce0f43
+sign-zero 480320636febefeb
+unit-cent 4b234f22a434ac62
+unit-cents 6f060ebbea8437b1
