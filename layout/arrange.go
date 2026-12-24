@@ -112,7 +112,16 @@ func (l *Line) Arrange(w, h uint16, items Sizes, out []Rect) {
 		return
 	}
 	boxMain, boxCross := l.axes(w, h)
-	var used, sumW int16
+	used, sumW := l.fixedAndWeights(items, n)
+	gaps := l.Gap * int16(n-1)
+	free := boxMain - used - gaps
+	pos, gap := l.lead(free, sumW, n)
+	l.place(items, out, n, boxCross, free, sumW, pos, gap)
+}
+
+// fixedAndWeights is the length along the line of the children without a
+// weight, and the sum of the weights of the others.
+func (l *Line) fixedAndWeights(items Sizes, n int) (used, sumW int16) {
 	for i := range n {
 		m, _ := l.size(items, i)
 		if wt := l.weight(i); wt > 0 {
@@ -121,9 +130,14 @@ func (l *Line) Arrange(w, h uint16, items Sizes, out []Rect) {
 			used += m
 		}
 	}
-	gaps := l.Gap * int16(n-1)
-	free := boxMain - used - gaps
-	pos, gap := int16(0), l.Gap
+	return used, sumW
+}
+
+// lead is where the first child starts and the gap between children, once
+// free (the room left along the line) is shared by the Main alignment. With
+// weights, the weighted children take all of free and the offset is 0.
+func (l *Line) lead(free, sumW int16, n int) (pos, gap int16) {
+	pos, gap = 0, l.Gap
 	if sumW == 0 {
 		switch l.Main {
 		case SpaceBetween:
@@ -134,6 +148,13 @@ func (l *Line) Arrange(w, h uint16, items Sizes, out []Rect) {
 			pos = l.Main.offset(free, 0)
 		}
 	}
+	return pos, gap
+}
+
+// place fills out for the n children: each child's cell along the line (its own length, or its
+// share of free by weight) and the child's offset inside the cell and across
+// the box.
+func (l *Line) place(items Sizes, out []Rect, n int, boxCross, free, sumW, pos, gap int16) {
 	shared, left := free, sumW
 	for i := range n {
 		m, c := l.size(items, i)
