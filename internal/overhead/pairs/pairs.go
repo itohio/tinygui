@@ -6,7 +6,7 @@
 //
 // Everything is allocated in a New function; Via and Direct allocate nothing.
 // The harness reads these through internal/overhead's test, the size programs
-// under internal/overhead/size and the on-chip runner in internal/overhead/chip.
+// under internal/overhead/size and the on-chip runner in examples/overheadchip.
 package pairs
 
 import (

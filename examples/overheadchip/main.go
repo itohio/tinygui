@@ -6,7 +6,7 @@
 // the serial port. The report opens with a header naming the build and the clock
 // and repeats every few seconds, so a capture opened late still gets a whole
 // report. It is built for an RP2040 board
-// (tinygo build -target=waveshare-rp2040-zero ./internal/overhead/chip, or
+// (tinygo build -target=waveshare-rp2040-zero ./examples/overheadchip, or
 // -target=tufty2040) and flashed only on the lead's go, in a board slot; put a
 // commit in the header with -ldflags "-X main.build=<commit>".
 package main

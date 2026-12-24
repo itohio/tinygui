@@ -25,7 +25,7 @@ var printAllocsPrograms = []struct {
 	flags []string
 }{
 	{"./internal/refapp/cmd/refsoak", nil},
-	{"./internal/overhead/chip", []string{"-target=tufty2040"}},
+	{"./examples/overheadchip", []string{"-target=tufty2040"}},
 }
 
 // Every heap allocation site TinyGo leaves in the library is in a function
@@ -76,8 +76,8 @@ func TestLibraryAllocatesOnlyInSetup(t *testing.T) {
 		}
 		path := strings.Join(parts[:len(parts)-2], ":")
 		rel, err := filepath.Rel(root, path)
-		if err != nil || strings.HasPrefix(rel, "..") || strings.HasPrefix(rel, "internal/refapp") || strings.HasPrefix(rel, "internal/overhead") {
-			continue // not the library (the harnesses)
+		if err != nil || strings.HasPrefix(rel, "..") || strings.HasPrefix(rel, "internal/refapp") || strings.HasPrefix(rel, "internal/overhead") || strings.HasPrefix(rel, "examples/") {
+			continue // not the library (the harnesses, the examples)
 		}
 		ln, _ := strconv.Atoi(parts[len(parts)-2])
 		if _, ok := funcs[rel]; !ok {
