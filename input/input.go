@@ -18,16 +18,17 @@ import (
 var gray = [4]int8{0, 1, 3, 2}
 
 // Encoder decodes an EC11-type rotary encoder. A detent is one full cycle of
-// four states: it is reported only when the cycle is complete and back at 00,
-// so a bounce that goes back and forth between two states counts for nothing.
-// The zero value is a decoder at rest at 00. It allocates nothing.
+// four states: it is reported when four net transitions in one direction have
+// been counted, which for an encoder that rests at 00 (what the zero value
+// assumes) is the cycle back at 00. A bounce that goes back and forth between
+// two states counts for nothing. It allocates nothing.
 type Encoder struct {
 	last int8 // place in the Gray cycle, 0..3
 	acc  int  // transitions counted in the current cycle, signed
 }
 
-// Update takes one reading of the two phases and returns the detents it
-// completes: +1 clockwise, -1 counter-clockwise, 0 for none.
+// Update takes one reading of the two phases (a and b are the pin levels, true
+// for high) and returns the detents it completes: +1 clockwise, -1 counter-clockwise, 0 for none.
 func (e *Encoder) Update(a, b bool) int {
 	state := 0
 	if a {

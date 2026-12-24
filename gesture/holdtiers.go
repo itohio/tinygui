@@ -47,7 +47,7 @@ func NewHoldTiers(buttons int, debounceMs uint32, bounds ...uint32) *HoldTiers {
 	h := &HoldTiers{deb: NewDebouncer(buttons, debounceMs), n: uint8(len(bounds))}
 	prev := uint32(0)
 	for i, b := range bounds {
-		if b <= prev || b > maxMs {
+		if b <= prev || b > maxTime {
 			panic("gesture.NewHoldTiers: boundaries must be strictly ascending, each in 1..2^31-1 ms")
 		}
 		h.bounds[i] = b

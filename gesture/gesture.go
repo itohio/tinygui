@@ -160,7 +160,7 @@ type Detector struct {
 	long, double uint32 // the long and double times in the Detector's unit (clamped by New)
 	doubles      bool   // double click on
 	us           bool   // the unit is the microsecond (WithMicros), else the millisecond
-	longUs       bool   // the long time was given in µs: a conversion of a ms option, else
+	longUs       bool   // the long time was given in µs (WithLongUs); false: in ms, and New converts it when the Detector counts in µs
 	doubleUs     bool   // likewise for the double time
 	btn          [MaxButtons]button
 	ring         [QueueLen]Gesture
@@ -217,13 +217,13 @@ func WithoutDouble() Option {
 	return func(d *Detector) { d.doubles = false }
 }
 
-// maxMs is the largest time New accepts, in the Detector's unit (ms or µs):
+// maxTime is the largest time New accepts, in the Detector's unit (ms or µs):
 // every comparison reads a uint32 difference as signed, so a limit of 2^31 or
 // more would read as negative.
-const maxMs = 1<<31 - 1
+const maxTime = 1<<31 - 1
 
 // maxMsAsUs is the largest millisecond time that still fits 2^31-1 µs.
-const maxMsAsUs = maxMs / 1000
+const maxMsAsUs = maxTime / 1000
 
 // New returns a Detector with the defaults, changed by opts. It is the one
 // construction path: both times are clamped here, once, to 1 .. 2^31-1 in the
@@ -242,8 +242,8 @@ func New(opts ...Option) *Detector {
 			d.double = min(d.double, maxMsAsUs) * 1000
 		}
 	}
-	d.long = min(max(d.long, 1), maxMs)
-	d.double = min(max(d.double, 1), maxMs)
+	d.long = min(max(d.long, 1), maxTime)
+	d.double = min(max(d.double, 1), maxTime)
 	return d
 }
 
@@ -255,7 +255,8 @@ func (d *Detector) gesture(id uint8, k Kind, at uint32) Gesture {
 	return Gesture{Button: id, Kind: k, AtMs: at}
 }
 
-// reached reports whether now is at least limit ms after since, wrap-safe;
+// reached reports whether now is at least limit after since, both in the
+// Detector's unit (ms or µs), wrap-safe;
 // a now before since is false. limit is below 2^31 (New clamps it).
 func reached(now, since, limit uint32) bool {
 	return int32(now-since) >= int32(limit)

@@ -300,7 +300,10 @@ func (c *Base[T]) Index() int {
 	return c.index
 }
 
-// SetActive toggles active state on the selected child.
+// SetActive makes child a the active one; it does not toggle. It selects a
+// (SetIndex), ends the activity of the child that was active (OnExit, and
+// OnDeactivate for an ui.ActivationHandler) and starts a's (OnActivate). A
+// negative a deactivates the active child and clears the selection.
 func (c *Base[T]) SetActive(a int) {
 	prev := c.currentItem()
 	wasActive := c.active && prev != nil

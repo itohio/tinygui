@@ -4,7 +4,8 @@
 // packages' tests never ran on TinyGo (found in review). These
 // helpers keep testify's call shapes (t first, want before got, optional
 // message as a format string and its arguments) and stop the test on the
-// first failure, as require does.
+// first failure, as require does. They use only the plain parts of reflect
+// (DeepEqual, Value.Len), which work on TinyGo.
 package check
 
 import (
@@ -79,7 +80,7 @@ func NotNil(t testing.TB, v any, msg ...any) {
 	}
 }
 
-// Zero fails unless v is its type's zero value.
+// Zero fails unless v is its type's zero value; a nil interface counts as zero.
 func Zero(t testing.TB, v any, msg ...any) {
 	t.Helper()
 	if v != nil && !reflect.ValueOf(v).IsZero() {
@@ -121,7 +122,8 @@ func LessOrEqual[T cmp.Ordered](t testing.TB, a, b T, msg ...any) {
 }
 
 // Len fails unless v (a slice, array, map, string or channel) has n
-// elements.
+// elements. v must not be a nil interface (Len panics; Empty and NotEmpty
+// accept nil).
 func Len(t testing.TB, v any, n int, msg ...any) {
 	t.Helper()
 	if l := reflect.ValueOf(v).Len(); l != n {

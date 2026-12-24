@@ -221,8 +221,8 @@ func TestMicrosDetectorTakesMsOptionsAsMs(t *testing.T) {
 
 func TestMicrosTimesAreClamped(t *testing.T) {
 	d := New(WithMicros(), WithLongUs(0), WithDoubleUs(1<<31+5))
-	if d.long != 1 || d.double != maxMs {
-		t.Errorf("long %d double %d, want 1 and %d", d.long, d.double, maxMs)
+	if d.long != 1 || d.double != maxTime {
+		t.Errorf("long %d double %d, want 1 and %d", d.long, d.double, maxTime)
 	}
 	d = New(WithMicros(), WithLongMs(4_000_000_000))
 	if d.long != maxMsAsUs*1000 {

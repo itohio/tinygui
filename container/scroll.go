@@ -20,7 +20,10 @@ type Scroll struct {
 	viewOff, contentOff offsetContext
 }
 
-// NewScroll returns a scroll-enabled container sized by viewportW/H.
+// NewScroll returns a scroll-enabled container with a viewport of viewportW by
+// viewportH. The content size is measured once, here, from widgets as they are:
+// the widgets must not change size or number afterwards, or the scroll limits go
+// stale.
 func NewScroll(viewportW, viewportH uint16, lay layout.Strategy, widgets ...ui.Widget) *Scroll {
 	options := []Option[ui.Widget]{
 		WithLayout[ui.Widget](lay),

@@ -84,7 +84,7 @@ func NewDebouncer(buttons int, debounceMs uint32, opts ...DebounceOption) *Debou
 	if d.us { // the time is held in µs, as the clock is
 		d.debounce = min(debounceMs, maxMsAsUs) * 1000
 	} else {
-		d.debounce = min(debounceMs, maxMs)
+		d.debounce = min(debounceMs, maxTime)
 	}
 	return d
 }

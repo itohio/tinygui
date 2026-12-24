@@ -40,7 +40,9 @@ func VList(p int16) Strategy {
 	}
 }
 
-// Grid wraps widgets into rows and columns separated by px/py padding.
+// Grid wraps widgets into rows and columns separated by px/py padding. Setup
+// only: it allocates the strategy and its state. The state remembers where the
+// first child went, so one Grid serves one container; build another for the next.
 func Grid(px, py int16) Strategy {
 	var (
 		startX      int16
@@ -77,8 +79,11 @@ func Grid(px, py int16) Strategy {
 	}
 }
 
-// HFlow lays out widgets left-to-right, wrapping to a new line when needed. Setup only:
-// it allocates the strategy and its state; build it once, never per frame.
+// HFlow lays out widgets left-to-right, wrapping to a new line when needed (at
+// maxWidth, or at the context's width when maxWidth is 0; a context of width 0
+// never wraps). Setup only: it allocates the strategy and its state; build it
+// once, never per frame. The state remembers where the first child went, so one
+// HFlow serves one container.
 //
 //tinygui:setup
 func HFlow(spacing int16, maxWidth uint16) Strategy {
@@ -121,7 +126,10 @@ func HFlow(spacing int16, maxWidth uint16) Strategy {
 	}
 }
 
-// VFlow lays out widgets top-to-bottom, wrapping to a new column when needed.
+// VFlow lays out widgets top-to-bottom, wrapping to a new column when needed (at
+// maxHeight, or at the context's height when maxHeight is 0). Setup only: it
+// allocates the strategy and its state, which remembers where the first child
+// went, so one VFlow serves one container.
 func VFlow(spacing int16, maxHeight uint16) Strategy {
 	var (
 		columnWidth int16

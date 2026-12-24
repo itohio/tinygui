@@ -78,7 +78,7 @@ func Row(gap int16, main, cross Align, weights ...uint8) *Line {
 	return &Line{Gap: gap, Main: main, Cross: cross, Weights: weights}
 }
 
-// Column lays children top to bottom.
+// Column lays children top to bottom. Setup only: it allocates the Line.
 func Column(gap int16, main, cross Align, weights ...uint8) *Line {
 	return &Line{Vertical: true, Gap: gap, Main: main, Cross: cross, Weights: weights}
 }
@@ -159,7 +159,7 @@ func (l *Line) Arrange(w, h uint16, items Sizes, out []Rect) {
 }
 
 // Measure is the packed size: the sum along the line plus gaps, the largest
-// across it.
+// across it. It ignores Weights, which only spread the box that Arrange is given.
 func (l *Line) Measure(items Sizes) (uint16, uint16) {
 	var sum, most int16
 	for i := range items.Len() {
@@ -178,7 +178,8 @@ func (l *Line) Measure(items Sizes) (uint16, uint16) {
 
 // Wrap fills rows left to right, starting a new row when the next child
 // doesn't fit the width. Each row is placed by Main, each child within its
-// row by Cross, and the block of rows vertically by Block.
+// row by Cross, and the block of rows vertically by Block. Wrap has no Measure:
+// a container that uses it needs a fixed width and height.
 type Wrap struct {
 	Gap                int16
 	Main, Cross, Block Align

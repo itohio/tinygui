@@ -21,8 +21,11 @@ import (
 )
 
 const (
-	W, H  = 320, 240
-	BandH = 80 // drawn in three bands, like the Tufty's framebuffer
+	// W and H are the size of the reference screen.
+	W, H = 320, 240
+	// BandH is the height of the framebuffer band: H/BandH = 3 bands per frame,
+	// like the Tufty's framebuffer.
+	BandH = 80
 )
 
 var (
@@ -36,8 +39,9 @@ var (
 		Ok: good, Warn: acc, Bad: fg}
 )
 
-// App is the reference UI: a root column of a page area (container.Pages)
-// over an Overlay, a navigator per page, animated values.
+// App is the reference UI: a root column of a header and a page area
+// (container.Pages), wrapped by an Overlay, a navigator per page, animated
+// values.
 type App struct {
 	FB      *fb.RGB565
 	root    *container.Base[ui.Widget]
@@ -235,7 +239,8 @@ func (a *App) nav(root *container.Base[ui.Widget]) *ui.Navigator {
 // Show shows page i.
 func (a *App) Show(i int) { a.pages.Show(container.PageID(i)) }
 
-// Frame advances the animation and draws the screen in three bands.
+// Frame advances the animation, pushes one StatBand column and draws the screen
+// in three bands.
 func (a *App) Frame() {
 	a.now += 33_000
 	if a.anim.Update(a.curve[:], a.now) {
