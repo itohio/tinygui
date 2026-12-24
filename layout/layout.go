@@ -1,13 +1,17 @@
-// Package layout provides generic strategies to lay out objects that implement the Sizer interface.
-// Layouter is a general-purpose arrangement utility that composes objects in a desired order.
-// Layout strategies work with any object providing a Size method, enabling use beyond widgets.
-// Layouts operate on a ui.Context to manage child origins and sizes.
-// This decouples spatial arrangement from specific widget implementations, allowing reusable flow/grid patterns.
+// Package layout arranges objects that have a Size, such as widgets, in two
+// ways. A Strategy (HList, VList, Grid, HFlow, VFlow) moves a ui.Context's
+// cursor between child draws, so a container places each child as it draws it.
+// An Arranger (Line, Wrap, Table, Anchor; Row and Column make a Line) computes
+// every child's rectangle in a box at once, and a Measurer reports the box it
+// needs. Nothing here depends on widgets: any object with a Size method works.
 package layout
 
 import ui "github.com/itohio/tinygui"
 
-// Strategy adjusts a drawing context between child render calls.
+// Strategy places the next child: it moves ctx's cursor (ui.Context.SetPos)
+// for w, which is about to be drawn, between child render calls. It returns
+// false when the position falls outside the context's box (SetPos refused), and
+// a container stops drawing at the first false.
 type Strategy func(ctx ui.Context, w ui.Sizer) bool
 
 // HList arranges widgets horizontally with padding p between entries. Setup only: it

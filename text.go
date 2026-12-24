@@ -9,15 +9,14 @@ import (
 	"tinygo.org/x/tinyfont/proggy"
 )
 
-// DefaultFont is the OLED's text face: an 8-point pixel font, legible at 128x64
-// (the pedal's).
+// DefaultFont is the OLED's text face: an 8-point pixel font, legible at 128x64.
 var DefaultFont = &proggy.TinySZ8pt7b
 
 // DrawText draws s with its baseline at (x, y), like tinyfont.WriteLine, but
 // without allocating: WriteLine builds a colour slice and boxes a rotated
 // display on every call (~2 heap objects per label per frame), which keeps
-// the garbage collector busy on small heaps. '\n' starts a new line. With a
-// regular tinyfont.Font no allocation happens; tinyfont's const1bit fonts
+// the garbage collector busy on small heaps. '\n' and '\r' each start a new line
+// at x. With a regular tinyfont.Font no allocation happens; tinyfont's const1bit fonts
 // allocate per rune inside their own GetGlyph (outside TinyGUI).
 func DrawText(d drivers.Displayer, f tinyfont.Fonter, x, y int16, s string, c color.RGBA) {
 	x0 := x

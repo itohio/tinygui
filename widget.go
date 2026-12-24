@@ -64,8 +64,10 @@ type Widget interface {
 	// Interact receives user command and does internal state changes.
 	// Interact returns true if the interaction was handled.
 	Interact(c UserCommand) bool
-	// Size returns Width and Height of the widget
+	// SetSelected marks the widget as holding the cursor (focus); the container
+	// or navigator calls it as the cursor moves.
 	SetSelected(s bool)
+	// Selected reports whether the widget holds the cursor.
 	Selected() bool
 }
 
@@ -77,8 +79,9 @@ type FocusHandler interface {
 }
 
 // ActivationHandler may be implemented by widgets that perform work only while
-// they are active (for example, value editors). The navigator toggles them on
-// ENTER/BACK transitions.
+// they are active (for example, value editors). container.Base calls them from
+// SetActive, which the navigator calls on Enter (OnActivate) and Back
+// (OnDeactivate); the navigator itself never calls them.
 type ActivationHandler interface {
 	OnActivate()
 	OnDeactivate()

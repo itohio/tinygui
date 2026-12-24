@@ -131,7 +131,10 @@ func (n *Navigator) Prev() bool {
 	return n.focusExact(target)
 }
 
-// Focus explicitly sets the selection index inside the current container.
+// Focus moves the selection inside the current container to index, or to the
+// next selectable item after it (a non-selectable index is skipped); it returns
+// false when nothing at or after index can be selected. A negative index clears
+// the selection and returns true.
 func (n *Navigator) Focus(index int) bool {
 	if n.blocked() {
 		return false
@@ -152,9 +155,11 @@ func (n *Navigator) Focus(index int) bool {
 	return n.focusExact(target)
 }
 
-// Enter activates the selected widget. Navigable children are pushed onto the
-// stack (refused, returning false, at MaxNavDepth), other widgets receive
-// activation events.
+// Enter activates the selected widget. An Activator acts at once and the
+// observers get NavigatorEventActed. Any other item is made active through the
+// container's SetActive; a Navigable child is then pushed onto the stack
+// (refused, returning false, at MaxNavDepth), and for other widgets the
+// observers get NavigatorEventActivated.
 func (n *Navigator) Enter() bool {
 	if n.blocked() || !n.ensureSelection() {
 		return false
@@ -197,7 +202,10 @@ func (n *Navigator) descend(child Navigable) bool {
 	return true
 }
 
-// Back deactivates the current widget and unwinds to the parent when possible.
+// Back deactivates the active widget of the current container; with none
+// active it goes up one level. It always notifies NavigatorEventDeactivated and
+// returns true, also at the root where there is nowhere to go; it returns false
+// only when a modal overlay blocks navigation.
 func (n *Navigator) Back() bool {
 	if n.blocked() {
 		return false

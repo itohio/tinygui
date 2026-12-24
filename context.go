@@ -22,7 +22,7 @@ type Context interface {
 
 // ContextImpl is a concrete context carrying a displayer and positional state.
 type ContextImpl struct {
-	// D is used to display pixers
+	// d is the display every widget of the context draws on
 	d      drivers.Displayer
 	widget Widget
 	// Width of the context

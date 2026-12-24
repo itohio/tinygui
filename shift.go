@@ -3,7 +3,9 @@ package ui
 // Shifted is a widget drawn moved by DX and DY from where its parent puts it:
 // the offset wrapper for a bar four pixels below its slot or a label that starts
 // after the text before it. Size, Interact, selection and the rest are the
-// wrapped widget's; only Draw differs.
+// wrapped widget's; only Draw differs. Only the Widget methods are forwarded:
+// the wrapped widget's optional interfaces (Navigable, Activator, Hinter, ...)
+// are not visible through a Shifted.
 type Shifted struct {
 	Widget
 	DX, DY int16
