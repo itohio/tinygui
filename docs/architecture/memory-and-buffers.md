@@ -8,19 +8,19 @@ tags:
   - memory
 type: reference
 created: 2026-11-10
-updated: 2026-11-10
-revision: b140156
+updated: 2026-12-24
+revision: a95bed05
 ---
 
 # Memory and buffers
 
-Who owns which memory and where the heap is touched, at `b140156`. Numbers from [[baseline]] (TinyGo 0.43, `m5stick-c`). Part of [[architecture]].
+Who owns which memory and where the heap is touched, at `a95bed05`. Numbers from [[baseline]] (TinyGo 0.43, `m5stick-c`). Part of [[architecture]].
 
 ## Footprint
 
 | Item | Flash | RAM | Source |
 |---|---|---|---|
-| TinyGUI packages (`ui`+`container`+`layout`+`widget`), choice demo | 9 574 B code | 0 B static (the 1 536 B PNG line buffer `png/png.go:14` is linked only when `png.Draw`/`png.Decode`/`Icon` is used; 1 536 B `bss` in the Tufty build) | `-size full`, [[baseline#Size]] |
+| TinyGUI packages (`ui`+`container`+`layout`+`widget`), choice demo | 9 574 B code | 0 B static (the 1 536 B PNG line buffer `png/png.go:16` is linked only when `png.Draw`/`png.Decode`/`Icon` is used; 1 536 B `bss` in the Tufty build) | `-size full`, [[baseline#Size]] |
 | same, minimal probe (label, toggle, container, navigator) | 2 054 B code | 0 B static | probe on `pico` |
 | `tinyfont` incl. `TomThumb` | 6 402 B | **5 845 B** (`data`: glyph tables are `var` slices, copied to RAM) | `-size full` |
 | choice demo icons (`[]uint16` vars) | 10 112 B | **10 112 B** (`data`) | `-size full` |
@@ -33,18 +33,18 @@ The library has no static RAM except the 1 536 B PNG line buffer, linked only wi
 
 | Buffer | Owner | Lifetime | Source |
 |---|---|---|---|
-| Framebuffer | none: TinyGUI never allocates one; widgets write straight to the displayer | — | `widget/gauge.go:74-88` |
-| PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `png`, shared by every `png.Draw` and `png.Decode` call | program | `png/png.go:14` |
-| `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-29` |
-| Label text | caller's closure returns a string each draw | per draw | `widget/label.go:14`, `:36` |
+| Framebuffer | none: TinyGUI never allocates one; widgets write straight to the displayer | — | `widget/gauge.go:65-97` |
+| PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `png`, shared by every `png.Draw` and `png.Decode` call | program | `png/png.go:16` |
+| `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-30` |
+| Label text | caller's closure returns a string each draw | per draw | `widget/label.go:14`, `:60-64` |
 | `MultilineBase.lines` | widget; `SetLines` copies the slice of string headers (`append(m.lines[:0], …)`) | widget | `widget/multiline.go:71-73` |
-| `Log.lines` | widget; re-allocated on every append at capacity | widget | `widget/multiline.go:201-209` |
-| Multi-gauge pending/original | widget; fixed `[4]T` arrays | widget | `widget/interactive_gauge.go:209-210` |
+| `Log.lines` | widget; reserved to its capacity at setup (`reserve`), appending shifts the oldest line out in place | widget | `widget/multiline.go:195-202`, `:218-226` |
+| Multi-gauge pending/original | widget; fixed `[maxGaugeSegments]T` (4) arrays | widget | `widget/interactive_gauge.go:213-214` |
 | Ring percent label and arc cache | widget; fixed `[4]byte` ("100%"), the arc-raster geometry (integer radii, Q14 edge vectors, cap centres) and a row-run painter as struct fields, recomputed in place when the value or size changes | widget | `widget/ring.go`, `widget/arcraster.go` |
 | `StatBand` history | widget; a ring buffer of `width` columns of 3 bytes (mean row, band half-height, state), allocated in `NewStatBand` (162 columns: 486 B; six strips: under 3 KB), written by `Push` with a head index, read across the wrap by `Draw`; the 2×3 blended band colours (+ the newest column's) precomputed at construction | widget | `widget/statband.go` |
-| Container visibility map | container, `map[ui.Widget]bool`, one entry per child | container | `container/base.go:20`, `:313-325` |
-| Command line buffer | mux, `make([]byte, 0, 128)`, grows with `append` beyond 128 | mux | `mux.go:23`, `:55`, `:69` |
-| Navigator stack/observers | navigator slices, grow with depth/observers | navigator | `navigator.go:40-59` |
+| Container visibility record | container, `visible []int8` and `shown []ui.Widget`, one entry per child, sized in `New` | container | `container/base.go:23-30`, `:423-434` |
+| Command line buffer | mux, `make([]byte, 0, 128)`, grows with `append` beyond 128 | mux | `mux.go:22-29`, `:59-93` |
+| Navigator stack/observers | navigator: stack and path buffers are fixed arrays (`MaxNavDepth`), the observer slice grows with observers | navigator | `navigator.go:74-80` |
 
 ## Heap allocations
 
@@ -87,14 +87,14 @@ At `b140156` (before TG-1), static analysis on the demos (build-fixed copy, [[t-
 | Class | choice | gauge | Sites |
 |---|---|---|---|
 | construction (once) | 37 | 34 | option closures, constructors, `container.New`, `NewNavigator`, layout closures |
-| **every frame** | 2 | 2 | `context.go:79` (`ContextImpl.Clone` returns `&ret`: once per `Base` per frame, twice per `Scroll.Draw` (`container/scroll.go:68`, `:122`), and once per frame in `InteractiveWidgetChoice.Draw` (`widget/interactive_widget_choice.go:94`)), `container/scroll.go:156` (`offsetContext.Clone`) |
-| **every input event** | 3 | 2 | `container/choice.go:166` (`ScrollChoice.measure` builds a context), `navigator.go:168` (`Path` for observers), `widget/label.go:52` (`SetText` closure) |
+| **every frame** | 2 | 2 | `ContextImpl.Clone` (`context.go`) returns `&ret`: once per `Base` per frame, twice per `Scroll.Draw`, and once per frame in `InteractiveWidgetChoice.Draw`; `offsetContext.Clone` (`container/scroll.go`) |
+| **every input event** | 3 | 2 | `ScrollChoice.measure` (`container/choice.go`) builds a context, `Navigator.Path` (`navigator.go`) for observers, `widget.Label.SetText` closure (`widget/label.go`) |
 
 Host measurements then (`testing.AllocsPerRun`, Go 1.27): a 3-widget scene `Base > ScrollChoice > Base{Gauge, Label, InteractiveLabel}`: 14 allocations per frame; `InteractiveLabel.Draw` alone: 1 unselected (`fmt.Sprintf`), 6 selected; `Navigator.Next+Prev` with one observer: 2 ([[baseline#Host probes]]).
 
 **Growth guards.** Five sites listed in `allocs_allowlist.txt` sit inside functions that `Draw` reaches: `container.Base.drawArranged` (1) and `Base.resetVisibility` (2), and `widget.CellGrid.drawStrips` (2). They are cold branches, not part of the per-frame path. `New` and `NewCellGrid` size every buffer (the visibility record, the arranged rectangles, the scanline and palette strips), so the branches never run for an app whose sizes stay fixed. They run once, on the first `Draw` after an app has grown an exported field since construction (`Base.Items`, `CellGrid.Cols`, `Pitch` or `Palette`), because those fields have no setter; after that `Draw` allocates nothing again. `TestBaseGrowsItsBuffersOnceWhenItemsGrowAfterNew` and `TestCellGridGrowsItsStripBuffersOnceWhenItsSizesGrowAfterNew` pin it: the draws after the growth allocate 0 times and the grown content is drawn.
 
-Display driver: the ST7735 `setWindow` makes five heap allocations per call: four `[]uint8{…}` literals passed to `Tx` (`tinygo.org/x/drivers@v0.31.0/st7735/st7735.go:255-258`) and `Command(RAMWR)` (`:259`), which builds `[]byte{command}`; all were flagged by `-print-allocs` on the vendored copy this repo used to carry, which had the same code. Every `FillRectangle`, bitmap and `SetPixel` goes through `setWindow`, so text, which is drawn pixel by pixel, costs five heap allocations per lit pixel.
+Display driver: the ST7735 `setWindow` makes five heap allocations per call: four `[]uint8{…}` literals passed to `Tx` (`tinygo.org/x/drivers@v0.31.0/st7735/st7735.go`) and `Command(RAMWR)`, which builds `[]byte{command}`; all were flagged by `-print-allocs` on the vendored copy this repo used to carry, which had the same code. Every `FillRectangle`, bitmap and `SetPixel` goes through `setWindow`, so text, which is drawn pixel by pixel, costs five heap allocations per lit pixel.
 
 ## Watch out for
 
