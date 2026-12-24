@@ -211,9 +211,21 @@ func (p *Page) layout(w, h int16) Layout {
 // paint draws the page's parts on c at ox, oy, in l: header, dial, number,
 // label, unit, scale ends and lit marks.
 func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
-	s := &p.spec
-	v, top := s.Value()
+	v, top := p.spec.Value()
+	p.paintDial(c, ox, oy, w, h, l, v, top)
+	p.paintNumber(c, ox, oy, l, v)
+	p.paintCaptions(c, ox, oy, w, h, l, v)
+	for i := range p.spec.Marks {
+		if p.spec.Marks[i].On() {
+			p.spec.Marks[i].Draw(c)
+		}
+	}
+}
 
+// paintDial draws the header, then the body, or else the knob or the pot,
+// for the value v of 0..top.
+func (p *Page) paintDial(c fb.Canvas, ox, oy, w, h int16, l Layout, v, top int) {
+	s := &p.spec
 	if s.Header != nil {
 		icon, name := s.Header()
 		icon.Draw(c, ox, oy, 1, fb.Lit)
@@ -227,6 +239,12 @@ func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
 	case s.Dial == DialPot:
 		draw.Pot(c, fb.Lit, ox+l.DialX, oy+l.DialY, s.PotRadius, v, top)
 	}
+}
+
+// paintNumber draws v in the big digits, and its sign glyph to the left of
+// them.
+func (p *Page) paintNumber(c fb.Canvas, ox, oy int16, l Layout, v int) {
+	s := &p.spec
 	mag := v
 	if s.Sign != SignNone && mag < 0 {
 		mag = -mag
@@ -242,6 +260,12 @@ func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
 		b := p.num[:1]
 		s.Digits.Draw(c, ox+l.NumberX-s.Digits.Width(l.Scale, b), oy+l.NumberY, l.Scale, fb.Lit, b)
 	}
+}
+
+// paintCaptions draws the label, the unit of the value v and the two scale
+// ends.
+func (p *Page) paintCaptions(c fb.Canvas, ox, oy, w, h int16, l Layout, v int) {
+	s := &p.spec
 	if s.Label != "" {
 		ui.DrawText(c, s.Font, ox+l.LabelX, oy+l.LabelY, s.Label, fb.Lit)
 	}
@@ -259,11 +283,6 @@ func (p *Page) paint(c fb.Canvas, ox, oy, w, h int16, l Layout) {
 	}
 	if s.ScaleHi != "" {
 		ui.DrawText(c, s.Font, ox+w-2-ui.TextWidth(s.Font, s.ScaleHi), oy+h-1, s.ScaleHi, fb.Lit)
-	}
-	for i := range s.Marks {
-		if s.Marks[i].On() {
-			s.Marks[i].Draw(c)
-		}
 	}
 }
 
