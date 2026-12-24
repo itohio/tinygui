@@ -8,8 +8,8 @@ tags:
   - tools
 type: reference
 created: 2026-11-10
-updated: 2026-11-10
-revision: b140156
+updated: 2026-12-24
+revision: a95bed05
 ---
 
 # examples/i2cscan
@@ -26,7 +26,7 @@ Firmware that probes I2C addresses 1–126 on `machine.I2C0` and prints the ones
 ## Build
 
 ```sh
-GOTOOLCHAIN=local GOPROXY=off tinygo build -target=m5stick-c -o /dev/null ./examples/i2cscan   # builds at b140156 as cmd/i2cscan; builds after the move to examples/ (also for waveshare-rp2040-zero)
+GOTOOLCHAIN=local GOPROXY=off tinygo build -target=m5stick-c -o /dev/null ./examples/i2cscan   # builds at a95bed05 (also for waveshare-rp2040-zero)
 ```
 
 Host `go build` reports "build constraints exclude all Go files" (expected). Not run: running it needs the board ([[baseline]]).
