@@ -129,7 +129,7 @@ func (m *Mono) SetBand(y0 int16) {
 		panic("fb.Mono.SetBand: the frame has no band (WithBand)")
 	}
 	if y0 < 0 || y0%8 != 0 || y0+m.rows > m.h {
-		panic(fmt.Sprintf("fb.Mono.SetBand: y0=%d must be a multiple of 8 with the %d-row band inside %d rows", y0, m.rows, m.h))
+		panic("fb.Mono.SetBand: y0 must be a multiple of 8 with the band inside the panel")
 	}
 	m.y0 = y0
 }

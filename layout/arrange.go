@@ -69,7 +69,9 @@ type Line struct {
 	Weights     []uint8 // optional, one per child; missing entries are 0
 }
 
-// Row lays children left to right.
+// Row lays children left to right. Setup only: it allocates the Line.
+//
+//tinygui:setup
 func Row(gap int16, main, cross Align, weights ...uint8) *Line {
 	return &Line{Gap: gap, Main: main, Cross: cross, Weights: weights}
 }

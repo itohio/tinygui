@@ -11,7 +11,10 @@ import ui "github.com/itohio/tinygui"
 // Strategy adjusts a drawing context between child render calls.
 type Strategy func(ctx ui.Context, w ui.Sizer) bool
 
-// HList arranges widgets horizontally with padding p between entries.
+// HList arranges widgets horizontally with padding p between entries. Setup only: it
+// allocates the strategy; build it once, never per frame.
+//
+//tinygui:setup
 func HList(p int16) Strategy {
 	return func(ctx ui.Context, w ui.Sizer) bool {
 		wW, _ := w.Size()
@@ -21,7 +24,10 @@ func HList(p int16) Strategy {
 	}
 }
 
-// VList arranges widgets vertically with padding p between entries.
+// VList arranges widgets vertically with padding p between entries. Setup only: it
+// allocates the strategy; build it once, never per frame.
+//
+//tinygui:setup
 func VList(p int16) Strategy {
 	return func(ctx ui.Context, w ui.Sizer) bool {
 		_, wH := w.Size()
@@ -68,7 +74,10 @@ func Grid(px, py int16) Strategy {
 	}
 }
 
-// HFlow lays out widgets left-to-right, wrapping to a new line when needed.
+// HFlow lays out widgets left-to-right, wrapping to a new line when needed. Setup only:
+// it allocates the strategy and its state; build it once, never per frame.
+//
+//tinygui:setup
 func HFlow(spacing int16, maxWidth uint16) Strategy {
 	var (
 		rowHeight int16

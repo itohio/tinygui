@@ -188,7 +188,10 @@ func (l *Log) SetCapacity(cap int) {
 	l.reserve()
 }
 
-// reserve gives lines room for capacity entries.
+// reserve gives lines room for capacity entries. Setup only: it allocates the line
+// storage; the constructor and SetCapacity call it.
+//
+//tinygui:setup
 func (l *Log) reserve() {
 	if cap(l.lines) < l.capacity {
 		lines := make([]string, len(l.lines), l.capacity)

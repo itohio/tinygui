@@ -12,7 +12,9 @@ type Shifted struct {
 
 // Shift wraps w so that it is drawn dx, dy from its slot (either sign). The
 // wrapper keeps one context for the whole life of the widget, so drawing
-// allocates nothing.
+// allocates nothing. Setup only: Shift itself allocates the wrapper.
+//
+//tinygui:setup
 func Shift(w Widget, dx, dy int16) *Shifted {
 	return &Shifted{Widget: w, DX: dx, DY: dy}
 }

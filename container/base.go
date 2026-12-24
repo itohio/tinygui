@@ -137,6 +137,10 @@ func walkLayout[T ui.Widget](ctx *ui.ContextImpl, l layout.Strategy, padX, padY 
 	return w, h, 0, 0, false
 }
 
+// determineSize is the size the layout gives widgets, for a container built without one.
+// Setup only: it allocates a context; New calls it, a frame never does.
+//
+//tinygui:setup
 func determineSize[T ui.Widget](width, height uint16, l layout.Strategy, widgets []T) (uint16, uint16) {
 	var ctx ui.ContextImpl
 	w, h, _, _, _ := walkLayout(&ctx, l, 0, 0, widgets, -1)

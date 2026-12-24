@@ -116,7 +116,9 @@ func (r *Row) validate(i int) {
 
 // IntValue is a Value that shows *p in decimal: the common case, so that an app
 // does not reach for strconv.Itoa and allocate a string every frame. It panics
-// when p is nil.
+// when p is nil. Setup only: it allocates the closure; the closure itself does not.
+//
+//tinygui:setup
 func IntValue(p *int) func(dst []byte) []byte {
 	if p == nil {
 		panic("list.IntValue: nil pointer")

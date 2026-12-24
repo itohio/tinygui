@@ -2,6 +2,7 @@ package refapp
 
 import (
 	"bufio"
+	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -14,6 +15,18 @@ import (
 	"strings"
 	"testing"
 )
+
+// printAllocsPrograms are the programs whose sites are reviewed together: the
+// reference soak, and the chip runner of the overhead harness, which links
+// every widget pair and the code the soak does not reach (fb.Mono.SetBand).
+// The runner needs a board target; tufty2040 is the one the harness runs on.
+var printAllocsPrograms = []struct {
+	pkg   string
+	flags []string
+}{
+	{"./internal/refapp/cmd/refsoak", nil},
+	{"./internal/overhead/chip", []string{"-target=tufty2040"}},
+}
 
 // Every heap allocation site TinyGo leaves in the library is in a function
 // reviewed as setup-only (constructors, options, growth guards):
@@ -33,17 +46,23 @@ func TestLibraryAllocatesOnlyInSetup(t *testing.T) {
 		t.Skip("tinygo not on PATH")
 	}
 	root, _ := filepath.Abs("../..")
-	cmd := exec.Command(tinygo, "build", "-o", filepath.Join(t.TempDir(), "refsoak"),
-		"-print-allocs=github.com/itohio/tinygui", "./internal/refapp/cmd/refsoak")
-	cmd.Dir = root
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("tinygo build: %v\n%s", err, out)
+	var out []byte
+	for _, p := range printAllocsPrograms {
+		args := []string{"build", "-o", filepath.Join(t.TempDir(), "prog")}
+		args = append(args, p.flags...)
+		args = append(args, "-print-allocs=github.com/itohio/tinygui", p.pkg)
+		cmd := exec.Command(tinygo, args...)
+		cmd.Dir = root
+		o, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("tinygo build %s: %v\n%s", p.pkg, err, o)
+		}
+		out = append(out, o...)
 	}
 	funcs := map[string][]fn{} // per file
 	count := map[string]int{}  // sites per "file function"
 	seenPos := map[string]bool{}
-	sc := bufio.NewScanner(strings.NewReader(string(out)))
+	sc := bufio.NewScanner(bytes.NewReader(out))
 	for sc.Scan() {
 		line := sc.Text()
 		i := strings.Index(line, ": object allocated on the heap")
@@ -57,8 +76,8 @@ func TestLibraryAllocatesOnlyInSetup(t *testing.T) {
 		}
 		path := strings.Join(parts[:len(parts)-2], ":")
 		rel, err := filepath.Rel(root, path)
-		if err != nil || strings.HasPrefix(rel, "..") || strings.HasPrefix(rel, "internal/refapp") {
-			continue // not the library
+		if err != nil || strings.HasPrefix(rel, "..") || strings.HasPrefix(rel, "internal/refapp") || strings.HasPrefix(rel, "internal/overhead") {
+			continue // not the library (the harnesses)
 		}
 		ln, _ := strconv.Atoi(parts[len(parts)-2])
 		if _, ok := funcs[rel]; !ok {

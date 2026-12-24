@@ -57,6 +57,8 @@ type optRect struct{ x, y, w int16 }
 // row in all; vertical options (more than two) fill the width and take a row each. It
 // allocates the rectangles, so it is for setup. It is the only place the layout is
 // worked out: NewDialog sizes with it and Draw places with it.
+//
+//tinygui:setup
 func optionRects(th *ui.Theme, options []string, vertical bool, minW int16) (rects []optRect, w int16, rows int) {
 	if len(options) == 0 {
 		return nil, minW, 0

@@ -2,32 +2,51 @@
 # printallocs_test.go), each function reviewed as setup-only: constructors, options, growth
 # guards. Format: <file> <function> <sites>  # why it is setup. The test compares the number
 # of sites per function: a new site — even in a listed function — fails until reviewed.
+# The sites are those of two programs, built together: the reference soak and the overhead
+# harness's chip runner (it links every widget pair and fb.Mono.SetBand).
 # Owner rule: tinygui allocates nothing after setup (it must run with the GC disabled).
 
 animation/ease.go NewEaseInOut 1  # constructor (setup)
 container/base.go Base.drawArranged 1  # growth guard, cold: runs once after an app grew Items since New (New sizes the rectangles), never on a frame after that; container/growth_guard_test.go
 container/base.go Base.resetVisibility 2  # from New (setup); also a growth guard, cold: runs once after an app replaced or grew Items since New; container/growth_guard_test.go
 container/base.go New 2  # constructor (setup)
+container/base.go WithArranger 1  # option (setup)
 container/base.go WithChildren 1  # option (setup)
 container/base.go WithLayout 1  # option (setup)
 container/base.go WithPadding 3  # option (setup)
 container/base.go determineSize 1  # called from New (container size at construction)
 container/choice.go NewScrollChoice 4  # constructor (setup)
 container/overlay.go NewOverlay 1  # constructor (setup)
-container/pages.go NewPages 7  # constructor (setup); 3 of them are the setup-time panic messages (string concatenation), run once on a bad argument
+container/pages.go NewPages 8  # constructor (setup); 4 of them are the setup-time panic messages (string concatenation: a nil Build, and the WithHome checks), run once on a bad argument
 container/pages.go Pages.build 1  # panic message when a Build returns nil (string concatenation); never runs on a correct app
+container/pages.go WithTabs 1  # option (setup)
 container/scroll.go NewScroll 2  # constructor (setup)
+draw/scaledfont.go NewScaledFont 1  # constructor (setup)
+fb/mono.go NewMono 2  # constructor (setup)
+fb/mono.go WithBand 3  # option (setup)
+fb/mono.go WrapMono 3  # constructor (setup); marked //tinygui:setup, called from NewMono
 fb/rgb565.go NewRGB565Band 1  # constructor (setup)
+gesture/debounce.go NewDebouncer 1  # constructor (setup)
+gesture/holdtiers.go NewHoldTiers 1  # constructor (setup)
+layout/arrange.go Row 1  # layout constructor (setup); marked //tinygui:setup
 layout/layout.go HFlow 6  # layout strategy constructor (setup)
 layout/layout.go HList 1  # layout strategy constructor (setup)
 layout/layout.go VList 1  # layout strategy constructor (setup)
+list/list.go IntValue 1  # setup: the closure is made once, when the row is declared; marked //tinygui:setup
+list/list.go New 2  # constructor (setup)
+list/list.go Row.validate 2  # setup: called from New only (the panic messages); marked //tinygui:setup
 navigator.go NewNavigator 1  # constructor (setup)
+shift.go Shift 1  # setup: the wrapper is made once; marked //tinygui:setup
+valuepage/valuepage.go New 2  # constructor (setup)
 widget/bitmap.go NewBitmap16 1  # constructor (setup)
 widget/bitmap.go NewBitmap8 1  # constructor (setup)
 widget/bitmap.go NewBitmapBase 1  # constructor (setup)
 widget/button.go NewButton 1  # constructor (setup)
+widget/button.go NewFitButton 1  # constructor (setup)
+widget/canvas.go NewCanvas 1  # constructor (setup)
 widget/cellgrid.go CellGrid.drawStrips 2  # growth guards, cold: run once after an app grew Cols, Pitch or Palette since NewCellGrid (which sizes them), never on a frame after that; widget/cellgrid_test.go
 widget/cellgrid.go NewCellGrid 3  # constructor (setup)
+widget/chart.go NewChart 1  # constructor (setup)
 widget/dialog.go NewDialog 1  # constructor (setup)
 widget/dialog.go optionRects 1  # option rectangles, called from NewDialog only (setup); Draw reads them
 widget/dropdown.go NewDropdown 1  # constructor (setup)
@@ -71,6 +90,9 @@ widget/scope.go NewScope 1  # constructor (setup)
 widget/separator.go NewSeparator 1  # constructor (setup)
 widget/statband.go NewStatBand 3  # constructor (setup): the widget, its history (width columns), the options' config
 widget/statband.go WithBandZone 1  # option (setup)
+widget/thresholdbar.go NewThresholdBar 3  # constructor (setup)
 widget/toggle.go NewToggle 1  # constructor (setup)
+widget/valuelabel.go NewFitValueLabel 1  # constructor (setup)
+widget/valuelabel.go NewValueLabel 2  # constructor (setup)
 widget/volume_gauge.go NewSolidGauge 1  # constructor (setup)
 widget/volume_gauge.go NewVolumeGauge 1  # constructor (setup)
