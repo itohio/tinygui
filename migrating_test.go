@@ -174,3 +174,10 @@ func Example_migrateScrollChoice() {
 	fmt.Println(last, x, y, ok)
 	// Output: 0 0 22 true
 }
+
+// Dialog.Choice is Dialog.Highlighted: the highlighted option, not a choice made.
+func Example_migrateDialogHighlighted() {
+	d := widget.NewDialog(theme(), "Reset?", nil, []string{"No", "Yes"}, nil, nil)
+	fmt.Println(d.Highlighted()) // was d.Choice()
+	// Output: 0
+}

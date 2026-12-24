@@ -226,7 +226,7 @@ func TestReopenedDialogStartsAtTheFirstOption(t *testing.T) {
 	o.Interact(ui.DOWN)
 	o.Interact(ui.BACK)
 	o.OpenCentered(d)
-	check.Equal(t, 0, d.Choice())
+	check.Equal(t, 0, d.Highlighted())
 	o.Interact(ui.ENTER)
 	check.Equal(t, []int{2, 0}, chosen)
 }
@@ -241,7 +241,7 @@ func TestDialogClosedByHostReopensAtTheFirstOption(t *testing.T) {
 	o.Interact(ui.DOWN)
 	o.Close(d)
 	o.OpenCentered(d)
-	check.Equal(t, 0, d.Choice(), "after Overlay.Close(d)")
+	check.Equal(t, 0, d.Highlighted(), "after Overlay.Close(d)")
 
 	below := widget.NewDialog(style, "Menu", nil, []string{"OK"}, nil, nil)
 	o.Close(d)
@@ -251,7 +251,7 @@ func TestDialogClosedByHostReopensAtTheFirstOption(t *testing.T) {
 	o.Interact(ui.DOWN)
 	o.Close(below)
 	o.OpenCentered(d)
-	check.Equal(t, 0, d.Choice(), "after a layer below closed")
+	check.Equal(t, 0, d.Highlighted(), "after a layer below closed")
 	o.Interact(ui.ENTER)
 	check.Equal(t, []int{0}, chosen)
 }
@@ -310,11 +310,11 @@ func TestDialogSelectionIsClamped(t *testing.T) {
 	d := widget.NewDialog(style, "Pick", nil, []string{"a", "b", "c"}, func(i int) { got = i }, nil)
 	o.OpenCentered(d)
 	o.Interact(ui.UP)
-	check.Equal(t, 0, d.Choice())
+	check.Equal(t, 0, d.Highlighted())
 	for range 5 {
 		o.Interact(ui.DOWN)
 	}
-	check.Equal(t, 2, d.Choice())
+	check.Equal(t, 2, d.Highlighted())
 	o.Interact(ui.ENTER)
 	check.Equal(t, 2, got)
 }

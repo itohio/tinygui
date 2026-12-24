@@ -87,9 +87,9 @@ func optionAt(th *ui.Theme, option string, i int, vertical bool, contentW, x int
 	return optRect{x: x, w: ui.TextWidth(th.Font, option) + 12}
 }
 
-// Choice is the index of the highlighted option: the one ENTER would choose.
+// Highlighted is the index of the highlighted option: the one ENTER would choose.
 // The chosen index itself is handed to the onChoose callback.
-func (d *Dialog) Choice() int { return d.sel }
+func (d *Dialog) Highlighted() int { return d.sel }
 
 // SetParent is called by the host when it opens the dialog
 // (container.Overlay.Open); the selection starts at the first option on

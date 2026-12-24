@@ -226,6 +226,21 @@ list := widget.NewScrollChoice(90, 20, layout.VList(1), rows, // was container.N
 	widget.WithScrollChoiceChange(func(i int, _ ui.Widget) { _ = i }))
 ```
 
+## `Dialog.Choice` is `Dialog.Highlighted`
+
+The method returns the index of the highlighted option, the one ENTER would
+choose, not a choice made: the chosen index goes to the `onChoose` callback. The
+name says so now. There is no alias.
+
+| old | new |
+|---|---|
+| `d.Choice()` | `d.Highlighted()` |
+
+```go
+d := widget.NewDialog(theme(), "Reset?", nil, []string{"No", "Yes"}, nil, nil)
+fmt.Println(d.Highlighted()) // was d.Choice()
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

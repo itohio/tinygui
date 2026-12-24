@@ -68,7 +68,7 @@ func dialogInteractions() map[string]string {
 		var log []string
 		for _, s := range seq {
 			r := d.Interact(s.cmd)
-			log = append(log, fmt.Sprintf("%s=%v/sel%d/chosen%d/cancel%d", s.name, r, d.Choice(), chosen, cancelled))
+			log = append(log, fmt.Sprintf("%s=%v/sel%d/chosen%d/cancel%d", s.name, r, d.Highlighted(), chosen, cancelled))
 		}
 		out[c.name+"/seq"] = strings.Join(log, " ")
 		for _, k := range []struct {
@@ -79,7 +79,7 @@ func dialogInteractions() map[string]string {
 			d := NewDialog(th, "Title", c.lines, c.options, func(i int) { chosen = i }, func() { cancelled++ })
 			d.Interact(ui.NEXT)
 			r := d.Interact(k.cmd)
-			out[c.name+"/"+k.name] = fmt.Sprintf("%v/sel%d/chosen%d/cancel%d", r, d.Choice(), chosen, cancelled)
+			out[c.name+"/"+k.name] = fmt.Sprintf("%v/sel%d/chosen%d/cancel%d", r, d.Highlighted(), chosen, cancelled)
 		}
 	}
 	return out
