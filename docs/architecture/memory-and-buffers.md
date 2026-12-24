@@ -41,7 +41,7 @@ The library has no static RAM except the 1 536 B PNG line buffer, linked only wi
 | Multi-gauge pending/original | widget; fixed `[maxGaugeSegments]T` (4) arrays | widget | `widget/interactive_gauge.go:133-142` |
 | Ring percent label and arc cache | widget; fixed `[4]byte` ("100%"), the arc-raster geometry (integer radii, Q14 edge vectors, cap centres) and a row-run painter as struct fields, recomputed in place when the value or size changes | widget | `widget/ring.go`, `widget/arcraster.go` |
 | `StatBand` history | widget; a ring buffer of `width` columns of 3 bytes (mean row, band half-height, state), allocated in `NewStatBand` (162 columns: 486 B; six strips: under 3 KB), written by `Push` with a head index, read across the wrap by `Draw`; the 2×3 blended band colours (+ the newest column's) precomputed at construction | widget | `widget/statband.go` |
-| Container visibility record | container, `visible []int8` and `shown []ui.Widget`, one entry per child, sized in `New` | container | `container/base.go:11-36`, `:435-446` |
+| Container visibility record | container, `visible []int8` and `shown []ui.Widget`, one entry per child, sized in `New` | container | `container/base.go:11-36`, `:442-453` |
 | Command line buffer | mux, `make([]byte, 0, 128)`, grows with `append` beyond 128 | mux | `mux.go:22-29`, `:59-93` |
 | Navigator stack/observers | navigator: stack and path buffers are fixed arrays (`MaxNavDepth`), the observer slice grows with observers | navigator | `navigator.go:74-80` |
 

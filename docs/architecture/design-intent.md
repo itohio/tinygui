@@ -73,10 +73,10 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 
 | Former claim | Code | Source |
 |---|---|---|
-| "`layout.Grid` is a stub" | `Grid` is implemented (row wrap by context width) | `layout/layout.go:46-80` |
+| "`layout.Grid` is a stub" | `Grid` is implemented (row wrap by context width) | `layout/layout.go:47-81` |
 | `ScrollChoice` is "Planned" | implemented and tested | `widget/scrollchoice.go`, `widget/scrollchoice_test.go` (was `container/choice.go`) |
 | Navigator API includes `WalkPath` | the method is `Walk` | `navigator.go:273-275` |
-| Doc comment on `ActivationHandler`: "The navigator toggles them on ENTER/BACK" (at `b140156`, not `DESIGN.md`; the comment since says `container.Base` calls them, `widget.go:98-105`) | containers toggle them in `SetActive`; the navigator only calls `SetActive` | `container/base.go:328-360`, `navigator.go:187`, `:219`, `:236` |
+| Doc comment on `ActivationHandler`: "The navigator toggles them on ENTER/BACK" (at `b140156`, not `DESIGN.md`; the comment since says `container.Base` calls them, `widget.go:98-105`) | containers toggle them in `SetActive`; the navigator only calls `SetActive` | `container/base.go:335-367`, `navigator.go:187`, `:219`, `:236` |
 | `InteractiveLabel` edits "without extra allocation" | at `b140156` formatted with `fmt.Sprintf` and string concatenation on every draw (fixed since `e335450`: a fixed buffer, `strconv`) | `widget/interactive_label.go` |
 | `Separator` reuses "accelerated displayer paths" | always `SetPixel` loops via `HLine/VLine` | `widget/separator.go:30-36`, `drawing.go:40-55` |
 | "Provides fallbacks for drawing lines and rectangles" | line fallbacks exist; at `b140156` there was no rectangle fallback helper in `drawing.go` (widgets inlined their own loops); `FillRect` has since been added | `drawing.go:40-67` |
@@ -84,7 +84,7 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 | Watchdog abstraction "enabling button polling to keep watchdog timers alive" | ESP32 implementation is a no-op | `examples/board/watchdog_esp32.go:5` |
 | Refers to `PLAN.md` | no such file in the repo | `git ls-files` |
 | `Log` and multiline labels "leverage `container.Scroll`" | they keep their own `viewStart` and do not use `Scroll` | `widget/multiline.go:231-234`, `:276-279` |
-| `ExitHandler` "fires when the navigator exits an item" | called by containers from `SetActive` when the active child changes or is deactivated | `container/base.go:328-360`, `widget.go:129-132` |
+| `ExitHandler` "fires when the navigator exits an item" | called by containers from `SetActive` when the active child changes or is deactivated | `container/base.go:335-367`, `widget.go:129-132` |
 | `CommandStreamMux` dispatches "without extra allocations" | at `b140156` `string(line)` built the map key from the line; it is now an `unsafe.String` view | `mux.go:103-124` |
 | `PeekButton` long presses map to `LONG_*` | `PeekButton` returns a duration; nothing maps it to `LONG_*` | `examples/board/button.go:12-20` |
 | interactive widgets "accept getter/setter callbacks" | only `Toggle` does; the others bind pointers | `widget/toggle.go:24`, `widget/interactive_options.go:52-54` |
