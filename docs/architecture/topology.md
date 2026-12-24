@@ -9,17 +9,17 @@ tags:
   - build
 type: reference
 created: 2026-11-10
-updated: 2026-11-10
-revision: b140156
+updated: 2026-12-24
+revision: a95bed05
 ---
 
 # Topology
 
-Packages, build tags, external modules and the drivers TinyGUI binds to, at `b140156`. Part of [[architecture]].
+Packages, build tags, external modules and the drivers TinyGUI binds to, at `a95bed05`. Part of [[architecture]].
 
 ## Package dependency graph
 
-Arrows point from importer to imported package (non-test imports at `b140156`, read from every package's import blocks).
+Arrows point from importer to imported package (non-test imports at `a95bed05`, read from every package's import blocks).
 
 ```mermaid
 flowchart BT
@@ -50,14 +50,14 @@ flowchart BT
 ```
 
 - `container` depends on `widget` only for `ScrollChoice` (`container/choice.go:6`); everything else in `container` needs only `ui` and `layout`.
-- The MLX90614 driver is not in this repo; it lives at `github.com/itohio/EasyRobot/x/devices/mlx90614` (dc74034a). `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:9-12`).
+- The MLX90614 driver is not in this repo; it lives at `github.com/itohio/EasyRobot/x/devices/mlx90614` (dc74034a). `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:10-12`).
 
 ## External modules (`go.mod`)
 
 | Module | Version | Used for |
 |---|---|---|
-| `tinygo.org/x/drivers` | v0.31.0 | `drivers.Displayer` (the core display contract, `context.go:18`), `image/png` streaming decoder (`drawing.go:8`), `st7735`, `axp192`, `i2csoft` in examples |
-| `tinygo.org/x/tinyfont` | v0.6.0 | all text (`widget/label.go:36`); default font `TomThumb` (ASCII + Latin-1 up to U+00EB; no `▲ ▼ –`) |
+| `tinygo.org/x/drivers` | v0.31.0 | `drivers.Displayer` (the core display contract, `context.go:12`), `image/png` streaming decoder, imported only by the package `png` (`png/png.go:12`; the root package links no decoder), `st7735`, `axp192`, `i2csoft` in examples |
+| `tinygo.org/x/tinyfont` | v0.6.0 | all text (`widget/label.go:13`); default font `TomThumb` (ASCII + Latin-1 up to U+00EB; no `▲ ▼ –`) |
 | `github.com/stretchr/testify` | v1.9.0 | tests only |
 | `machine`, `device` | TinyGo built-ins | GPIO, SPI, I2C, watchdog, `device.Asm` in vendored soft-I2C |
 
@@ -65,14 +65,14 @@ flowchart BT
 
 ## Display contract
 
-The minimum a display must implement is `drivers.Displayer`: `Size`, `SetPixel`, `Display` (drivers v0.31.0 `displayer.go:5-14`). Faster paths are optional and discovered by type assertion:
+The minimum a display must implement is `drivers.Displayer`: `Size`, `SetPixel`, `Display` (drivers v0.31.0, `displayer.go` of the `drivers` module). Faster paths are optional and discovered by type assertion:
 
 | Interface | Methods | Used by |
 |---|---|---|
-| `RectangleDisplayer` (`drawing.go:21-25`) | `FillRectangle`, `FillRectangleWithBuffer`, `FillScreen` | gauges, toggle (`FillRectangle` only) |
+| `RectangleDisplayer` (`drawing.go:24-28`) | `FillRectangle`, `FillRectangleWithBuffer`, `FillScreen` | gauges, toggle (`FillRectangle` only) |
 | `BitmapDisplayer` (`drawing.go:11-14`) | `DrawRGBBitmap([]uint16)`, `DrawRGBBitmap8` | `Bitmap16/8`, `Icon` |
-| `LineDisplayer` (`drawing.go:16-19`) | `DrawFastHLine`, `DrawFastVLine` | nothing: `HLine/VLine` always use `SetPixel` (`drawing.go:35-50`) |
-| `ui.Displayer` (`drawing.go:27-32`) | all of the above + `drivers.Displayer` | the examples' `configureDisplay` return type |
+| `LineDisplayer` (`drawing.go:17-20`) | `DrawFastHLine`, `DrawFastVLine` | nothing: `HLine/VLine` always use `SetPixel` (`drawing.go:47-62`) |
+| `ui.Displayer` (`drawing.go:39-44`) | all of the above + `drivers.Displayer` | the examples' `configureDisplay` return type |
 
 Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)`, so it does not satisfy `ui.Displayer`; `examples/m5stick/display.go` wraps `*st7735.Device` in a small `Display` that adds that one method over the driver's `DrawRGBBitmap8`. See [[t-0001-m5stickc-examples-build]].
 
