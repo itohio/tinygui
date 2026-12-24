@@ -70,8 +70,18 @@ func (g *CellGrid) Draw(ctx ui.Context) {
 		return
 	}
 	round := g.Shape == CellRound && dot >= 3
-	// rows to draw: all, or only those overlapping the display's clip
-	r0, r1 := 0, g.Rows
+	r0, r1 := g.visibleRows(d, y0, p)
+	if b, ok := d.(ui.BitmapDisplayer); ok {
+		g.drawStrips(b, d, x0, y0, r0, r1, dot, round)
+		return
+	}
+	g.drawDots(d, x0, y0, r0, r1, dot, round)
+}
+
+// visibleRows is the rows to draw: all, or only those overlapping the clip of
+// the display.
+func (g *CellGrid) visibleRows(d drivers.Displayer, y0, p int16) (r0, r1 int) {
+	r0, r1 = 0, g.Rows
 	if c, ok := d.(ui.Clipper); ok {
 		_, cy, _, ch := c.Clip()
 		r0 = max(0, int((cy-y0)/p))
@@ -80,10 +90,13 @@ func (g *CellGrid) Draw(ctx ui.Context) {
 			r1 = 0
 		}
 	}
-	if b, ok := d.(ui.BitmapDisplayer); ok {
-		g.drawStrips(b, d, x0, y0, r0, r1, dot, round)
-		return
-	}
+	return r0, r1
+}
+
+// drawDots is the path for displays that take only rectangles: one fill for a
+// square cell, three for a round one.
+func (g *CellGrid) drawDots(d drivers.Displayer, x0, y0 int16, r0, r1 int, dot int16, round bool) {
+	p := int16(g.Pitch)
 	if g.Gap > 0 || round { // gaps and round cells' corners show the Off colour
 		ui.FillRect(d, x0, y0, int16(g.Width), int16(g.Height), g.Off)
 	}
