@@ -118,17 +118,7 @@ func (l *InteractiveLabel[T]) displayText() string {
 		if marked {
 			room -= len(markClose)
 		}
-		s := l.formatter(v)
-		if len(s) > room {
-			s = s[:room]
-			for len(s) > 0 { // drop a rune cut in half
-				if r, size := utf8.DecodeLastRuneInString(s); r != utf8.RuneError || size > 1 {
-					break
-				}
-				s = s[:len(s)-1]
-			}
-		}
-		n += copy(l.text[n:], s)
+		n += copy(l.text[n:], cutRunes(l.formatter(v), room))
 	} else {
 		n = len(appendNumber(l.text[:n], v)) // ≤ 24 bytes: fits beside both marks
 	}
@@ -141,6 +131,22 @@ func (l *InteractiveLabel[T]) displayText() string {
 	// a view of l.text, valid until the next displayText (Label reads it
 	// during Draw; Label.Text's doc says so)
 	return unsafe.String(&l.text[0], n)
+}
+
+// cutRunes is s cut to at most room bytes, at a rune boundary: a rune that the
+// cut would split is dropped whole, so the result is always valid UTF-8 when s is.
+func cutRunes(s string, room int) string {
+	if len(s) <= room {
+		return s
+	}
+	s = s[:room]
+	for len(s) > 0 { // drop a rune cut in half
+		if r, size := utf8.DecodeLastRuneInString(s); r != utf8.RuneError || size > 1 {
+			break
+		}
+		s = s[:len(s)-1]
+	}
+	return s
 }
 
 const (
