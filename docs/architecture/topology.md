@@ -56,7 +56,7 @@ flowchart BT
 | Module | Version | Used for |
 |---|---|---|
 | `tinygo.org/x/drivers` | v0.31.0 | `drivers.Displayer` (the core display contract, `context.go:12`), `image/png` streaming decoder, imported only by the package `png` (`png/png.go:12`; the root package links no decoder), `st7735`, `axp192`, `i2csoft` in examples |
-| `tinygo.org/x/tinyfont` | v0.6.0 | all text (`widget/label.go:13`); default font `TomThumb` (ASCII + Latin-1 up to U+00EB; no `▲ ▼ –`) |
+| `tinygo.org/x/tinyfont` | v0.6.0 | all text (`widget/label.go:15`); default font `TomThumb` (ASCII + Latin-1 up to U+00EB; no `▲ ▼ –`) |
 | `github.com/stretchr/testify` | v1.9.0 | tests only |
 | `machine`, `device` | TinyGo built-ins | GPIO, SPI, I2C, watchdog, `device.Asm` in vendored soft-I2C |
 

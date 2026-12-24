@@ -2,6 +2,8 @@ package widget
 
 import (
 	"image/color"
+	"math"
+	"unsafe"
 
 	ui "github.com/itohio/tinygui"
 	"tinygo.org/x/tinyfont"
@@ -11,9 +13,24 @@ import (
 type Label struct {
 	ui.WidgetBase
 	font  tinyfont.Fonter
-	text  func() string
+	text  func() string // the provider; nil while the text is the string SetText gave
 	color color.RGBA
 	fit   bool
+
+	// SetText's string, as a pointer and a length instead of a string header
+	// or a closure: together with color and fit they fill the 8 bytes the
+	// struct already spends there, so a label that never calls SetText pays one
+	// pointer and a label that does pays nothing per call.
+	n    uint16
+	data *byte
+}
+
+// get is the text now: SetText's string, or the provider's.
+func (l *Label) get() string {
+	if l.text == nil {
+		return unsafe.String(l.data, int(l.n))
+	}
+	return l.text()
 }
 
 // NewFitLabel makes a label that is as big as its text: Size follows the text
@@ -27,7 +44,7 @@ func NewFitLabel(font tinyfont.Fonter, text func() string, color color.RGBA) *La
 
 // Hint is the size the text needs: its advance wide, one line of the font high.
 func (l *Label) Hint() (uint16, uint16) {
-	return uint16(ui.TextWidth(l.font, l.text())), uint16(l.font.GetYAdvance())
+	return uint16(ui.TextWidth(l.font, l.get())), uint16(l.font.GetYAdvance())
 }
 
 // Size is the fixed size, or for a label made by NewFitLabel its Hint.
@@ -60,7 +77,7 @@ func NewLabel(w, h uint16, font tinyfont.Fonter, text func() string, color color
 func (l *Label) Draw(ctx ui.Context) {
 	x, y := ctx.DisplayPos()
 	_, h := l.Size()
-	ui.DrawText(ctx.D(), l.font, x, y+int16(h), l.text(), l.color)
+	ui.DrawText(ctx.D(), l.font, x, y+int16(h), l.get(), l.color)
 }
 
 // SetFont updates the font used to draw the label.
@@ -75,12 +92,20 @@ func (l *Label) SetColor(color color.RGBA) {
 	l.color = color
 }
 
-// SetText assigns a static text provider.
+// SetText makes the label show text, replacing any provider. It does not
+// allocate: the label keeps the string itself. A text longer than 65,535 bytes
+// is cut to that.
 func (l *Label) SetText(text string) {
-	l.SetTextProvider(func() string { return text })
+	if len(text) > math.MaxUint16 {
+		text = text[:math.MaxUint16]
+	}
+	l.data = unsafe.StringData(text)
+	l.n = uint16(len(text))
+	l.text = nil
 }
 
-// SetTextProvider swaps the callback used to fetch text during drawing.
+// SetTextProvider swaps the callback used to fetch text during drawing,
+// replacing any text SetText gave. A nil fn is ignored.
 func (l *Label) SetTextProvider(fn func() string) {
 	if fn != nil {
 		l.text = fn
@@ -92,7 +117,7 @@ func (l *Label) SetTextProvider(fn func() string) {
 // allocating): it is valid until the next Text or Draw — copy it
 // (strings.Clone) to keep it.
 func (l *Label) Text() string {
-	return l.text()
+	return l.get()
 }
 
 // NewLabelArray returns a slice of labels constructed from multiple callbacks.

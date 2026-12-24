@@ -35,7 +35,7 @@ The library has no static RAM except the 1 536 B PNG line buffer, linked only wi
 | Framebuffer | none: TinyGUI never allocates one; widgets write straight to the displayer | — | `widget/gauge.go:73-105` |
 | PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `png`, shared by every `png.Draw` and `png.Decode` call | program | `png/png.go:16` |
 | `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-29` |
-| Label text | caller's closure returns a string each draw | per draw | `widget/label.go:14`, `:60-64` |
+| Label text | caller's closure returns a string each draw | per draw | `widget/label.go:16`, `:77-81` |
 | `MultilineBase.lines` | widget; `SetLines` copies the slice of string headers (`append(m.lines[:0], …)`) | widget | `widget/multiline.go:71-73` |
 | `Log.lines` | widget; reserved to its capacity at setup (`reserve`), appending shifts the oldest line out in place | widget | `widget/multiline.go:195-201`, `:220-228` |
 | Multi-gauge pending/original | widget; fixed `[maxGaugeSegments]T` (4) arrays | widget | `widget/interactive_gauge.go:133-142` |

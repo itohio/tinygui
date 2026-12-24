@@ -67,7 +67,8 @@ hold -4252 -4412 -60 -60 0 0
 tabs 11848 10504 2792 2792 0 0
 chart 15472 14368 2712 2712 0 0
 canvas 8384 7520 0 0 0 0
-fit 36876 34492 8840 8840 0 0
+# fit: lowered, TG-FINDINGS-F07B-LAND-1225: Label.SetText keeps its string (no closure), -16 B on this pair (2368 to 2352 B; the line was already 16 B above the pair measured at c808fae, so it drops 32 B). Recorded at the code as it is.
+fit 36892 34540 8840 8840 0 0
 scaledfont 7056 5056 2712 2712 0 0
 row 35500 33724 8840 8840 0 0
 shift 8976 6704 2712 2712 0 0

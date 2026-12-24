@@ -19,7 +19,7 @@ Every widget and container. Part of [[architecture]]; the citations are checked 
 
 | Widget | Source | Binding | Input | Draw path | Tests |
 |---|---|---|---|---|---|
-| `Label` | `widget/label.go:11-96` | `NewFitLabel(font, text, colour)` is as big as its text (`Size` follows it); `func() string` provider; `SetText` wraps a string in a new closure (`:79-81`) | none (ESC deselect) | `ui.DrawText` (no allocation, glyph by glyph) at baseline `y+Height` (`:60-64`) | via `InteractiveLabelChoice` |
+| `Label` | `widget/label.go:13-121` | `NewFitLabel(font, text, colour)` is as big as its text (`Size` follows it); `func() string` provider; `SetText` keeps the string in the label, no allocation, cut at 65,535 bytes (`:98-105`) | none (ESC deselect) | `ui.DrawText` (no allocation, glyph by glyph) at baseline `y+Height` (`:77-81`) | via `InteractiveLabelChoice` |
 | `MultilineLabel` | `widget/multiline.go:161-168` | `SetLines([]string)` copies into own slice (`:71-73`) | none | `ui.DrawText` per visible line (`:96-133`) | none |
 | `Log` | `widget/multiline.go:173-228` | `Append(string)`; capacity reserved at construction/`SetCapacity`, once full the oldest line is shifted out in place, no allocation (`:220-228`) | none | as above | none |
 | `Separator` | `widget/separator.go:10-37` | colour field | none | `HLine`/`VLine` via `SetPixel` loop (`drawing.go:40-55`); does not use `LineDisplayer` | none |
