@@ -201,6 +201,8 @@ func (l *Log) reserve() {
 }
 
 // NewLog constructs a log view using the legacy constructor signature.
+//
+// Deprecated: use NewLogWithOptions (with WithMultilineFont and WithMultilineColor).
 func NewLog(width, lineHeight uint16, maxLines int, font tinyfont.Fonter, col color.RGBA) *Log {
 	return NewLogWithOptions(width, lineHeight, maxLines, WithMultilineFont(font), WithMultilineColor(col))
 }

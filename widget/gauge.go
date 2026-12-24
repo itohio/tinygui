@@ -33,19 +33,27 @@ func NewGauge[T Number](width, height uint16, value *T, min, max T, fg, bg color
 }
 
 // HorizontalGauge is kept for backwards compatibility and aliases Gauge.
+//
+// Deprecated: use Gauge.
 type HorizontalGauge[T Number] = Gauge[T]
 
 // VerticalGauge is kept for backwards compatibility and aliases Gauge.
+//
+// Deprecated: use Gauge.
 type VerticalGauge[T Number] = Gauge[T]
 
 // NewHorizontalGauge is NewGauge. The constructor does not choose the
 // orientation: Draw is horizontal when the width is at least the height.
+//
+// Deprecated: use NewGauge.
 func NewHorizontalGauge[T Number](width, height uint16, value *T, min, max T, fg, bg color.RGBA) *Gauge[T] {
 	return NewGauge(width, height, value, min, max, fg, bg)
 }
 
 // NewVerticalGauge is NewGauge, with the same rule: a gauge taller than wide
 // draws vertically, whichever constructor made it.
+//
+// Deprecated: use NewGauge.
 func NewVerticalGauge[T Number](width, height uint16, value *T, min, max T, fg, bg color.RGBA) *Gauge[T] {
 	return NewGauge(width, height, value, min, max, fg, bg)
 }
@@ -129,18 +137,26 @@ func NewMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colo
 }
 
 // HorizontalMultiGauge is retained as an alias of MultiGauge for compatibility.
+//
+// Deprecated: use MultiGauge.
 type HorizontalMultiGauge[T Number] = MultiGauge[T]
 
 // VerticalMultiGauge is retained as an alias of MultiGauge for compatibility.
+//
+// Deprecated: use MultiGauge.
 type VerticalMultiGauge[T Number] = MultiGauge[T]
 
 // NewHorizontalMultiGauge is NewMultiGauge; the orientation follows the size
 // (horizontal when the width is at least the height), not the constructor.
+//
+// Deprecated: use NewMultiGauge.
 func NewHorizontalMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colors []color.RGBA, background, foreground color.RGBA) *MultiGauge[T] {
 	return NewMultiGauge(width, height, min, max, values, colors, background, foreground)
 }
 
 // NewVerticalMultiGauge is NewMultiGauge, with the same size-driven orientation.
+//
+// Deprecated: use NewMultiGauge.
 func NewVerticalMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colors []color.RGBA, background, foreground color.RGBA) *MultiGauge[T] {
 	return NewMultiGauge(width, height, min, max, values, colors, background, foreground)
 }

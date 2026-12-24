@@ -181,3 +181,14 @@ func Example_migrateDialogHighlighted() {
 	fmt.Println(d.Highlighted()) // was d.Choice()
 	// Output: 0
 }
+
+// The orientation-named gauge constructors and NewLog are deprecated; each
+// replacement builds the same widget.
+func Example_migrateDeprecated() {
+	v := 40
+	g := widget.NewGauge(10, 40, &v, 0, 100, fb.Lit, fb.Dark) // was NewVerticalGauge: taller than wide, so vertical
+	log := widget.NewLogWithOptions(150, 11, 8,               // was NewLog(150, 11, 8, font, fb.Lit)
+		widget.WithMultilineFont(ui.DefaultFont), widget.WithMultilineColor(fb.Lit))
+	fmt.Println(g.Width, g.Height, log.Width)
+	// Output: 10 40 150
+}

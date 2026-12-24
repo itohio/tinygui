@@ -144,7 +144,7 @@ func (a *App) pageWidgets() ui.Widget {
 		ml,
 		widget.NewSeparator(100, 3, track),
 		widget.NewGauge[float32](100, 10, &a.curve[0], 0, 100, acc, track),
-		widget.NewVerticalGauge[float32](10, 40, &a.level, 0, 100, good, track),
+		widget.NewGauge[float32](10, 40, &a.level, 0, 100, good, track),
 		// the animated value: the arc and its percent label change every frame
 		widget.NewRing[float32](40, 40, &a.curve[0], 0, 100, theme,
 			widget.WithPercentLabel(), widget.WithCap(widget.RingCapRound), widget.WithThickness(6)),

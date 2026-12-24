@@ -241,6 +241,28 @@ d := widget.NewDialog(theme(), "Reset?", nil, []string{"No", "Yes"}, nil, nil)
 fmt.Println(d.Highlighted()) // was d.Choice()
 ```
 
+## Deprecated: orientation-named gauges and `NewLog`
+
+Nothing is removed in this release; these now carry a `// Deprecated:` comment,
+so `staticcheck` and `gopls` warn. The orientation of a gauge follows its size
+(horizontal when the width is at least the height), not the name of the
+constructor, so each pair builds the same widget as the one constructor.
+
+| deprecated | use |
+|---|---|
+| `widget.NewHorizontalGauge`, `widget.NewVerticalGauge`; types `HorizontalGauge`, `VerticalGauge` | `widget.NewGauge`; type `Gauge` |
+| `widget.NewHorizontalMultiGauge`, `widget.NewVerticalMultiGauge`; types `HorizontalMultiGauge`, `VerticalMultiGauge` | `widget.NewMultiGauge`; type `MultiGauge` |
+| `widget.NewHorizontalInteractiveGauge`, `widget.NewVerticalInteractiveGauge`; types `HorizontalInteractiveGauge`, `VerticalInteractiveGauge` | `widget.NewInteractiveGauge`; type `InteractiveGauge` |
+| `widget.NewHorizontalInteractiveMultiGauge`, `widget.NewVerticalInteractiveMultiGauge`; types `HorizontalInteractiveMultiGauge`, `VerticalInteractiveMultiGauge` | `widget.NewInteractiveMultiGauge`; type `InteractiveMultiGauge` |
+| `widget.NewLog(w, lineH, maxLines, font, col)` | `widget.NewLogWithOptions(w, lineH, maxLines, widget.WithMultilineFont(font), widget.WithMultilineColor(col))` |
+
+```go
+v := 40
+g := widget.NewGauge(10, 40, &v, 0, 100, fb.Lit, fb.Dark) // was NewVerticalGauge: taller than wide, so vertical
+log := widget.NewLogWithOptions(150, 11, 8, // was NewLog(150, 11, 8, font, fb.Lit)
+	widget.WithMultilineFont(ui.DefaultFont), widget.WithMultilineColor(fb.Lit))
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

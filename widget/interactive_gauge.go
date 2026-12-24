@@ -32,19 +32,27 @@ func NewInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOpti
 }
 
 // HorizontalInteractiveGauge is preserved for backwards compatibility.
+//
+// Deprecated: use InteractiveGauge.
 type HorizontalInteractiveGauge[T Number] = InteractiveGauge[T]
 
 // VerticalInteractiveGauge is preserved for backwards compatibility.
+//
+// Deprecated: use InteractiveGauge.
 type VerticalInteractiveGauge[T Number] = InteractiveGauge[T]
 
 // NewHorizontalInteractiveGauge is NewInteractiveGauge; the orientation follows
 // the size, not the constructor.
+//
+// Deprecated: use NewInteractiveGauge.
 func NewHorizontalInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveGauge[T] {
 	return NewInteractiveGauge(width, height, opts...)
 }
 
 // NewVerticalInteractiveGauge is NewInteractiveGauge; the orientation follows
 // the size, not the constructor.
+//
+// Deprecated: use NewInteractiveGauge.
 func NewVerticalInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveGauge[T] {
 	return NewInteractiveGauge(width, height, opts...)
 }
@@ -152,17 +160,25 @@ func NewInteractiveMultiGauge[T Number](width, height uint16, opts ...Interactiv
 }
 
 // HorizontalInteractiveMultiGauge is an alias for compatibility.
+//
+// Deprecated: use InteractiveMultiGauge.
 type HorizontalInteractiveMultiGauge[T Number] = InteractiveMultiGauge[T]
 
 // VerticalInteractiveMultiGauge is an alias for compatibility.
+//
+// Deprecated: use InteractiveMultiGauge.
 type VerticalInteractiveMultiGauge[T Number] = InteractiveMultiGauge[T]
 
 // NewHorizontalInteractiveMultiGauge wraps the new constructor.
+//
+// Deprecated: use NewInteractiveMultiGauge.
 func NewHorizontalInteractiveMultiGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveMultiGauge[T] {
 	return NewInteractiveMultiGauge(width, height, opts...)
 }
 
 // NewVerticalInteractiveMultiGauge wraps the new constructor.
+//
+// Deprecated: use NewInteractiveMultiGauge.
 func NewVerticalInteractiveMultiGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveMultiGauge[T] {
 	return NewInteractiveMultiGauge(width, height, opts...)
 }
