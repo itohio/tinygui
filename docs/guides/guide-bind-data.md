@@ -47,4 +47,4 @@ The returned string aliases the buffer; it's valid until the next `reset`, which
 
 - `NewInteractiveLabel` without `WithFormatter` uses `fmt.Sprintf("%v")` and decorates the selected value with `▲ ▼`, glyphs most tinyfont fonts don't have ([[findings]] F-10).
 - `InteractiveMultiGauge` holds at most 4 values (`widget/numeric.go:20`).
-- `Label.SetText` and `Icon.SetImage` allocate a new closure per call; call them on change, not per frame.
+- `Label.SetText` and `Icon.SetImage` keep the string and do not allocate, so they are safe to call while the app runs; a `Label` text longer than 65,535 bytes is cut to that.
