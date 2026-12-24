@@ -31,7 +31,9 @@ type InteractiveLabel[T Number] struct {
 	selecting bool
 }
 
-// NewInteractiveLabel constructs an interactive label using options.
+// NewInteractiveLabel constructs an interactive label using options. Unless
+// options say otherwise the range is 0 to 1 and both steps are 1, so set
+// WithRange (and WithSteps) or an integer label can only hold 0 or 1.
 func NewInteractiveLabel[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveLabel[T] {
 	l := &InteractiveLabel[T]{
 		min:       0,

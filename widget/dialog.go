@@ -12,7 +12,7 @@ const dialogPad = 6
 // Dialog is a box shown in an overlay (container.Overlay): a title, lines of
 // text and options to choose from.
 //
-//   - popup: no options; A, B or ESC close it (onCancel).
+//   - popup: no options; ENTER, ESC or BACK close it (onCancel).
 //   - modal dialog: a row of options such as OK / Cancel; LEFT/RIGHT or
 //     UP/DOWN move, ENTER chooses (onChoose(i)), ESC/BACK cancel.
 //   - choice question: more than two options, listed one per row.
@@ -87,7 +87,8 @@ func optionAt(th *ui.Theme, option string, i int, vertical bool, contentW, x int
 	return optRect{x: x, w: ui.TextWidth(th.Font, option) + 12}
 }
 
-// Selected option index.
+// Choice is the index of the highlighted option: the one ENTER would choose.
+// The chosen index itself is handed to the onChoose callback.
 func (d *Dialog) Choice() int { return d.sel }
 
 // SetParent is called by the host when it opens the dialog

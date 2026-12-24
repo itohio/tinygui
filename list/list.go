@@ -1,8 +1,7 @@
 // Package list is a windowed list of rows with a cursor: a menu, a parameter
-// list, a settings page. It is the boilerplate the lofi pedal wrote around
-// tinygui's Navigator (node, leaf and toggle rows, the window rule, the menu
-// and list drawing) and EasyRobot's demo menu (a wrapping cursor, boxed rows) as
-// one reusable widget.
+// list, a settings page. It has node, leaf and toggle rows, the window rule and
+// the menu and list drawing in one widget, with a wrapping cursor and boxed rows
+// as options.
 //
 // A List is a ui.Navigable, so ui.Navigator walks into nested lists: a row with a
 // Child shows the child list as its item. It draws only the rows in its window;
@@ -131,7 +130,7 @@ type RowStyle uint8
 
 const (
 	// RowInverted draws the rows as text on the background and inverts the
-	// cursor row (the pedal's menus).
+	// cursor row.
 	RowInverted RowStyle = iota
 	// RowBoxed draws every row as an outlined box, the cursor row filled with
 	// the text in the background colour (EasyRobot's demo menu).
@@ -144,13 +143,13 @@ const (
 type Metrics struct {
 	// Row selects the row look.
 	Row RowStyle
-	// RowH is the height of a row; Gap is the space between rows (RowBoxed);
+	// RowH is the height of a row; Gap is the space between rows (either style);
 	// TitleH the title bar above the rows (0: none, even with a Title).
 	RowH, Gap, TitleH int16
 	// Window is how many rows show at once (rows, not pixels).
 	Window int
 	// Lead is how many rows above the cursor stay in view: the window follows the
-	// cursor and keeps Lead rows above it (the pedal's rule is 1).
+	// cursor and keeps Lead rows above it.
 	Lead int
 	// Wrap makes the cursor go to the other end when it is moved past one; off,
 	// it stops at the ends.
@@ -161,7 +160,8 @@ type Metrics struct {
 	// x where the value's right edge sits.
 	Pad, TextX, TextBase, ValueRight int16
 	// Scrollbar places the scrollbar, whose thumb is at X and track Height (0:
-	// no scrollbar). The cursor row is inverted up to X-1.
+	// no scrollbar). The rows are X-1 wide, so the cursor row is inverted up to
+	// the column before the scrollbar.
 	Scrollbar draw.ScrollbarStyle
 	// IconDY moves every row's icon down by this many pixels from the centred
 	// place, y+(RowH-h)/2 for an icon h rows high (0: centred as before). 1 gives
@@ -315,8 +315,9 @@ func (l *List) drawRow(c fb.Canvas, r *Row, x, y, w int16, cursor bool) {
 }
 
 // Interact implements ui.Widget: NEXT and PREV move the cursor (it stops at the
-// ends, or wraps with Metrics.Wrap), ENTER runs a Do row or a Back row. ENTER on a
-// Child row is the navigator's: it opens the child as the list's item.
+// ends, or wraps with Metrics.Wrap; it returns true at an end too), ENTER runs a
+// Do row or a Back row. ENTER on a Child row is the navigator's: it opens the
+// child as the list's item. A list with no rows handles nothing.
 func (l *List) Interact(cmd ui.UserCommand) bool {
 	n := len(l.rows)
 	if n == 0 {
@@ -385,5 +386,5 @@ func (l *List) Child(i int) ui.Widget {
 func (l *List) Top() int { return l.top }
 
 // Reset puts the cursor and the window back on the first row
-// (the pedal does it when the idle timeout returns to the main screen).
+// (for example when an idle timeout returns to the main screen).
 func (l *List) Reset() { l.idx, l.top = 0, 0 }

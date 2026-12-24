@@ -38,7 +38,9 @@ func (l *Label) Size() (uint16, uint16) {
 	return l.Width, l.Height
 }
 
-// NewLabel constructs a label of fixed size, font, and colour.
+// NewLabel constructs a label of fixed size, font, and colour. A nil font is
+// tinyfont.TomThumb (not ui.DefaultFont or a theme font) and a nil text shows
+// nothing.
 func NewLabel(w, h uint16, font tinyfont.Fonter, text func() string, color color.RGBA) *Label {
 	if font == nil {
 		font = &tinyfont.TomThumb

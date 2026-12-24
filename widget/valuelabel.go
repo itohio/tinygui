@@ -14,9 +14,9 @@ type Format struct {
 	Decimals uint8
 	// Plus writes a + before zero and positive values.
 	Plus bool
-	// Width is the least width of the number with its sign, padded with spaces
-	// on the left so a changing value does not move its unit. The prefix and the
-	// suffix are outside it.
+	// Width is the least width, in characters (not pixels), of the number with
+	// its sign and decimal point, padded with spaces on the left so a changing
+	// value does not move its unit. The prefix and the suffix are outside it.
 	Width uint8
 	// Prefix and Suffix surround the number ("T=", " C").
 	Prefix, Suffix string

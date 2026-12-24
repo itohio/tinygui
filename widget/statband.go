@@ -19,7 +19,8 @@ type statBandConfig struct {
 }
 
 // WithBandAlpha sets how opaque the band is over the zone and the background
-// (0..255; the default is 102, about 40 %).
+// (0..255; the default is 102, about 40 %). 0 also means the default: a fully
+// transparent band cannot be asked for.
 func WithBandAlpha(a uint8) StatBandOption {
 	return func(c *statBandConfig) { c.alpha = a }
 }

@@ -69,6 +69,8 @@ func (t *Toggle) Activate() bool {
 	return true
 }
 
+// Interact flips the toggle on ENTER, LEFT and RIGHT; anything else goes to
+// WidgetBase.Interact.
 func (t *Toggle) Interact(cmd ui.UserCommand) bool {
 	switch cmd {
 	case ui.ENTER, ui.LEFT, ui.RIGHT:

@@ -38,12 +38,14 @@ type HorizontalGauge[T Number] = Gauge[T]
 // VerticalGauge is kept for backwards compatibility and aliases Gauge.
 type VerticalGauge[T Number] = Gauge[T]
 
-// NewHorizontalGauge constructs a gauge using horizontal defaults.
+// NewHorizontalGauge is NewGauge. The constructor does not choose the
+// orientation: Draw is horizontal when the width is at least the height.
 func NewHorizontalGauge[T Number](width, height uint16, value *T, min, max T, fg, bg color.RGBA) *Gauge[T] {
 	return NewGauge(width, height, value, min, max, fg, bg)
 }
 
-// NewVerticalGauge constructs a gauge using vertical defaults.
+// NewVerticalGauge is NewGauge, with the same rule: a gauge taller than wide
+// draws vertically, whichever constructor made it.
 func NewVerticalGauge[T Number](width, height uint16, value *T, min, max T, fg, bg color.RGBA) *Gauge[T] {
 	return NewGauge(width, height, value, min, max, fg, bg)
 }
@@ -130,12 +132,13 @@ func NewMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colo
 type HorizontalMultiGauge[T Number] = MultiGauge[T]
 type VerticalMultiGauge[T Number] = MultiGauge[T]
 
-// NewHorizontalMultiGauge constructs a multivalue gauge sized for horizontal layouts.
+// NewHorizontalMultiGauge is NewMultiGauge; the orientation follows the size
+// (horizontal when the width is at least the height), not the constructor.
 func NewHorizontalMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colors []color.RGBA, background, foreground color.RGBA) *MultiGauge[T] {
 	return NewMultiGauge(width, height, min, max, values, colors, background, foreground)
 }
 
-// NewVerticalMultiGauge constructs a multivalue gauge sized for vertical layouts.
+// NewVerticalMultiGauge is NewMultiGauge, with the same size-driven orientation.
 func NewVerticalMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colors []color.RGBA, background, foreground color.RGBA) *MultiGauge[T] {
 	return NewMultiGauge(width, height, min, max, values, colors, background, foreground)
 }

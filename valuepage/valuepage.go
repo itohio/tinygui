@@ -1,11 +1,10 @@
 // Package valuepage is the "set one value" screen: a dial, the number in big
-// digits, a label and unit, and the ends of the scale. The lofi pedal drew five
-// of them by hand.
+// digits, a label and unit, and the ends of the scale.
 //
 // A page is set by turning the control (NEXT and PREV); the value is applied at
 // once, live, and BACK (the navigator's) leaves it keeping the value. ENTER calls
-// Confirm, for a page that wants to save or move on. There is no cancel: no
-// screen of the pedal has one.
+// Confirm, for a page that wants to save or move on. There is no cancel: leaving
+// is the navigator's, and the value was applied already.
 //
 // The page draws on the display of its context, which must be an fb.Canvas.
 //
@@ -25,7 +24,9 @@ import (
 // Layout places the parts of a page, in pixels from the page's top-left. The
 // zero Layout is not "everywhere at 0": the page lays itself out from the
 // context size (dial left, number right, label and unit under it); on 128 by 64
-// that is Compact. Set a Layout only to override. A Scale below 1 is 3.
+// that is Compact. A Layout that is not the zero value is used as it is, field
+// by field (there is no partial override: Layout{Scale: 2} puts every part at
+// 0, 0). A Scale below 1 is 3.
 type Layout struct {
 	DialX, DialY          int16 // the dial's centre
 	NumberX, NumberY      int16 // top-left of the big number
@@ -33,7 +34,7 @@ type Layout struct {
 	Scale                 int16 // big-digit scale
 }
 
-// Compact is the layout of a 128 by 64 OLED (the pedal's MAIN screen).
+// Compact is the layout of a 128 by 64 OLED.
 var Compact = Layout{DialX: 36, DialY: 40, NumberX: 70, NumberY: 16, LabelX: 70, LabelY: 58, UnitY: 46, Scale: 3}
 
 // auto lays a page out in a w by h context: Compact on 128 by 64.
@@ -66,7 +67,8 @@ type Spec struct {
 	// strings). A func because a title can change with a setting. nil: no title.
 	Header func() (icon draw.Bitmap1, name string)
 
-	// Value returns the current value and its maximum. Required.
+	// Value returns the current value and the top of its range (the dial's and
+	// the scale's maximum). Required.
 	Value func() (v, top int)
 	// Step changes the value by delta detents and reports whether it moved.
 	// Required unless ReadOnly.
@@ -76,7 +78,8 @@ type Spec struct {
 	// Confirm is called on ENTER (leave the page keeping the value); nil does nothing.
 	Confirm func()
 
-	// W and H are the page size; zero is 128 by 64.
+	// W and H are the page widget's own size (Size); if either is zero both are
+	// 128 by 64. Draw lays the parts out from the context's size, not from these.
 	W, H uint16
 	// Layout places the parts; the zero value lays them out from the context.
 	Layout Layout
@@ -88,8 +91,9 @@ type Spec struct {
 	Font tinyfont.Fonter
 	// Digits is the big-digit font; nil uses draw.Digits5x7.
 	Digits *draw.BlockFont
-	// Format appends the number to dst, which has room for 16 bytes (a longer
-	// result is cut); nil is IntFormat. With Sign set it is given |v|.
+	// Format appends the number to dst, which has room for 16 bytes. A longer
+	// result is cut to 16, but building it allocates, so keep it within 16; nil
+	// is IntFormat. With Sign set it is given |v|.
 	Format func(dst []byte, v int) []byte
 	// Sign draws the sign of the value as its own glyph left of the number, so the
 	// digits stay at the same x whatever the sign (see SignMode). The zero value
@@ -277,8 +281,9 @@ func signGlyph(m SignMode, v int) byte {
 }
 
 // Interact implements ui.Widget: NEXT and PREV call Step(+1 or -1) and are
-// handled (also at the end of the range); ENTER calls Confirm. A read-only page
-// handles neither. The value is live: there is nothing to apply.
+// handled (also at the end of the range); ENTER calls Confirm and is handled
+// only when Confirm is set. A read-only page ignores NEXT and PREV; ENTER still
+// calls Confirm. The value is live: there is nothing to apply.
 func (p *Page) Interact(cmd ui.UserCommand) bool {
 	switch cmd {
 	case ui.NEXT, ui.PREV:

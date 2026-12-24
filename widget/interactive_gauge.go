@@ -24,7 +24,9 @@ type InteractiveGauge[T Number] struct {
 // InteractiveGaugeOption configures the interactive gauge.
 type InteractiveGaugeOption[T Number] func(*InteractiveGauge[T])
 
-// NewInteractiveGauge constructs an interactive gauge using layout-driven orientation.
+// NewInteractiveGauge constructs an interactive gauge whose orientation follows
+// its size. Unless options say otherwise the range is 0 to 1 and both steps are
+// 1, so set WithRange (and WithSteps) for any other range.
 func NewInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveGauge[T] {
 	g := &InteractiveGauge[T]{
 		min:       0,
@@ -50,12 +52,14 @@ type HorizontalInteractiveGauge[T Number] = InteractiveGauge[T]
 // VerticalInteractiveGauge is preserved for backwards compatibility.
 type VerticalInteractiveGauge[T Number] = InteractiveGauge[T]
 
-// NewHorizontalInteractiveGauge wraps NewInteractiveGauge for compatibility.
+// NewHorizontalInteractiveGauge is NewInteractiveGauge; the orientation follows
+// the size, not the constructor.
 func NewHorizontalInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveGauge[T] {
 	return NewInteractiveGauge(width, height, opts...)
 }
 
-// NewVerticalInteractiveGauge wraps NewInteractiveGauge for compatibility.
+// NewVerticalInteractiveGauge is NewInteractiveGauge; the orientation follows
+// the size, not the constructor.
 func NewVerticalInteractiveGauge[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveGauge[T] {
 	return NewInteractiveGauge(width, height, opts...)
 }
