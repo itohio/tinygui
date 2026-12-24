@@ -354,7 +354,7 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 // (WithMicros): use TickUs.
 func (d *Detector) Tick(nowMs uint32) {
 	if d.us {
-		panic("gesture.Detector.Tick: the Detector counts in microseconds, use TickUs")
+		panic("gesture: wrong clock unit")
 	}
 	d.tick(nowMs)
 }
@@ -364,7 +364,7 @@ func (d *Detector) Tick(nowMs uint32) {
 // that counts in milliseconds.
 func (d *Detector) TickUs(nowUs uint32) {
 	if !d.us {
-		panic("gesture.Detector.TickUs: the Detector counts in milliseconds, use Tick or build it with WithMicros")
+		panic("gesture: wrong clock unit")
 	}
 	d.tick(nowUs)
 }
