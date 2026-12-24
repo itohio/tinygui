@@ -35,11 +35,11 @@ The library has no static RAM except the 1 536 B PNG line buffer, linked only wi
 |---|---|---|---|
 | Framebuffer | none: TinyGUI never allocates one; widgets write straight to the displayer | — | `widget/gauge.go:65-97` |
 | PNG decode line buffer `[3*256]uint16` (1.5 KB) | package global in `png`, shared by every `png.Draw` and `png.Decode` call | program | `png/png.go:16` |
-| `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-30` |
+| `Bitmap16/8` pixels | caller; widget keeps the slice reference, never copies | caller's | `widget/bitmap.go:8-29` |
 | Label text | caller's closure returns a string each draw | per draw | `widget/label.go:14`, `:60-64` |
 | `MultilineBase.lines` | widget; `SetLines` copies the slice of string headers (`append(m.lines[:0], …)`) | widget | `widget/multiline.go:71-73` |
-| `Log.lines` | widget; reserved to its capacity at setup (`reserve`), appending shifts the oldest line out in place | widget | `widget/multiline.go:195-202`, `:218-226` |
-| Multi-gauge pending/original | widget; fixed `[maxGaugeSegments]T` (4) arrays | widget | `widget/interactive_gauge.go:213-214` |
+| `Log.lines` | widget; reserved to its capacity at setup (`reserve`), appending shifts the oldest line out in place | widget | `widget/multiline.go:195-201`, `:218-226` |
+| Multi-gauge pending/original | widget; fixed `[maxGaugeSegments]T` (4) arrays | widget | `widget/interactive_gauge.go:131-132` |
 | Ring percent label and arc cache | widget; fixed `[4]byte` ("100%"), the arc-raster geometry (integer radii, Q14 edge vectors, cap centres) and a row-run painter as struct fields, recomputed in place when the value or size changes | widget | `widget/ring.go`, `widget/arcraster.go` |
 | `StatBand` history | widget; a ring buffer of `width` columns of 3 bytes (mean row, band half-height, state), allocated in `NewStatBand` (162 columns: 486 B; six strips: under 3 KB), written by `Push` with a head index, read across the wrap by `Draw`; the 2×3 blended band colours (+ the newest column's) precomputed at construction | widget | `widget/statband.go` |
 | Container visibility record | container, `visible []int8` and `shown []ui.Widget`, one entry per child, sized in `New` | container | `container/base.go:23-30`, `:423-434` |
