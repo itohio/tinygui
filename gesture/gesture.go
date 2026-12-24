@@ -91,7 +91,9 @@ const (
 	// QueueLen is the size of the output ring.
 	QueueLen = 8
 
-	// DefaultLongMs and DefaultDoubleMs are the times New uses without options.
+	// DefaultLongMs and DefaultDoubleMs are the times New uses without options:
+	// a press this long is a Long, and a second press within this long of the
+	// first release makes a Double.
 	DefaultLongMs   = 600
 	DefaultDoubleMs = 300
 )

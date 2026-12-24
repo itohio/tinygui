@@ -128,8 +128,10 @@ func NewMultiGauge[T Number](width, height uint16, min, max T, values *[]T, colo
 	}
 }
 
-// HorizontalMultiGauge and VerticalMultiGauge are retained as aliases for compatibility.
+// HorizontalMultiGauge is retained as an alias of MultiGauge for compatibility.
 type HorizontalMultiGauge[T Number] = MultiGauge[T]
+
+// VerticalMultiGauge is retained as an alias of MultiGauge for compatibility.
 type VerticalMultiGauge[T Number] = MultiGauge[T]
 
 // NewHorizontalMultiGauge is NewMultiGauge; the orientation follows the size

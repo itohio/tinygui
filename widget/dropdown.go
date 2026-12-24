@@ -29,6 +29,7 @@ func NewDropdown(w uint16, th *ui.Theme, options []string, index *int, onChange 
 	return d
 }
 
+// Draw draws the box with the chosen option.
 func (d *Dropdown) Draw(ctx ui.Context) {
 	disp := ctx.D()
 	d.x, d.y = ctx.DisplayPos()
@@ -90,6 +91,7 @@ func (d *Dropdown) SetEnabled(on bool) { d.disabled = !on }
 // Enabled implements ui.EnableState.
 func (d *Dropdown) Enabled() bool { return !d.disabled }
 
+// Interact opens the list on ENTER; any other command is not handled.
 func (d *Dropdown) Interact(cmd ui.UserCommand) bool {
 	if cmd == ui.ENTER {
 		return d.Open()

@@ -58,6 +58,8 @@ func (f *RGB565) Clip() (x, y, w, h int16) { return 0, f.Y0, f.W, f.H }
 // Size reports the full screen, not the band.
 func (f *RGB565) Size() (int16, int16) { return f.W, f.ScreenH }
 
+// SetPixel sets the pixel at screen position x, y; a pixel outside the band is
+// ignored.
 func (f *RGB565) SetPixel(x, y int16, c color.RGBA) {
 	y -= f.Y0
 	if x < 0 || y < 0 || x >= f.W || y >= f.H {
@@ -94,6 +96,7 @@ func (f *RGB565) clip(x, y, w, h int16) (int, int, int, int, bool) {
 	return x0, y0, x1, y1, x0 < x1 && y0 < y1
 }
 
+// FillRectangle fills a screen rectangle with c, clipped to the band.
 func (f *RGB565) FillRectangle(x, y, w, h int16, c color.RGBA) error {
 	x0, y0, x1, y1, ok := f.clip(x, y, w, h)
 	if !ok {
@@ -110,6 +113,9 @@ func (f *RGB565) FillRectangle(x, y, w, h int16, c color.RGBA) error {
 	return nil
 }
 
+// FillRectangleWithBuffer draws w*h colours from buf, row by row, at x, y; a pixel
+// outside the band is ignored. It returns ErrShortBuffer when buf is shorter
+// than w*h.
 func (f *RGB565) FillRectangleWithBuffer(x, y, w, h int16, buf []color.RGBA) error {
 	if int(w)*int(h) > len(buf) {
 		return ErrShortBuffer
@@ -130,6 +136,7 @@ func (f *RGB565) FillScreen(c color.RGBA) {
 	}
 }
 
+// DrawFastHLine fills the line from x0 to x1 (either order, both included) on row y.
 func (f *RGB565) DrawFastHLine(x0, x1, y int16, c color.RGBA) {
 	if x1 < x0 {
 		x0, x1 = x1, x0
@@ -137,6 +144,7 @@ func (f *RGB565) DrawFastHLine(x0, x1, y int16, c color.RGBA) {
 	_ = f.FillRectangle(x0, y, x1-x0+1, 1, c)
 }
 
+// DrawFastVLine fills the line from y0 to y1 (either order, both included) in column x.
 func (f *RGB565) DrawFastVLine(x, y0, y1 int16, c color.RGBA) {
 	if y1 < y0 {
 		y0, y1 = y1, y0

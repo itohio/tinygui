@@ -56,6 +56,7 @@ func NewLabel(w, h uint16, font tinyfont.Fonter, text func() string, color color
 	}
 }
 
+// Draw draws the text.
 func (l *Label) Draw(ctx ui.Context) {
 	x, y := ctx.DisplayPos()
 	_, h := l.Size()

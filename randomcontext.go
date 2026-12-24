@@ -52,6 +52,8 @@ func (c *RandomContext) Move() {
 	c.lastTime = time.Now()
 }
 
+// Clone moves the context if its time has come (Move), then clones it like
+// ContextImpl.Clone.
 func (c *RandomContext) Clone(widget Widget, w, h uint16) Context {
 	c.Move()
 	return c.ContextImpl.Clone(widget, w, h)

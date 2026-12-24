@@ -59,6 +59,7 @@ func WithArranger[T ui.Widget](a layout.Arranger) Option[T] {
 // Len and SizeAt let arrangers read the children's sizes (layout.Sizes).
 func (c *Base[T]) Len() int { return len(c.Items) }
 
+// SizeAt is the size of child i; with Len it makes the container a layout.Sizes.
 func (c *Base[T]) SizeAt(i int) (uint16, uint16) { return c.Items[i].Size() }
 
 // Hint is the size the children need: what the arranger measures for them

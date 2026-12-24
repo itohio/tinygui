@@ -81,6 +81,7 @@ func (c *Chart) row(v int, h int16) int16 {
 	return int16(min(max(r, 0), int(h-1)))
 }
 
+// Draw draws the grid, the axes, the labels and every series.
 func (c *Chart) Draw(ctx ui.Context) {
 	d := ctx.D()
 	ox, oy := ctx.DisplayPos()

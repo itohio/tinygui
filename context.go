@@ -46,17 +46,35 @@ func NewContext(d drivers.Displayer, w, h uint16, x, y int16) ContextImpl {
 	}
 }
 
-func (c *ContextImpl) D() drivers.Displayer     { return c.d }
-func (c *ContextImpl) Widget() Widget           { return c.widget }
-func (c *ContextImpl) Size() (W, H uint16)      { return c.w, c.h }
-func (c *ContextImpl) Start() (X, Y int16)      { return c.x, c.y }
-func (c *ContextImpl) Pos() (X, Y int16)        { return c.posX, c.posY }
+// D is the display the context draws on.
+func (c *ContextImpl) D() drivers.Displayer { return c.d }
+
+// Widget is the widget the context was made for (nil for a root context).
+func (c *ContextImpl) Widget() Widget { return c.widget }
+
+// Size is the size of the context's box.
+func (c *ContextImpl) Size() (W, H uint16) { return c.w, c.h }
+
+// Start is the context's origin on the display.
+func (c *ContextImpl) Start() (X, Y int16) { return c.x, c.y }
+
+// Pos is the cursor, relative to the origin: where the next child goes.
+func (c *ContextImpl) Pos() (X, Y int16) { return c.posX, c.posY }
+
+// DisplayPos is the cursor on the display: the origin plus Pos. A widget draws
+// from here.
 func (c *ContextImpl) DisplayPos() (X, Y int16) { return c.posX + c.x, c.posY + c.y }
+
+// AddPos moves the cursor by dx, dy without a bounds check and returns it.
 func (c *ContextImpl) AddPos(dx, dy int16) (X, Y int16) {
 	c.posX += dx
 	c.posY += dy
 	return c.Pos()
 }
+
+// SetPos puts the cursor at x, y (relative to the origin) and returns true. It
+// returns false and leaves the cursor where it was when x or y is negative or
+// beyond the context's width or height.
 func (c *ContextImpl) SetPos(x, y int16) bool {
 	if x > int16(c.w) || y > int16(c.h) || x < 0 || y < 0 {
 		return false

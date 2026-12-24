@@ -40,6 +40,7 @@ func (s *Scope) y(v int) int16 {
 	return int16(min(max(r, 0), h))
 }
 
+// Draw draws the grid, the trace and the trigger ticks.
 func (s *Scope) Draw(ctx ui.Context) {
 	d := ctx.D()
 	x0, y0 := ctx.DisplayPos()

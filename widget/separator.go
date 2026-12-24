@@ -20,6 +20,7 @@ func NewSeparator(width, height uint16, color color.RGBA) *Separator {
 	}
 }
 
+// Draw draws the line.
 func (s *Separator) Draw(ctx ui.Context) {
 	d := ctx.D()
 	if d == nil {

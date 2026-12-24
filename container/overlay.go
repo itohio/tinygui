@@ -91,6 +91,7 @@ func (o *Overlay) Top() ui.Widget {
 	return o.layers[o.n-1].w
 }
 
+// Draw draws the base, then every open layer over it.
 func (o *Overlay) Draw(ctx ui.Context) {
 	w, h := o.Size()
 	o.Base.Draw(ui.ChildContext(ctx, &o.ctx, o.Base, w, h))

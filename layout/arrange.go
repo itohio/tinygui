@@ -36,8 +36,11 @@ type Measurer interface {
 type Align uint8
 
 const (
+	// Start places at the start of the axis: left, or top.
 	Start Align = iota
+	// Center centres on the axis.
 	Center
+	// End places at the end of the axis: right, or bottom.
 	End
 	// SpaceBetween spreads the free space evenly between children. Only
 	// Line.Main without weights and Wrap.Main do it; everywhere else (weighted
@@ -102,6 +105,7 @@ func (l *Line) weight(i int) int16 {
 	return 0
 }
 
+// Arrange implements Arranger: see Line.
 func (l *Line) Arrange(w, h uint16, items Sizes, out []Rect) {
 	n := items.Len()
 	if n == 0 {
@@ -185,6 +189,7 @@ type Wrap struct {
 	Main, Cross, Block Align
 }
 
+// Arrange implements Arranger: see Wrap.
 func (f *Wrap) Arrange(w, h uint16, items Sizes, out []Rect) {
 	n := items.Len()
 	// pass 1: total height, to place the block
@@ -242,6 +247,7 @@ type Table struct {
 	H, V       Align
 }
 
+// Arrange implements Arranger: see Table.
 func (t *Table) Arrange(w, h uint16, items Sizes, out []Rect) {
 	n := items.Len()
 	cols := max(t.Cols, 1)
@@ -294,6 +300,7 @@ type Anchor struct {
 	DX, DY int16
 }
 
+// Arrange implements Arranger: see Anchor.
 func (a *Anchor) Arrange(w, h uint16, items Sizes, out []Rect) {
 	for i := range items.Len() {
 		cw, ch := items.SizeAt(i)

@@ -18,6 +18,7 @@ type Icon struct {
 	decodes int    // number of decodes (diagnostics, tests)
 }
 
+// Draw blits the decoded icon, decoding it first when the image changed.
 func (w *Icon) Draw(ctx ui.Context) {
 	bmp, ok := ctx.D().(ui.BitmapDisplayer)
 	if !ok {

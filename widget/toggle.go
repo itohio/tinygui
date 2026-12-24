@@ -41,6 +41,7 @@ func NewToggle(w, h uint16, font tinyfont.Fonter, text color.RGBA, onLabel, offL
 	}
 }
 
+// Draw draws the toggle in its on or off look.
 func (t *Toggle) Draw(ctx ui.Context) {
 	d := ctx.D()
 	if d == nil {

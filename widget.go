@@ -4,20 +4,34 @@ package ui
 type UserCommand byte
 
 const (
+	// IDLE is no command: nothing happened.
 	IDLE UserCommand = iota
+	// UP, DOWN, LEFT and RIGHT are the four directions of a pad or the keys of a
+	// keyboard.
 	UP
 	DOWN
 	LEFT
 	RIGHT
+	// NEXT and PREV step forward and back through items or values: a turn of an
+	// encoder, one detent each.
 	NEXT
 	PREV
+	// ENTER confirms, activates or opens the item that has the cursor.
 	ENTER
+	// ESC cancels: it leaves an edit (a value editor reverts) and clears the
+	// selection.
 	ESC
+	// BACK goes up one level: the navigator's Back.
 	BACK
+	// DEL deletes (a character, an entry).
 	DEL
+	// RESET puts a value back to its default.
 	RESET
+	// SAVE and LOAD store and recall a setting or a preset.
 	SAVE
 	LOAD
+	// LONG_UP to LONG_RESET are the long press of the key of the same name,
+	// as gesture.Long and input.Map produce them.
 	LONG_UP
 	LONG_DOWN
 	LONG_LEFT
@@ -27,9 +41,12 @@ const (
 	LONG_BACK
 	LONG_DEL
 	LONG_RESET
+	// USER is the first code an application may define for its own commands:
+	// USER, USER+1, and so on up to 255.
 	USER UserCommand = 64
 )
 
+// Sizer is anything with a size in pixels: the room a widget has now.
 type Sizer interface {
 	Size() (width, height uint16)
 }
@@ -160,11 +177,23 @@ func NewWidgetBase(width, height uint16) WidgetBase {
 	}
 }
 
-func (c *WidgetBase) Parent() Widget          { return c.parent }
+// Parent returns the widget this one was put in (set by its container), or nil.
+func (c *WidgetBase) Parent() Widget { return c.parent }
+
+// SetParent records the widget this one was put in; containers call it.
 func (c *WidgetBase) SetParent(widget Widget) { c.parent = widget }
-func (c *WidgetBase) SetSelected(s bool)      { c.selected = s }
-func (c *WidgetBase) Selected() bool          { return c.selected }
-func (c *WidgetBase) Size() (uint16, uint16)  { return c.Width, c.Height }
+
+// SetSelected sets whether the widget holds the cursor.
+func (c *WidgetBase) SetSelected(s bool) { c.selected = s }
+
+// Selected reports whether the widget holds the cursor.
+func (c *WidgetBase) Selected() bool { return c.selected }
+
+// Size returns Width and Height.
+func (c *WidgetBase) Size() (uint16, uint16) { return c.Width, c.Height }
+
+// Interact handles only ESC, which it consumes (returns true) after clearing the
+// selection; every other command is left to the embedding widget (false).
 func (c *WidgetBase) Interact(cmd UserCommand) bool {
 	if cmd != ESC {
 		return false

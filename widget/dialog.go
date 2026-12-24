@@ -107,6 +107,8 @@ func (d *Dialog) close() {
 	}
 }
 
+// Interact moves the highlight (UP, LEFT, PREV and DOWN, RIGHT, NEXT), chooses
+// with ENTER and cancels with ESC or BACK; see the type for what each calls.
 func (d *Dialog) Interact(cmd ui.UserCommand) bool {
 	switch cmd {
 	case ui.UP, ui.LEFT, ui.PREV:
@@ -134,6 +136,7 @@ func (d *Dialog) Interact(cmd ui.UserCommand) bool {
 	return true
 }
 
+// Draw draws the box, the title, the lines and the options.
 func (d *Dialog) Draw(ctx ui.Context) {
 	disp := ctx.D()
 	x, y := ctx.DisplayPos()

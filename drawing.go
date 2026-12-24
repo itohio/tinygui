@@ -6,16 +6,21 @@ import (
 	"tinygo.org/x/drivers"
 )
 
+// BitmapDisplayer is a display that takes a bitmap of RGB565 (or 8-bit) pixels in
+// one call; widgets use it when the display has it.
 type BitmapDisplayer interface {
 	DrawRGBBitmap(x int16, y int16, data []uint16, w int16, h int16) error
 	DrawRGBBitmap8(x int16, y int16, data []uint8, w int16, h int16) error
 }
 
+// LineDisplayer is a display with fast horizontal and vertical lines.
 type LineDisplayer interface {
 	DrawFastHLine(x0 int16, x1 int16, y int16, c color.RGBA)
 	DrawFastVLine(x int16, y0 int16, y1 int16, c color.RGBA)
 }
 
+// RectangleDisplayer is a display that fills a rectangle (or the whole screen)
+// in one call; ui.FillRect uses it when the display has it.
 type RectangleDisplayer interface {
 	FillRectangle(x int16, y int16, width int16, height int16, c color.RGBA) error
 	FillRectangleWithBuffer(x int16, y int16, width int16, height int16, buffer []color.RGBA) error

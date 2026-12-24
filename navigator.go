@@ -21,8 +21,12 @@ func (p Path) Current() Widget {
 type NavigatorEventType byte
 
 const (
+	// NavigatorEventFocusChanged: the selection moved, or a level was entered or
+	// left.
 	NavigatorEventFocusChanged NavigatorEventType = iota
+	// NavigatorEventActivated: Enter made a widget active (edit mode).
 	NavigatorEventActivated
+	// NavigatorEventDeactivated: Back was called (see Navigator.Back).
 	NavigatorEventDeactivated
 	// NavigatorEventActed: Enter on an Activator, which acted at once (a list
 	// opened, a toggle flipped); nothing was left active
@@ -63,6 +67,10 @@ type NavigatorObserver interface {
 // reports live in fixed arrays, so navigating never allocates.
 const MaxNavDepth = 8
 
+// Navigator moves a focus through a tree of Navigable containers: Next, Prev
+// and Focus move the selection in the current container, Enter makes an item
+// active or goes into a Navigable child, Back leaves. It keeps its stack and
+// paths in fixed arrays, so navigating allocates nothing.
 type Navigator struct {
 	stack     [MaxNavDepth]Navigable
 	depth     int
@@ -81,6 +89,8 @@ func NewNavigator(root Navigable) *Navigator {
 	return n
 }
 
+// AddObserver registers obs to hear every NavigatorEvent. Setup only: it
+// appends to the observer list.
 func (n *Navigator) AddObserver(obs NavigatorObserver) {
 	n.observers = append(n.observers, obs)
 }
@@ -113,6 +123,8 @@ func (n *Navigator) Next() bool {
 	return n.focusExact(target)
 }
 
+// Prev moves focus to the previous selectable widget in the current container;
+// false when there is none.
 func (n *Navigator) Prev() bool {
 	if n.blocked() {
 		return false

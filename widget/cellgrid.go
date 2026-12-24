@@ -57,6 +57,7 @@ func NewCellGrid(cols, rows int, pitch, gap uint8, shape CellShape, cells []uint
 	}
 }
 
+// Draw draws the cells, one dot per cell in the palette colour of its index.
 func (g *CellGrid) Draw(ctx ui.Context) {
 	d := ctx.D()
 	x0, y0 := ctx.DisplayPos()
