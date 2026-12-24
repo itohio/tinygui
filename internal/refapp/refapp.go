@@ -1,10 +1,9 @@
 // Package refapp is a reference app over every part of TinyGUI — widgets,
 // containers, layouts, navigation, pages, overlays, animation, text — used
-// to prove the library allocates nothing after setup (owner: "tinygui itself
-// should be 0 allocations (setup does not count)"; it must run with the
-// garbage collector disabled). Its tests run under `go test` and under
-// `tinygo test -gc=leaking`; cmd/refsoak is the same soak as a program for
-// `tinygo build -print-allocs`.
+// to prove the library allocates nothing after setup (setup does not count; it
+// must run with the garbage collector disabled). Its tests run under `go test`
+// and under `tinygo test -gc=leaking`; cmd/refsoak is the same soak as a program
+// for `tinygo build -print-allocs`.
 //
 // It uses only plain `testing` (no testify) so TinyGo can run it.
 package refapp

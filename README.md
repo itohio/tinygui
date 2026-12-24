@@ -99,6 +99,7 @@ On the board it is `tinygo build -target=m5stick-c -tags=m5stickc ./examples/hel
 | `cmd/png2bin` | prints a PNG as a Go RGB565 array for the bitmap widgets |
 
 The guides are in `docs/guides`: first screen, binding data, binding input, porting to a board.
+To move a program to a newer version, `docs/MIGRATING.md` lists every change that stops a build, old call and new.
 
 ## Articles
 
