@@ -17,7 +17,7 @@ Task-first notes for an app author. Each one is short, gives code that was compi
 
 | Guide | Job |
 |---|---|
-| [[guide-first-screen]] | display → widgets → container → navigator → loop |
+| [[guide-first-screen]] | display → widgets → container → navigator → loop; the argument order of the widget, container and context constructors |
 | [[guide-bind-data]] | pointers, closures, the pending-copy commit model, text without allocations |
 | [[guide-bind-input]] | buttons → `UserCommand` → navigator, today's glue explained |
 | [[guide-port-to-board]] | adapt a display to `drivers.Displayer`, build tags, host preview, sizes |

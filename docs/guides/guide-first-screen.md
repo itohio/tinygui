@@ -94,6 +94,54 @@ row := container.New[ui.Widget](128, 12, container.WithLayout[ui.Widget](layout.
 
 A fit label's size is asked for on every frame and when the container is made, so its callback must be safe to call at setup. Test: `TestRowOfFitLabelsPlacesEachAfterTheTextBefore` (`container/fit_test.go`); cost: the `row` pair in [[overhead]].
 
+## Constructor argument order
+
+The constructors do not share one order: a theme comes first in some, third in others and is absent in the rest. This table is the order as it is; read it before you copy a call from another widget. Sizes are `width, height` in pixels unless a row says otherwise.
+
+| Shape | Constructors | Arguments in order |
+|---|---|---|
+| Size, then content, no theme | `NewLabel` | `w, h, font, text func() string, colour` |
+| | `NewToggle` | `w, h, font, text colour, onLabel, offLabel, onColour, offColour, getter, setter` |
+| | `NewSeparator` | `w, h, colour` |
+| | `NewIcon` | `w, h, image func() string` |
+| | `NewBitmap16`, `NewBitmap8` | `w, h, pixels` |
+| | `NewCanvas` | `w, h, paint` |
+| | `NewCellGrid` | `cols, rows, pitch, gap, shape, cells, palette, off` (no size in pixels: it is `cols` by `rows` cells) |
+| Size, value pointer, range, colours | `NewGauge`, `NewSolidGauge` | `w, h, value *T, min, max, fg, bg` |
+| | `NewVolumeGauge` | `w, h, value *T, min, max, bars, fg, bg` |
+| | `NewMultiGauge` | `w, h, min, max, values *[]T, colors, background, foreground` (range before the values, and background before foreground: the reverse of `NewGauge`) |
+| Size, then theme | `NewButton` | `w, h, th, label, onPress` |
+| | `NewChart`, `NewScope` | `w, h, th` |
+| | `NewStatBand` | `w, h, fullScale, th, opts...` |
+| | `NewRing` | `w, h, value *T, min, max, th, opts...` |
+| Width only, then theme | `NewDropdown` | `w, th, options, index *int, onChange` |
+| | `NewRadioGroup` | `w, th, options, opts...` |
+| Theme first | `NewDialog` (no size) | `th, title, lines, options, onChoose, onCancel` |
+| | `NewValueLabel` | `th, w, h, format, get` |
+| | `NewThresholdBar` | `th, w, h, min, max, step, low *T, high *T, value func() T` |
+| | `list.New` | `th, style, title, rows...` |
+| No size: it fits its content | `NewFitLabel` | `font, text func() string, colour` |
+| | `NewFitButton` | `th, label, onPress` |
+| | `NewFitValueLabel` | `th, format, get` |
+| Size, then options only | `NewInteractiveLabel`, `NewInteractiveGauge`, `NewInteractiveMultiGauge` | `w, h, opts...`: value, range, steps and colours are options (`WithValue`, `WithRange`, `WithSteps`, `WithForeground`, ...) |
+| Size, items, then options | `NewInteractiveLabelChoice` | `w, h, items []string, opts...` |
+| | `NewInteractiveIcon` | `w, h, icons []string, opts...` |
+| | `NewInteractiveIconChoice` | `w, h, images []string, opts...` |
+| | `NewInteractiveWidgetChoice` | `w, h, items []T, opts...` |
+| | `NewInteractiveSelector` (no size) | `items, opts...` |
+| Lines, then options | `NewMultilineLabel`, `NewLogWithOptions`, `NewInteractiveMultiline`, `NewInteractiveLog` | `width, lineHeight, maxLines, opts...` (a line height, not a height) |
+| Containers | `container.New` | `w, h, opts...` |
+| | `container.NewScroll` | `viewportW, viewportH, layout, widgets...` |
+| | `widget.NewScrollChoice` | `viewportW, viewportH, layout, widgets []ui.Widget, opts...` |
+| | `container.NewPages` | `w, h, specs, opts...` |
+| | `container.NewOverlay` | `base` |
+| | `ui.NewNavigator` | `root` |
+| Context | `ui.NewContext` | `display, w, h, x, y` |
+| | `ui.NewRandomContext` | `display, interval, w, h` |
+| Page | `valuepage.New` | `spec` (everything is a field of `valuepage.Spec`) |
+
+The rough order behind it is: size, then what the widget shows or binds, then colours or the theme, then callbacks, then options. Options are always last, and so are the callbacks that act (`onPress`, `onChoose`, `onChange`, `setter`). The orientation-named gauge constructors (`NewHorizontalGauge` and the others marked `Deprecated:`) take the arguments of the constructor they point to. The `With*` options are unprefixed in one package: the option type in a constructor's signature names the family a `With*` belongs to, and `go doc` lists the functions that return it (for example `go doc widget.RingOption`).
+
 ## Watch out for
 
 - **Every size is in pixels and fixed** (`200, 12`): widgets don't measure their content; text that doesn't fit is drawn past the edge (no clipping, [[findings]] F-13).

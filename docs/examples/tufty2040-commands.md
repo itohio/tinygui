@@ -43,7 +43,7 @@ Same meaning on every page (owner 2026-11-12: "up and down … A, B, and C … s
 | `a` / `a long` | select: start editing the focused row, flip a toggle, enter the list; while editing: commit (multi-gauge: next segment) | A (fires on release; held ≥ 500 ms = `long`) | |
 | `b` / `b long` | cancel an edit (revert), or leave the list | B (on release) | |
 | `c` / `c long` | next page (`long`: previous page); cancels an edit first | C (on release) | |
-| `user <ms>` | report a USER hold of `<ms>`; > 1000 ms toggles the screensaver | USER/BOOT held (measured by `ui.PeekButton`, the loop pauses while it is down) | |
+| `user <ms>` | report a USER hold of `<ms>`; > 1000 ms toggles the screensaver | USER/BOOT held (measured by `board.PeekButton`, the loop pauses while it is down) | |
 | `page <n>` | jump to page `n` (0 Demos, 1 Dash, 2 Gauge, 3 Ctrl, 4 Image, 5 Flow, 6 List, 7 Log, 8 Life, 9 Water, 10 Fire, 11 Pong, 12 Boids) | — | |
 | `led <0-100>` | user LED brightness (0 = off) | — (Ctrl page: User LED, LED level) | |
 | `bl <10-100>` | backlight brightness; **100 is DC** (pin driven high, no PWM: no stripes in camera photos), below 100 a 200 kHz PWM; the default is 100 on USB power, 80 on battery | — (Ctrl page: Backlight) | |

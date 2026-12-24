@@ -4,9 +4,8 @@ aliases:
 tags:
   - tinygui
   - ticket
-  - proposed
 type: ticket
-status: backlog
+status: review
 priority: p1
 kind: bug
 area: build
@@ -18,12 +17,21 @@ estimate: 1h
 assignee: agent
 created: 2026-11-10
 closed:
-updated: 2026-11-10
+updated: 2026-12-24
 ---
 
 # T-0001: M5StickC examples don't build with TinyGo 0.43
 
-Part of [[backlog]]. Proposed by TG-1a; the owner picks the display option below before work starts. Finding F-01 in [[findings]]. Ranked behind [[t-0002-tufty2040-board-package]]: the owner's device is a Tufty 2040, not an M5StickC. Part A still matters on its own: any app importing `ui` fails to build for classic ESP32 targets.
+Part of [[backlog]]. Proposed by TG-1a. Finding F-01 in [[findings]]. Ranked behind [[t-0002-tufty2040-board-package]]: the owner's device is a Tufty 2040, not an M5StickC.
+
+## Resolution (2026-12-24)
+
+Both examples build for the M5StickC, by a different route from the options below (they are kept as written, as the record of what was weighed):
+
+- **Part A:** `serial_reader.go` and the other chip files left the library for `examples/board` (`756055c`), so a program that imports `ui` no longer pulls in `machine`. `examples/board/serial_reader.go` itself still names `machine.Serialer` under a tag list that includes `esp32`; nothing else in this repository imports the package (the Tufty firmware does).
+- **Part B:** none of B1 to B3. `examples/m5stick/display.go` wraps the upstream `st7735` driver and adds the one method it lacks, `DrawRGBBitmap` (`7c87539`); the vendored driver copy is gone. `ui.Displayer` was removed from the library (`f1f02db`).
+- **Checked at `b56aaa7c` with TinyGo 0.43.0:** `tinygo build -target=m5stick-c -tags=m5stickc -o /dev/null ./examples/choice` and `./examples/gauge` both exit 0.
+- **Not done as written:** the red-first program for `ui.NewSerialReader`, the pico regression build and the on-device check (the owner's step). The ticket stays in `review` until he has seen the demos run.
 
 ## Goal
 
@@ -33,7 +41,7 @@ Part of [[backlog]]. Proposed by TG-1a; the owner picks the display option below
 
 Three errors appear one after another ([[baseline#TinyGo builds]]):
 
-1. `serial_reader.go:10:12: undefined: machine.Serialer`. Cause: TinyGo 0.43 declares `machine.Serialer` only in its USB files (`src/machine/usb.go:45`, `machine_esp32c3_usb.go:43`, `machine_esp32c6_usb.go:42`, `machine_esp32xx_usb.go:43`); classic ESP32 (`m5stick-c`, tags `esp32 … serial.uart`) has no USB, but `serial_reader.go` is built for every tag in its hand-written list, including `esp32`. The library half of the bug: any app importing `ui` fails on that target.
+1. `serial_reader.go:10:12: undefined: machine.Serialer`. Cause: TinyGo 0.43 declares `machine.Serialer` only in its USB files (TinyGo's `src/machine`: line 45 of `usb.go`, line 43 of `machine_esp32c3_usb.go`, line 42 of `machine_esp32c6_usb.go`, line 43 of `machine_esp32xx_usb.go`); classic ESP32 (`m5stick-c`, tags `esp32 … serial.uart`) has no USB, but `serial_reader.go` is built for every tag in its hand-written list, including `esp32`. The library half of the bug: any app importing `ui` fails on that target.
 2. `examples/choice/main.go:84:9` (gauge `:77:9`): `st7735.Device` (a value) does not implement `ui.Displayer`: its methods have pointer receivers.
 3. With `&display`: `*st7735.Device does not implement ui.Displayer (missing method DrawRGBBitmap)`. Upstream drivers v0.31.0 `st7735` has only `DrawRGBBitmap8` and `DrawBitmap(pixel.Image)`; TinyGUI's `BitmapDisplayer` wants `DrawRGBBitmap([]uint16)` (`drawing.go:11-14`).
 
@@ -75,12 +83,12 @@ Out of scope here (separate findings): panel geometry (F-02), layout overflow in
 
 ## Acceptance criteria
 
-- [ ] `GOTOOLCHAIN=local GOPROXY=off tinygo build -target=m5stick-c -tags=m5stickc -o /dev/null ./examples/choice` exits 0.
-- [ ] Same for `./examples/gauge`.
-- [ ] `GOTOOLCHAIN=local GOPROXY=off go test ./ ./container ./layout ./widget` passes.
+- [x] `GOTOOLCHAIN=local GOPROXY=off tinygo build -target=m5stick-c -tags=m5stickc -o /dev/null ./examples/choice` exits 0 (2026-12-24, `b56aaa7c`).
+- [x] Same for `./examples/gauge` (same day).
+- [x] `GOTOOLCHAIN=local GOPROXY=off go test ./ ./container ./layout ./widget` passes (part of the whole-module `go test` of 2026-12-24).
 - [ ] Red first: a minimal program calling `ui.NewSerialReader(machine.Serial)` fails `tinygo build -target=m5stick-c` before Part A (`undefined: machine.Serialer`, reproduced) and builds after it.
 - [ ] Regression (passes before and after): the same program builds for `-target=pico`, so the reader still accepts the machine type on a USB target.
-- [ ] [[examples]] and [[baseline]] show the new build status.
+- [x] [[examples]] shows the new build status; [[baseline]] is the record at `b140156` and keeps its old numbers.
 
 ## Verification
 
@@ -90,3 +98,4 @@ The commands above, output pasted into the log. On-device check (owner present):
 
 - 2026-11-10: created by TG-1a from measured build failures; scratch-copy builds succeed with A+B1 and A+B2.
 - 2026-11-12: priority p0 → p1 after the owner's device turned out to be a Tufty 2040 (UX-28 D2); T-0002 goes first.
+- 2026-12-24: status backlog → review. Both examples build for the M5StickC (see Resolution); the owner's on-device check is what is left.

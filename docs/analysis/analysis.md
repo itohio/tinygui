@@ -41,4 +41,4 @@ Measurements and evaluations of TinyGUI. Home: [[index]].
 
 ## Known knowns
 
-Listed with evidence in [[baseline]] and [[findings]]. Headline facts: the library is ≈ 9.6 KB of code with no static RAM; both demos fail to build at `b140156` ([[t-0001-m5stickc-examples-build]]); every frame repaints everything and allocates on the heap; the stateful grid/flow layouts drift between frames.
+Listed with evidence in [[baseline]] and [[findings]]. Headline facts at `b140156` (the status of each finding today is in [[findings]]): the library is ≈ 9.6 KB of code with no static RAM; both demos failed to build then and build for the M5StickC now ([[t-0001-m5stickc-examples-build]]); every frame repaints everything and allocates on the heap; the stateful grid/flow layouts drift between frames.

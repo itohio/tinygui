@@ -21,7 +21,7 @@ A demo of TinyGUI on the owner's Tufty 2040 badge (owner request 2026-11-10). It
 | Path | Build | Role |
 |---|---|---|
 | `tinytufty2040/app/` | any | the whole UI, TinyGUI only: pages, theme, example widgets, input mapping, serial commands; no `machine` import |
-| `tinytufty2040/main_tufty2040.go` | `tufty2040` | firmware: frame loop, buttons, USER via `ui.PeekButton`, USB-serial console via `ui.CommandStreamMux` + `ui.SerialReader`, framebuffer dump |
+| `tinytufty2040/main_tufty2040.go` | `tufty2040` | firmware: frame loop, buttons, USER via `board.PeekButton`, USB-serial console via `ui.CommandStreamMux` + `board.SerialReader` (both from `examples/board`), framebuffer dump |
 | `tinytufty2040/board/` | `tufty2040` | `board.LCD`: ST7789 320×240 on the 8-bit parallel bus, bit-banged via RP2040 SIO; init and orientation from Pimoroni's driver; write timing sized for the 200 MHz CPU clock (83 ns per byte, ST7789 needs ≥ 66 ns) |
 | `tinytufty2040/bringup/` | `tufty2040` | bring-up firmware without TinyGUI: LED heartbeat, backlight, panel init, full-screen colour cycle, serial log with heap state |
 | `tinytufty2040/badge_tufty2040.go` | `tufty2040` | light sensor, battery (1.24 V reference), VBUS, user LED and backlight PWM, button debouncing/auto-repeat |

@@ -6,7 +6,7 @@ tags:
   - tinygui
   - backlog
 type: hub
-updated: 2026-11-10
+updated: 2026-12-24
 ---
 
 # Backlog
@@ -32,4 +32,4 @@ Plain fallback for `backlog.base`; whoever creates a ticket adds it here.
 | Ticket | Status | Priority | Kind | Area |
 |---|---|---|---|---|
 | [[t-0002-tufty2040-board-package]] | review (built; waiting for the owner's go to flash) | p0 | feature | examples |
-| [[t-0001-m5stickc-examples-build]] | backlog (proposed, owner picks option B) | p1 | bug | build |
+| [[t-0001-m5stickc-examples-build]] | review (both examples build; fixed another way than the options, see its log; waiting for the owner) | p1 | bug | build |
