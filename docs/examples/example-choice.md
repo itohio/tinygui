@@ -7,8 +7,8 @@ tags:
   - examples
 type: reference
 created: 2026-11-10
-updated: 2026-11-10
-revision: b140156
+updated: 2026-12-24
+revision: a95bed05
 ---
 
 # examples/choice
@@ -19,33 +19,33 @@ A navigator-driven settings screen: pick a feeder mode (text choice) and a statu
 
 | Feature | Widgets / APIs | Source |
 |---|---|---|
-| Text option cycling bound to an `int` | `widget.NewInteractiveLabelChoice` + `WithLabelChoiceIndex(&modeIndex)` + change callback | `examples/choice/main.go:129-135` |
-| Choosing among widgets | `widget.NewInteractiveWidgetChoice[ui.Widget]` over four `Bitmap16` icons | `:137-150` |
-| Scrollable focus list | `container.NewScrollChoice(…, layout.VList(12), …)` with change callback | `:155-162` |
-| Live text | `widget.NewLabel` with closures over app strings | `:164-165` |
-| Root layout | `container.New` with padding 10 and `VList(12)` | `:173-177` |
-| Navigation + observer | `ui.NewNavigator(root)`, `AddObserver` updates the status line on focus/activate/deactivate | `:87-109`, `:179-182` |
-| Input | two buttons, short / long (≥600 ms) / ultra (≥1.5 s) press on release | `:30-78`, `:191-244` |
+| Text option cycling bound to an `int` | `widget.NewInteractiveLabelChoice` + `WithLabelChoiceIndex(&modeIndex)` + change callback | `examples/choice/main.go`, the mode choice |
+| Choosing among widgets | `widget.NewInteractiveWidgetChoice[ui.Widget]` over four `Bitmap16` icons | `examples/choice/main.go`, the icon choice |
+| Scrollable focus list | `container.NewScrollChoice(…, layout.VList(12), …)` with change callback | `examples/choice/main.go`, the scroll choice |
+| Live text | `widget.NewLabel` with closures over app strings | `examples/choice/main.go`, the labels |
+| Root layout | `container.New` with padding 10 and `VList(12)` | `examples/choice/main.go`, the root container |
+| Navigation + observer | `ui.NewNavigator(root)`, `AddObserver` updates the status line on focus/activate/deactivate | `examples/choice/main.go`, the navigator observer and the navigator setup |
+| Input | two buttons, short / long (≥600 ms) / ultra (≥1.5 s) press on release | `examples/choice/main.go`, the button reader and the gesture handlers |
 
 Controls: Side short = next item; Side long = enter (or commit + back when editing); Side ultra = cancel + back. Main short/long = up/down while editing; Main ultra = back.
 
 ## Target and build
 
-- Target `m5stick-c` with build tag `m5stickc` (`examples/choice/main.go:1`); depends on [[example-m5stick]].
+- Target `m5stick-c` with build tag `m5stickc` (the `//go:build m5stickc` line of `examples/choice/main.go`); depends on [[example-m5stick]].
 - `GOTOOLCHAIN=local GOPROXY=off tinygo build -target=m5stick-c -tags=m5stickc -o /dev/null ./examples/choice`
 
-## Status at `b140156`
+## Status at `a95bed05`
 
 | Check | Result |
 |---|---|
 | Host | excluded by build tag (nothing to build) |
-| TinyGo `m5stick-c` | **fails**: `serial_reader.go:10:12: undefined: machine.Serialer`, then `main.go:84:9` `ui.Displayer` mismatch ([[t-0001-m5stickc-examples-build]]) |
-| Size after the fix | 139 132 B flash / 22 252 B RAM; icons take 10 112 B of RAM ([[baseline#Size]]) |
-| Allocations after the fix | 37 construction, 2 per frame, 3 per input event ([[memory-and-buffers#Heap allocations]]) |
+| TinyGo `m5stick-c` | builds (checked at `a95bed05`); it failed at `b140156` on `machine.Serialer` in `examples/board/serial_reader.go` and a `ui.Displayer` mismatch in `main.go` ([[t-0001-m5stickc-examples-build]]) |
+| Size after the fix (measured at `b140156`) | 139 132 B flash / 22 252 B RAM; icons take 10 112 B of RAM ([[baseline#Size]]) |
+| Allocations after the fix (measured at `b140156`) | 37 construction, 2 per frame, 3 per input event ([[memory-and-buffers#Heap allocations]]) |
 
 ## Defects visible in the source
 
-- Screen geometry 240×135 (`:22-23`) does not match the configured 160×80 StickC panel ([[findings]] F-02).
+- Screen geometry 240×135 (`displayWidth` and `displayHeight` in `examples/choice/main.go`) does not match the configured 160×80 StickC panel ([[findings]] F-02).
 - All four bitmaps are sized `AquariumWidth×AquariumHeight` (40×40), but `ThermometerPng` is 16×16 (`examples/choice/icons/thermometer.go:4-5`), so `Bitmap16` refuses to draw the fourth choice (`widget/bitmap.go:52-55`) ([[findings]] F-12).
 - `icons/generate.go` points at a non-existent `../media` generator ([[findings]] F-16); regenerate with [[tool-png2bin]].
 - Full clear + redraw every 33 ms ([[render-path]]).
