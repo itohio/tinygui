@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2025-11-12
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # Animation package design

@@ -62,5 +62,5 @@ A retained widget tree for TinyGo microcontrollers, drawn by full redraw into an
 ## Conventions
 
 - Unique kebab-case note names, wikilinks only, properties on every note: [[workflow#Properties]].
-- Code claims cite `file:line` at the revision in the note's `revision` property; re-check when HEAD moves.
+- Code claims cite `file:line`. The notes in `architecture/`, `examples/` and `guides/` were checked against the main named in [[architecture]] (one line there, updated by each docs commit that re-points citations); a note with its own `revision` property (`analysis/` and the Tufty notes) is as of that commit.
 - #verify marks a claim that still needs evidence.

@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2026-11-10
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # examples/i2cscan

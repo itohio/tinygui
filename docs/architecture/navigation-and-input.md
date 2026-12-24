@@ -8,7 +8,6 @@ tags:
 type: reference
 created: 2026-11-10
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # Navigation and input
@@ -61,7 +60,7 @@ An app with many pages hands them to `container.NewPages(w, h, specs, opts...)` 
 
 | Source | API | Source lines | Notes |
 |---|---|---|---|
-| GPIO button, new code | `gesture.New(opts…)`, then `Feed(Edge)`, `Tick(ms)`, `Next()` | `gesture/gesture.go:1-84` (package doc) | the path for new code. Debounced press/release edges (`Edge{Button, Pressed, AtMs}`) in; `Short`, `Long`, `Double` out. Long fires while the button is held; `WithoutDouble()` makes a Short fire at the release instead of after the double-click window. `AtMs` must be when the edge happened, not when it was noticed. `DoubleMs` must exceed about three poll periods or a second press can never arrive in the window. Feed from the loop that ticks: there is no lock, so an interrupt handler needs its own hand-off ring first. Board-neutral: the board debounces and feeds edges (`pinReader` in `examples/choice/main.go` is the smallest sketch) |
+| GPIO button, new code | `gesture.New(opts…)`, then `Feed(Edge)`, `Tick(ms)`, `Next()` | `gesture/gesture.go:1-85` (package doc) | the path for new code. Debounced press/release edges (`Edge{Button, Pressed, AtMs}`) in; `Short`, `Long`, `Double` out. Long fires while the button is held; `WithoutDouble()` makes a Short fire at the release instead of after the double-click window. `AtMs` must be when the edge happened, not when it was noticed. `DoubleMs` must exceed about three poll periods or a second press can never arrive in the window. Feed from the loop that ticks: there is no lock, so an interrupt handler needs its own hand-off ring first. Board-neutral: the board debounces and feeds edges (`pinReader` in `examples/choice/main.go` is the smallest sketch) |
 | GPIO button, blocking | `board.PeekButton(pin) time.Duration` (`examples/board`) | `examples/board/button.go:12-20` | the blocking board helper: sleeps 10 ms then 1 ms polls, services the watchdog, returns how long the button was held. Kept because the separate `tinytufty2040` demo app calls it; new code uses `gesture` |
 | Line protocol | `CommandStreamMux` over `io.Reader` | `mux.go:10-124` | reads 1 byte per `Read` (`:25`), splits on `\r`/`\n` (`:72`), dispatches `cmd arg` to a `map[string]func([]byte)`; the map key is an `unsafe.String` view of the line, not a `string(line)` copy, so the lookup allocates no key string (`:118-121`) |
 | Serial | `board.SerialReader` (`examples/board`; `io.Reader` over `Buffered()/ReadByte()`) | `examples/board/serial_reader.go:9-32` | non-blocking: returns 0 bytes when nothing is buffered, so `CommandStreamMux.Run` spins with `runtime.Gosched()` (`mux.go:35`); breaks the build on classic ESP32: [[t-0001-m5stickc-examples-build]] |

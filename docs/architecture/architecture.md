@@ -7,12 +7,11 @@ tags:
 type: hub
 created: 2026-11-10
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # Architecture
 
-As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, Go 1.23.4 directive). Every claim cites `file:line` at that revision. Intent and roadmap from the original design doc: [[design-intent]]. Home: [[index]].
+As-is description of TinyGUI (module `github.com/itohio/tinygui`, Go 1.23.4 directive). Every claim cites `file:line`. Citations checked against main at `b56aaa7c`, 2026-12-24. Intent and roadmap from the original design doc: [[design-intent]]. Home: [[index]].
 
 | Note | Covers |
 |---|---|
@@ -47,7 +46,7 @@ As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, 
 | `Widget` | `widget.go:74-89` | `Size`, `Parent/SetParent`, `Draw(Context)`, `Interact(UserCommand) bool`, `SetSelected/Selected` |
 | capability interfaces | `widget.go:93-144` | opt-in: `FocusHandler`, `ActivationHandler`, `Selectable`, `VisibleHandler`, `ScrollHandler`, `SelectHandler`, `ExitHandler`, `EnableState`, `Scrollable` |
 | `Navigable` | `widget.go:151-158` | `Widget` + `Index/SetIndex/Item/ChildCount/Child`; what the `Navigator` stacks. `Activatable` (`widget.go:164-167`: `SetActive/Active`) is what a container whose items are edited in place adds; the `Navigator` calls them when the container has them |
-| `Sizer` | `widget.go:50-52` | `Size() (width, height uint16)`; padding and margin are container fields (`container/base.go:32-35`) |
+| `Sizer` | `widget.go:50-52` | `Size() (width, height uint16)`; padding and margin are container fields (`container/base.go:11-36`) |
 | `WidgetBase` | `widget.go:171-212` | parent, fixed `Width/Height` (`uint16`), selected flag; default `Interact` consumes only `ESC` (deselects) |
 | `Context` / `ContextImpl` | `context.go:11-94` | displayer handle, viewport size, origin, cursor (`posX/posY`); `Clone` makes a child context at the current cursor |
 | `RandomContext` | `context.go` | OLED burn-in shift: re-randomises the origin after `interval`, on `Move()` — called by `ChildContext(&rc, …)` and `Clone`; an app drawing through `&rc.ContextImpl` calls `Move()` once per frame (no allocation either way) |

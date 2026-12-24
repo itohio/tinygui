@@ -10,7 +10,6 @@ tags:
 type: reference
 created: 2025-11-12
 updated: 2026-11-10
-revision: b140156
 ---
 
 # Design intent
@@ -86,7 +85,7 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 | Refers to `PLAN.md` | no such file in the repo | `git ls-files` |
 | `Log` and multiline labels "leverage `container.Scroll`" | they keep their own `viewStart` and do not use `Scroll` | `widget/multiline.go:231-234`, `:276-279` |
 | `ExitHandler` "fires when the navigator exits an item" | called by containers from `SetActive` when the active child changes or is deactivated | `container/base.go:306-342`, `widget.go:129-132` |
-| `CommandStreamMux` dispatches "without extra allocations" | at `b140156` `string(line)` built the map key from the line; it is now an `unsafe.String` view | `mux.go:118-121` |
+| `CommandStreamMux` dispatches "without extra allocations" | at `b140156` `string(line)` built the map key from the line; it is now an `unsafe.String` view | `mux.go:103-124` |
 | `PeekButton` long presses map to `LONG_*` | `PeekButton` returns a duration; nothing maps it to `LONG_*` | `examples/board/button.go:12-20` |
 | interactive widgets "accept getter/setter callbacks" | only `Toggle` does; the others bind pointers | `widget/toggle.go:24`, `widget/interactive_options.go:52-54` |
 | `Base` emits `ScrollHandler` | only `Scroll` does | `container/scroll.go:93-102` |

@@ -8,7 +8,6 @@ tags:
 type: reference
 created: 2026-11-10
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # examples/choice
@@ -46,6 +45,6 @@ Controls: Side short = next item; Side long = enter (or commit + back when editi
 ## Defects visible in the source
 
 - Screen geometry 240×135 (`displayWidth` and `displayHeight` in `examples/choice/main.go`) does not match the configured 160×80 StickC panel ([[findings]] F-02).
-- All four bitmaps are sized `AquariumWidth×AquariumHeight` (40×40), but `ThermometerPng` is 16×16 (`examples/choice/icons/thermometer.go:4-5`), so `Bitmap16` refuses to draw the fourth choice (`widget/bitmap.go:52-55`) ([[findings]] F-12).
+- All four bitmaps are sized `AquariumWidth×AquariumHeight` (40×40), but `ThermometerPng` is 16×16 (`examples/choice/icons/thermometer.go:3-6`), so `Bitmap16` refuses to draw the fourth choice (`widget/bitmap.go:52-55`) ([[findings]] F-12).
 - `icons/generate.go` points at a non-existent `../media` generator ([[findings]] F-16); regenerate with [[tool-png2bin]].
 - Full clear + redraw every 33 ms ([[render-path]]).

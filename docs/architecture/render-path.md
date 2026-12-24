@@ -8,7 +8,6 @@ tags:
 type: reference
 created: 2026-11-10
 updated: 2026-12-24
-revision: a95bed05
 ---
 
 # Render path
@@ -61,4 +60,4 @@ sequenceDiagram
 - Every frame repaints every visible pixel even when nothing changed; on an unbuffered panel the clear-then-draw sequence is visible as flicker #verify (needs the device: [[discovery]]).
 - Cost per frame grows with the widget count and area, not with what changed. Measurements: [[baseline]].
 - Widgets can paint outside their context: no clip rectangle is passed or enforced (`context.go:11-21` has no clip API). A display can still report the part of the screen it holds through `ui.Clipper` (`drawing.go:35-37`): containers use it to skip children outside it (step 5), and a few widgets skip rows outside it (`widget/arcraster.go:76`, `widget/cellgrid.go:85`, `widget/statband.go:189`).
-- Layout runs every frame inside `Draw`. With a cursor strategy (`WithLayout`) it is interleaved with painting: there is no separate measure/arrange pass (`container/base.go:201-236`). With an arranger (`WithArranger`), `drawArranged` first asks the arranger for every child's rectangle, then draws the children (`container/base.go:238-258`); a container created with a zero width or height is measured once, in `New`, through `layout.Measurer` (`container/base.go:172-181`).
+- Layout runs every frame inside `Draw`. With a cursor strategy (`WithLayout`) it is interleaved with painting: there is no separate measure/arrange pass (`container/base.go:201-236`). With an arranger (`WithArranger`), `drawArranged` first asks the arranger for every child's rectangle, then draws the children (`container/base.go:238-258`); a container created with a zero width or height is measured once, in `New`, through `layout.Measurer` (`container/base.go:158-198`).

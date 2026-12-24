@@ -8,7 +8,6 @@ tags:
 type: hub
 created: 2026-11-12
 updated: 2026-11-12
-revision: b140156+wip
 ---
 
 # Guides
