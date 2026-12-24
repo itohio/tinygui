@@ -6,15 +6,15 @@ tags:
   - tinygui
   - home
 type: hub
-updated: 2026-11-10
+updated: 2026-12-24
 ---
 
 # TinyGUI
 
-A retained widget tree for TinyGo microcontrollers, drawn by full redraw into any `tinygo.org/x/drivers` display, driven by abstract `UserCommand` inputs through a `Navigator` (as built at `b140156`). Details: [[architecture]]. Scope set by the owner: [[0001-library-scope-and-layers]].
+A retained widget tree for TinyGo microcontrollers, drawn by full redraw into any `tinygo.org/x/drivers` display, driven by abstract `UserCommand` inputs through a `Navigator` (as built at `a95bed05`). Details: [[architecture]]. Scope set by the owner: [[0001-library-scope-and-layers]].
 
-> [!note] Owner's description #verify
-> The owner's one-sentence description of the project goes here.
+> [!note] Description
+> A small GUI for TinyGo displays that does only UI: the display and the inputs are handed in, there is no chip code in the library, and a screen allocates only when it is set up (from the project `README.md`).
 
 > [!tip] Open this folder as an Obsidian vault
 > `make -C ../obsidian up OPEN=tinygui/docs` from the project root (no project Makefile yet): the shared Obsidian starts at https://localhost:3011 (self-signed certificate). Links are wikilinks, metadata lives in properties (frontmatter), new notes come from `templates/`, pasted files land in `attachments/`. Open questions carry the #verify tag; find them in the tag pane.
