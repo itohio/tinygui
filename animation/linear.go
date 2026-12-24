@@ -4,7 +4,6 @@ package animation
 type linear struct {
 	start      []float32
 	end        []float32
-	channels   int
 	startUS    int64
 	durationUS int64
 	active     bool
@@ -19,23 +18,22 @@ func NewLinear(durationUS int64) Animator {
 func (l *linear) Start(start, end []float32, startUnixMicro int64) {
 	if len(start) == 0 || len(start) != len(end) {
 		l.active = false
-		l.channels = 0
+		l.start, l.end = nil, nil // no channels
 		return
 	}
 	l.start = start
 	l.end = end
-	l.channels = len(start)
 	l.startUS = startUnixMicro
 	l.active = true
 }
 
 func (l *linear) Update(dst []float32, nowUnixMicro int64) bool {
-	if !l.active || l.channels == 0 || len(dst) < l.channels {
+	if !l.active || len(l.start) == 0 || len(dst) < len(l.start) {
 		return true
 	}
 
 	if l.durationUS <= 0 {
-		copy(dst[:l.channels], l.end[:l.channels])
+		copy(dst[:len(l.start)], l.end[:len(l.start)])
 		l.active = false
 		return true
 	}
@@ -55,13 +53,13 @@ func (l *linear) Update(dst []float32, nowUnixMicro int64) bool {
 	if l.ease != nil {
 		eased = l.ease(t)
 	}
-	for i := 0; i < l.channels; i++ {
+	for i := 0; i < len(l.start); i++ {
 		start := l.start[i]
 		dst[i] = start + (l.end[i]-start)*eased
 	}
 
 	if t >= 1 {
-		copy(dst[:l.channels], l.end[:l.channels])
+		copy(dst[:len(l.start)], l.end[:len(l.start)])
 		l.active = false
 		return true
 	}
