@@ -60,7 +60,7 @@ func TestDebouncerHeldPressIsOnePressThenOneRelease(t *testing.T) {
 	run(d, k, 0, 9)
 	k.set(menu, true)
 	es, at := run(d, k, 10, 2000) // held for two seconds
-	if len(es) != 1 || es[0] != (Edge{menu, true, 10}) {
+	if len(es) != 1 || es[0] != (Edge{Button: menu, Pressed: true, AtMs: 10}) {
 		t.Fatalf("held press gave %v, want exactly one press of button 0 at 10", es)
 	}
 	if at[0] != 30 {
@@ -68,7 +68,7 @@ func TestDebouncerHeldPressIsOnePressThenOneRelease(t *testing.T) {
 	}
 	k.set(menu, false)
 	es, at = run(d, k, 2001, 2100)
-	if len(es) != 1 || es[0] != (Edge{menu, false, 2001}) || at[0] != 2021 {
+	if len(es) != 1 || es[0] != (Edge{Button: menu, Pressed: false, AtMs: 2001}) || at[0] != 2021 {
 		t.Fatalf("release gave %v at %v, want one release at 2001 returned at 2021", es, at)
 	}
 }
@@ -85,7 +85,7 @@ func TestDebouncerTwoButtonsInTurnGiveFourEdgesInOrder(t *testing.T) {
 	k.set(exit, false)
 	more3, _ := run(d, k, 251, 300)
 	got := append(append(append(es, more...), more2...), more3...)
-	want := []Edge{{down, true, 10}, {down, false, 101}, {exit, true, 151}, {exit, false, 251}}
+	want := []Edge{{Button: down, Pressed: true, AtMs: 10}, {Button: down, Pressed: false, AtMs: 101}, {Button: exit, Pressed: true, AtMs: 151}, {Button: exit, Pressed: false, AtMs: 251}}
 	if len(got) != len(want) {
 		t.Fatalf("edges %v, want %v", got, want)
 	}
@@ -104,7 +104,7 @@ func TestDebouncerSimultaneousPressesGiveOneEdgePerPoll(t *testing.T) {
 	k.set(up, true)
 	k.set(menu, true)
 	es, at := run(d, k, 10, 100)
-	want := []Edge{{menu, true, 10}, {up, true, 10}}
+	want := []Edge{{Button: menu, Pressed: true, AtMs: 10}, {Button: up, Pressed: true, AtMs: 10}}
 	if len(es) != 2 || es[0] != want[0] || es[1] != want[1] || at[1] != at[0]+1 {
 		t.Fatalf("edges %v at %v, want %v on consecutive polls", es, at, want)
 	}
@@ -116,7 +116,7 @@ func TestDebouncerEveryButtonIsItsOwnBit(t *testing.T) {
 		run(d, k, 0, 9)
 		k.set(b, true)
 		es, _ := run(d, k, 10, 60)
-		if len(es) != 1 || es[0] != (Edge{uint8(b), true, 10}) {
+		if len(es) != 1 || es[0] != (Edge{Button: uint8(b), Pressed: true, AtMs: 10}) {
 			t.Fatalf("button %d pressed gave %v, want one press of it at 10", b, es)
 		}
 	}
@@ -144,7 +144,7 @@ func TestDebouncerClockWrapDoesNotFakeAPress(t *testing.T) {
 			es = append(es, e)
 		}
 	}
-	if len(es) != 1 || es[0] != (Edge{confirm, true, start + 10}) {
+	if len(es) != 1 || es[0] != (Edge{Button: confirm, Pressed: true, AtMs: start + 10}) {
 		t.Fatalf("press across the wrap gave %v, want one press of button 3 at %d", es, start+10)
 	}
 }
@@ -170,13 +170,13 @@ func TestDebouncerEdgesCarryTheChangeTime(t *testing.T) {
 	k.set(menu, true)
 	d.Poll(uint8(*k), 10)           // the level change is seen at 10
 	e, ok := d.Poll(uint8(*k), 300) // the next poll comes 290 ms late
-	if !ok || e != (Edge{menu, true, 10}) {
+	if !ok || e != (Edge{Button: menu, Pressed: true, AtMs: 10}) {
 		t.Fatalf("late poll gave %v, %v, want a press at 10", e, ok)
 	}
 	k.set(menu, false)
 	d.Poll(uint8(*k), 400) // the release is seen at 400
 	e, ok = d.Poll(uint8(*k), 650)
-	if !ok || e != (Edge{menu, false, 400}) {
+	if !ok || e != (Edge{Button: menu, Pressed: false, AtMs: 400}) {
 		t.Fatalf("late poll gave %v, %v, want a release at 400", e, ok)
 	}
 }
@@ -184,7 +184,7 @@ func TestDebouncerEdgesCarryTheChangeTime(t *testing.T) {
 func TestDebounceTimeZeroCountsAtOnce(t *testing.T) {
 	d := NewDebouncer(1, 0)
 	e, ok := d.Poll(1, 5)
-	if !ok || e != (Edge{0, true, 5}) {
+	if !ok || e != (Edge{Button: 0, Pressed: true, AtMs: 5}) {
 		t.Fatalf("a 0 ms debounce gave %v, %v, want a press at 5", e, ok)
 	}
 }

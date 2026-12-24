@@ -60,6 +60,21 @@
 //     lock: an interrupt handler must hand edges over through its own ring
 //     first.
 //
+// # Microseconds
+//
+// A loop whose clock is in milliseconds stamps a press up to 1 ms before it
+// happened (the clock was truncated), so a Long can fire up to 1 ms before
+// LongMs of true time has passed. A Detector built with WithMicros (or
+// WithLongUs, WithDoubleUs) counts in microseconds instead: Feed reads
+// Edge.AtUs, TickUs takes the microsecond clock, a gesture carries AtUs
+// (and AtMs, which is AtUs/1000), and the Long fires at exactly LongUs after
+// the press. The clock wraps at 2^32 µs (71.6 min) and every comparison is a
+// signed 32-bit difference, so New clamps the times to 1 µs .. 2^31-1 µs
+// (35.8 min). A Detector uses one unit: Tick on a microsecond Detector, or
+// TickUs on a millisecond one, panics at the first call (a wrong unit would
+// otherwise show up as gestures that never come). Without these options
+// nothing changes: the unit is the millisecond.
+//
 // # Allocation
 //
 // New allocates the Detector (and its options allocate at setup); Feed, Tick
@@ -86,6 +101,9 @@ type Edge struct {
 	Button  uint8
 	Pressed bool   // true: the button went down; false: it came up
 	AtMs    uint32 // millisecond clock when the edge happened (see Timestamps and loops)
+	// AtUs is the microsecond clock when the edge happened; a Detector built with
+	// WithMicros reads this and ignores AtMs (see Microseconds).
+	AtUs uint32
 }
 
 // Kind is what a Gesture was.
@@ -116,6 +134,9 @@ type Gesture struct {
 	Button uint8
 	Kind   Kind
 	AtMs   uint32
+	// AtUs is the same time in microseconds, set only by a Detector built with
+	// WithMicros (AtMs is then AtUs/1000); 0 otherwise.
+	AtUs uint32
 }
 
 type state uint8
@@ -136,8 +157,11 @@ type button struct {
 // Detector recognises gestures on up to MaxButtons buttons. Build it with
 // New: the zero value has no times and is not usable.
 type Detector struct {
-	long, double uint32 // LongMs, DoubleMs (clamped by New)
+	long, double uint32 // the long and double times in the Detector's unit (clamped by New)
 	doubles      bool   // double click on
+	us           bool   // the unit is the microsecond (WithMicros), else the millisecond
+	longUs       bool   // the long time was given in µs: a conversion of a ms option, else
+	doubleUs     bool   // likewise for the double time
 	btn          [MaxButtons]button
 	ring         [QueueLen]Gesture
 	head         int // index of the oldest queued gesture
@@ -149,14 +173,39 @@ type Option func(*Detector)
 
 // WithLongMs sets the hold time that makes a Long (default DefaultLongMs).
 func WithLongMs(ms uint32) Option {
-	return func(d *Detector) { d.long = ms }
+	return func(d *Detector) { d.long, d.longUs = ms, false }
+}
+
+// WithLongUs sets the hold time that makes a Long, in microseconds, and makes
+// the Detector count in microseconds (see WithMicros). The default is
+// DefaultLongMs*1000. The last of WithLongMs and WithLongUs wins.
+func WithLongUs(us uint32) Option {
+	return func(d *Detector) { d.long, d.longUs, d.us = us, true, true }
+}
+
+// WithDoubleUs sets the window after a release for a second press, in
+// microseconds, turns double click on and makes the Detector count in
+// microseconds (see WithMicros). The last of WithDoubleMs, WithDoubleUs and
+// WithoutDouble wins for the window.
+func WithDoubleUs(us uint32) Option {
+	return func(d *Detector) { d.double, d.doubleUs, d.doubles, d.us = us, true, true, true }
+}
+
+// WithMicros makes the Detector count in microseconds: Edge.AtUs and TickUs
+// carry the time, a Gesture has AtUs, and the times given in milliseconds
+// (WithLongMs, WithDoubleMs, the defaults) are taken as that many milliseconds
+// of microseconds. A Long then fires at exactly the long time after the press,
+// where a millisecond clock fires it up to 1 ms early. See Microseconds in the
+// package documentation.
+func WithMicros() Option {
+	return func(d *Detector) { d.us = true }
 }
 
 // WithDoubleMs sets the window after a release for a second press and turns
 // double click on (default DefaultDoubleMs). The last of WithDoubleMs and
 // WithoutDouble wins.
 func WithDoubleMs(ms uint32) Option {
-	return func(d *Detector) { d.double, d.doubles = ms, true }
+	return func(d *Detector) { d.double, d.doubleUs, d.doubles = ms, false, true }
 }
 
 // WithoutDouble turns double click off: a release shorter than LongMs is a
@@ -167,22 +216,42 @@ func WithoutDouble() Option {
 	return func(d *Detector) { d.doubles = false }
 }
 
-// maxMs is the largest time New accepts: every comparison reads a uint32
-// difference as signed, so a limit of 2^31 or more would read as negative.
+// maxMs is the largest time New accepts, in the Detector's unit (ms or µs):
+// every comparison reads a uint32 difference as signed, so a limit of 2^31 or
+// more would read as negative.
 const maxMs = 1<<31 - 1
 
+// maxMsAsUs is the largest millisecond time that still fits 2^31-1 µs.
+const maxMsAsUs = maxMs / 1000
+
 // New returns a Detector with the defaults, changed by opts. It is the one
-// construction path: both times are clamped here, once, to 1 ms .. 2^31-1
-// ms (an option of 0 means 1 ms, not the default).
+// construction path: both times are clamped here, once, to 1 .. 2^31-1 in the
+// Detector's unit, ms or µs (an option of 0 means 1, not the default).
 func New(opts ...Option) *Detector {
 	d := new(Detector)
 	d.long, d.double, d.doubles = DefaultLongMs, DefaultDoubleMs, true
 	for _, o := range opts {
 		o(d)
 	}
+	if d.us { // the times given in ms become µs
+		if !d.longUs {
+			d.long = min(d.long, maxMsAsUs) * 1000
+		}
+		if !d.doubleUs {
+			d.double = min(d.double, maxMsAsUs) * 1000
+		}
+	}
 	d.long = min(max(d.long, 1), maxMs)
 	d.double = min(max(d.double, 1), maxMs)
 	return d
+}
+
+// gesture is a Gesture of kind k settled at time at, in the Detector's unit.
+func (d *Detector) gesture(id uint8, k Kind, at uint32) Gesture {
+	if d.us {
+		return Gesture{Button: id, Kind: k, AtMs: at / 1000, AtUs: at}
+	}
+	return Gesture{Button: id, Kind: k, AtMs: at}
 }
 
 // reached reports whether now is at least limit ms after since, wrap-safe;
@@ -208,10 +277,14 @@ func (d *Detector) Feed(e Edge) {
 		return
 	}
 	b := &d.btn[e.Button]
+	at := e.AtMs
+	if d.us {
+		at = e.AtUs
+	}
 	if e.Pressed {
-		d.pressed(e.Button, b, e.AtMs)
+		d.pressed(e.Button, b, at)
 	} else {
-		d.released(e.Button, b, e.AtMs)
+		d.released(e.Button, b, at)
 	}
 }
 
@@ -219,8 +292,8 @@ func (d *Detector) Feed(e Edge) {
 // press as Short, then the hold as Long, in that order, in one place so the two
 // callers (release and Tick) cannot drift apart.
 func (d *Detector) emitShortLong(id uint8, b *button, long uint32) {
-	d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
-	d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+	d.push(d.gesture(id, Short, b.releaseAt))
+	d.push(d.gesture(id, Long, b.pressAt+long))
 }
 
 func (d *Detector) pressed(id uint8, b *button, at uint32) {
@@ -230,7 +303,7 @@ func (d *Detector) pressed(id uint8, b *button, at uint32) {
 	case waiting:
 		if reached(at, b.releaseAt, d.double) {
 			// the window closed before this press and no Tick saw it
-			d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
+			d.push(d.gesture(id, Short, b.releaseAt))
 			b.st = held
 		} else {
 			b.st = held2
@@ -246,11 +319,11 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 	switch b.st {
 	case held:
 		if reached(at, b.pressAt, long) {
-			d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+			d.push(d.gesture(id, Long, b.pressAt+long))
 			b.st = idle
 		} else if !d.doubles {
 			// doubles off: the release settles a Short at once, no Tick needed
-			d.push(Gesture{Button: id, Kind: Short, AtMs: at})
+			d.push(d.gesture(id, Short, at))
 			b.st = idle
 		} else {
 			b.st = waiting
@@ -260,7 +333,7 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 		if reached(at, b.pressAt, long) {
 			d.emitShortLong(id, b, long)
 		} else {
-			d.push(Gesture{Button: id, Kind: Double, AtMs: at})
+			d.push(d.gesture(id, Double, at))
 		}
 		b.st = idle
 	case longDone:
@@ -272,8 +345,27 @@ func (d *Detector) released(id uint8, b *button, at uint32) {
 // Tick advances the detector to nowMs: it emits Long for buttons held to
 // LongMs and Short for presses whose double-click window has passed. Call it
 // at least as often as the shortest time you need to resolve, typically on
-// every poll or frame.
+// every poll or frame. It panics on a Detector that counts in microseconds
+// (WithMicros): use TickUs.
 func (d *Detector) Tick(nowMs uint32) {
+	if d.us {
+		panic("gesture.Detector.Tick: the Detector counts in microseconds, use TickUs")
+	}
+	d.tick(nowMs)
+}
+
+// TickUs is Tick for a Detector that counts in microseconds (WithMicros): nowUs
+// is the microsecond clock, which may wrap at 2^32. It panics on a Detector
+// that counts in milliseconds.
+func (d *Detector) TickUs(nowUs uint32) {
+	if !d.us {
+		panic("gesture.Detector.TickUs: the Detector counts in milliseconds, use Tick or build it with WithMicros")
+	}
+	d.tick(nowUs)
+}
+
+// tick advances the detector to now, in its unit.
+func (d *Detector) tick(nowMs uint32) {
 	long, double := d.long, d.double
 	for i := range d.btn {
 		b := &d.btn[i]
@@ -281,12 +373,12 @@ func (d *Detector) Tick(nowMs uint32) {
 		switch b.st {
 		case held:
 			if reached(nowMs, b.pressAt, long) {
-				d.push(Gesture{Button: id, Kind: Long, AtMs: b.pressAt + long})
+				d.push(d.gesture(id, Long, b.pressAt+long))
 				b.st = longDone
 			}
 		case waiting:
 			if reached(nowMs, b.releaseAt, double) {
-				d.push(Gesture{Button: id, Kind: Short, AtMs: b.releaseAt})
+				d.push(d.gesture(id, Short, b.releaseAt))
 				b.st = idle
 			}
 		case held2:
