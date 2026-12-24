@@ -164,8 +164,9 @@ type Detector struct {
 	doubleUs     bool   // likewise for the double time
 	btn          [MaxButtons]button
 	ring         [QueueLen]Gesture
-	head         int // index of the oldest queued gesture
-	n            int // queued gestures
+	head         uint8 // index of the oldest queued gesture
+	n            uint8 // queued gestures
+	live         uint8 // bit i set: button i may be held, waiting or held2, so a Tick has to look at it
 }
 
 // Option sets one optional knob of a Detector; pass options to New.
@@ -300,6 +301,7 @@ func (d *Detector) pressed(id uint8, b *button, at uint32) {
 	switch b.st {
 	case idle:
 		b.st = held
+		d.live |= 1 << id
 	case waiting:
 		if reached(at, b.releaseAt, d.double) {
 			// the window closed before this press and no Tick saw it
@@ -366,6 +368,10 @@ func (d *Detector) TickUs(nowUs uint32) {
 
 // tick advances the detector to now, in its unit.
 func (d *Detector) tick(nowMs uint32) {
+	if d.live == 0 { // no button down or waiting: nothing to emit
+		return
+	}
+	var live uint8
 	long, double := d.long, d.double
 	for i := range d.btn {
 		b := &d.btn[i]
@@ -387,7 +393,11 @@ func (d *Detector) tick(nowMs uint32) {
 				b.st = longDone
 			}
 		}
+		if b.st != idle && b.st != longDone {
+			live |= 1 << id
+		}
 	}
+	d.live = live
 }
 
 // Next returns the oldest queued gesture, or false when there is none. It

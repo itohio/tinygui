@@ -113,6 +113,12 @@ func (d *Debouncer) PollUs(down uint8, nowUs uint32) (Edge, bool) {
 
 // poll takes one reading at now, in the clock's unit.
 func (d *Debouncer) poll(down uint8, now uint32) (Edge, bool) {
+	// At rest, which is nearly every call: the reading is the one before, it is the level that counted, and that level has
+	// been reported. Nothing below could change a level or report an edge then (the reading count only matters from the
+	// reading that changes a level, which restarts it), so the per-button work is skipped.
+	if (down^d.raw)&(uint8(1)<<d.n-1) == 0 && d.raw == d.stable && d.stable == d.reported {
+		return Edge{}, false
+	}
 	for i := uint8(0); i < d.n; i++ {
 		bit := uint8(1) << i
 		pressed := down&bit != 0
