@@ -4,7 +4,9 @@
 // per-chip watchdog update they need. It lives under examples/ because it
 // imports machine; the library packages import no chip package.
 //
-// Build tags decide what is present: PeekButton needs machine and exists on the
-// chip families listed in button.go; SerialReader has a no-op form on other
-// targets (and on the host) so that code that mentions it still builds.
+// Build tags decide what is present: PeekButton needs machine and exists on every
+// bare-metal target; SerialReader reads a machine.Serialer on the targets with a
+// USB serial port (the serial.usb tag) and has a no-op form on the others (and on
+// the host) so that code that mentions it still builds. The watchdog is fed on
+// the RP2040 only.
 package board

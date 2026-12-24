@@ -1,4 +1,4 @@
-//go:build stm32 || rp2040 || esp32 || esp32c3 || nrf || sam || teensy || fe310 || hid || xiao
+//go:build baremetal
 
 package board
 
