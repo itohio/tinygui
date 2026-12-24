@@ -17,7 +17,7 @@ An editable gauge and an on/off toggle, driven by four buttons. Part of [[guides
 
 ## The five pieces
 
-1. **Display**: anything that implements `ui.Displayer` (a panel driver, or `fb.RGB565` for a RAM frame). See [[guide-port-to-board]].
+1. **Display**: anything that implements `drivers.Displayer` (a panel driver, or `fb.RGB565` for a RAM frame). See [[guide-port-to-board]].
 2. **Widgets**: fixed-size objects that read your variables when they draw ([[guide-bind-data]]).
 3. **Container**: lays children out (`layout.VList`) and tracks which child is focused and whether it is being edited.
 4. **Navigator**: moves focus and enters/leaves editing ([[navigation-and-input]]).
@@ -49,7 +49,7 @@ var (
 )
 
 func main() {
-	display := newDisplay() // your board's ui.Displayer (see "port to a board")
+	display := newDisplay() // your board's drivers.Displayer (see "port to a board")
 	level, pump := 40, false
 	font := &proggy.TinySZ8pt7b
 

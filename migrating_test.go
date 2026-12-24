@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"fmt"
+	"image/color"
 	"time"
 
 	ui "github.com/itohio/tinygui"
@@ -11,6 +12,7 @@ import (
 	"github.com/itohio/tinygui/list"
 	"github.com/itohio/tinygui/png"
 	"github.com/itohio/tinygui/widget"
+	"tinygo.org/x/drivers"
 )
 
 // These examples are the code of docs/MIGRATING.md. They run with go test, so
@@ -127,4 +129,16 @@ func Example_migratePagesTick() {
 	pages.Draw(&ctx)        // goes home
 	fmt.Println(pages.Index())
 	// Output: 0
+}
+
+// ui.Displayer is gone: name the narrowest interface the code needs.
+func Example_migrateDisplayer() {
+	// was: var d ui.Displayer = display
+	var d interface {
+		drivers.Displayer
+		FillScreen(color.RGBA)
+	} = fb.NewRGB565(8, 8, make([]uint16, 64), nil)
+	w, h := d.Size()
+	fmt.Println(w, h)
+	// Output: 8 8
 }

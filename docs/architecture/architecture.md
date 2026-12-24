@@ -35,7 +35,7 @@ As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, 
 | `gesture` | `gesture/` | `Debouncer` (raw pin levels as a bit mask to debounced `Edge`s, stamped with the time the level changed; no pin, no clock) and `Detector` (edges to short, long and double-click `Gesture`s on up to 8 buttons) (`gesture/debounce.go`, `gesture/gesture.go`) |
 | `input` | `input/` | `Encoder` (EC11 Gray-cycle decoder: one detent per full cycle, a bounce counts for nothing) and `Map` (which `ui.UserCommand` each detent or gesture becomes; `Menu` is the usual one); no pin, no timer, no chip code (`input/input.go`) |
 | `animation` | `animation/` | `Animator` interface, linear, quadratic ease-in/ease-out and smoothstep (cubic) ease-in-out over `float32` channels (`animation/ease.go:4-23`); not used by any widget (the only importer outside tests is `internal/refapp`, an app, not a widget) |
-| `fb` | `fb/` | framebuffers in RAM, no chip code: `RGB565` (a band or the whole screen; `ui.Displayer` and `ui.Clipper`), `Mono` (1 bit a pixel, the SSD1306 page layout or the e-paper row layout), `Canvas` (what both satisfy), the hand-in interfaces `RGB565Sink` and `RowSource`; allocates in constructors only (`fb/doc.go`) |
+| `fb` | `fb/` | framebuffers in RAM, no chip code: `RGB565` (a band or the whole screen; a `Canvas`, a `ui.Clipper`, and the bitmap, line and rectangle displayers), `Mono` (1 bit a pixel, the SSD1306 page layout or the e-paper row layout), `Canvas` (what both satisfy), the hand-in interfaces `RGB565Sink` and `RowSource`; allocates in constructors only (`fb/doc.go`) |
 | examples | `examples/` | M5StickC demos and board support, including `examples/board` (`PeekButton`, `SerialReader`, the watchdog update: the chip-facing code the library does not carry) and `examples/i2cscan`: [[examples]] |
 | tools | `cmd/` | `png2bin` (host): [[examples]] |
 
@@ -51,7 +51,7 @@ As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, 
 | `WidgetBase` | `widget.go:165-206` | parent, fixed `Width/Height` (`uint16`), selected flag; default `Interact` consumes only `ESC` (deselects) |
 | `Context` / `ContextImpl` | `context.go:11-94` | displayer handle, viewport size, origin, cursor (`posX/posY`); `Clone` makes a child context at the current cursor |
 | `RandomContext` | `context.go` | OLED burn-in shift: re-randomises the origin after `interval`, on `Move()` — called by `ChildContext(&rc, …)` and `Clone`; an app drawing through `&rc.ContextImpl` calls `Move()` once per frame (no allocation either way) |
-| `Displayer` and friends | `drawing.go:11-44` | `BitmapDisplayer`, `LineDisplayer`, `RectangleDisplayer`; widgets type-assert for fast paths and fall back to `SetPixel` loops |
+| the displayer interfaces | `drawing.go:11-44` | `BitmapDisplayer`, `LineDisplayer`, `RectangleDisplayer`; widgets type-assert for fast paths and fall back to `SetPixel` loops |
 | `Navigator` | `navigator.go:70-401` | stack of `Navigable`, focus/enter/back, observers |
 | `layout.Strategy` | `layout/layout.go:15` | `func(ctx ui.Context, w ui.Sizer) bool`; returns false to stop drawing further children |
 

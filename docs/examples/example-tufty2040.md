@@ -26,7 +26,7 @@ A demo of TinyGUI on the owner's Tufty 2040 badge (owner request 2026-11-10). It
 | `tinytufty2040/bringup/` | `tufty2040` | bring-up firmware without TinyGUI: LED heartbeat, backlight, panel init, full-screen colour cycle, serial log with heap state |
 | `tinytufty2040/badge_tufty2040.go` | `tufty2040` | light sensor, battery (1.24 V reference), VBUS, user LED and backlight PWM, button debouncing/auto-repeat |
 | `tinytufty2040/sim/` | host (`!tinygo`) | simulator: same `app`, fake hardware, scripted button presses, PNG screenshots |
-| `fb/` (a library package since 2026-12) | any | RGB565 RAM framebuffer implementing the full `ui.Displayer`; boards push it, the simulator encodes it |
+| `fb/` (a library package since 2026-12) | any | RGB565 RAM framebuffer implementing `drivers.Displayer` and the bitmap, line and rectangle displayers; boards push it, the simulator encodes it |
 
 The firmware draws each frame in three 80-row bands into a 51 200 B RAM buffer (`fb.NewRGB565Band`) and pushes each band in one burst, so the panel never shows the clear-then-draw sequence ([[findings]] F-06 avoided in the example, not fixed in the library). A full 153 600 B frame buffer ran the heap out of memory on the badge; two 120-row bands still did once the heap fragmented ([[findings]] F-30, F-31). Commands from USB serial and from the buttons share one channel: [[tufty2040-commands]].
 

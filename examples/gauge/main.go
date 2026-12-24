@@ -15,6 +15,7 @@ import (
 	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/widget"
+	"tinygo.org/x/drivers"
 	"tinygo.org/x/tinyfont"
 )
 
@@ -53,7 +54,13 @@ func (b *pinReader) poll(d *gesture.Detector, nowMs uint32) {
 	d.Feed(gesture.Edge{Button: b.id, Pressed: pressed, AtMs: nowMs})
 }
 
-func configureDisplay() ui.Displayer {
+// screen is the display this example needs: pixels, Display, and a fill.
+type screen interface {
+	drivers.Displayer
+	FillScreen(color.RGBA)
+}
+
+func configureDisplay() screen {
 	m5stick.InitPower()
 	display := m5stick.NewDisplay()
 	display.FillScreen(color.RGBA{0, 0, 0, 255})

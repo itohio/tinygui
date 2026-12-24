@@ -162,6 +162,24 @@ now += 10 * time.Second // was pages.Tick(10 * time.Second)
 pages.Draw(&ctx)        // goes home: pages.Index() is 0
 ```
 
+## `ui.Displayer` is gone
+
+It bundled `ui.BitmapDisplayer`, `ui.LineDisplayer`, `ui.RectangleDisplayer` and
+`drivers.Displayer`, and nothing in the library used it. Name the narrowest
+interface the code needs.
+
+| old | new |
+|---|---|
+| `var d ui.Displayer` | `drivers.Displayer`, or `fb.Canvas`; a display that also fills the screen: `interface{ drivers.Displayer; FillScreen(color.RGBA) }` |
+
+```go
+// was: var d ui.Displayer = display
+var d interface {
+	drivers.Displayer
+	FillScreen(color.RGBA)
+} = fb.NewRGB565(8, 8, make([]uint16, 64), nil)
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

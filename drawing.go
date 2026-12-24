@@ -36,13 +36,6 @@ type Clipper interface {
 	Clip() (x, y, w, h int16)
 }
 
-type Displayer interface {
-	BitmapDisplayer
-	LineDisplayer
-	RectangleDisplayer
-	drivers.Displayer
-}
-
 // HLine draws a horizontal line one pixel thick on any displayer.
 func HLine(d drivers.Displayer, x, y, w int16, c color.RGBA) {
 	for w > 0 {

@@ -12,7 +12,8 @@ var ErrShortBuffer = errors.New("fb: buffer shorter than w*h")
 // RGB565 is a W×H band of native-endian RGB565 pixels, row-major, covering
 // screen rows Y0 … Y0+H-1 of a W×ScreenH screen; a full-screen frame is a band
 // as tall as the screen. PackRow and FlushTo (rgb565_out.go) hand it to a
-// display. It implements ui.Displayer and ui.Clipper.
+// display. It is a Canvas and a ui.Clipper, and has the bitmap, line and rectangle
+// methods of ui.BitmapDisplayer, ui.LineDisplayer and ui.RectangleDisplayer.
 type RGB565 struct {
 	W, H    int16 // buffer size
 	ScreenH int16 // full screen height reported by Size
