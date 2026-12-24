@@ -1523,9 +1523,106 @@ func (n *Input) Direct() {
 
 func (n *Input) Frame() []byte { return n.m.Bytes() }
 
+// ---------------------------------------------------------------- edit
+
+// editStart is what each editor starts bound to; the range is 0 to 10 and a step is 1.
+const editStart = 5
+
+// Edit is widget.InteractiveGauge, InteractiveLabel and InteractiveMultiGauge
+// running one script (select, UP, UP, ENTER: commit; select, UP, ESC: revert; UP
+// on the deselected widget) against the same editing written out: a pending
+// value clamped to the range, a commit, a revert. Both leave the committed values
+// at 7 and draw them as three bars.
+type Edit struct {
+	m      *fb.Mono
+	vals   [3]int16
+	multi  []int16
+	gauge  *widget.InteractiveGauge[int16]
+	label  *widget.InteractiveLabel[int16]
+	mgauge *widget.InteractiveMultiGauge[int16]
+}
+
+func NewEdit() *Edit {
+	e := &Edit{m: fb.NewMono(W, H, fb.Pages), multi: make([]int16, 1)}
+	e.gauge = widget.NewInteractiveGauge(40, 8, widget.WithValue(&e.vals[0]), widget.WithRange[int16](0, 10))
+	e.label = widget.NewInteractiveLabel(40, 8, widget.WithValue(&e.vals[1]), widget.WithRange[int16](0, 10))
+	e.mgauge = widget.NewInteractiveMultiGauge(40, 8, widget.WithValues(&e.multi), widget.WithRange[int16](0, 10))
+	return e
+}
+
+func (e *Edit) draw(vals [3]int16) {
+	e.m.Clear(fb.Dark)
+	for i, v := range vals {
+		ui.FillRect(e.m, 2, int16(4+i*12), v*10, 8, fb.Lit)
+	}
+}
+
+// editScript drives one widget through the script.
+func editScript(w interface {
+	SetSelected(bool)
+	Interact(ui.UserCommand) bool
+}) {
+	w.SetSelected(true)
+	w.Interact(ui.UP)
+	w.Interact(ui.UP)
+	w.Interact(ui.ENTER)
+	w.SetSelected(true)
+	w.Interact(ui.UP)
+	w.Interact(ui.ESC)
+	w.Interact(ui.UP)
+}
+
+func (e *Edit) Via() {
+	e.vals = [3]int16{editStart, editStart, editStart}
+	e.multi[0] = editStart
+	e.gauge.SetSelected(false)
+	e.label.SetSelected(false)
+	e.mgauge.SetSelected(false)
+	editScript(e.gauge)
+	editScript(e.label)
+	editScript(e.mgauge)
+	e.draw([3]int16{e.vals[0], e.vals[1], e.multi[0]})
+}
+
+// handEdit is an editor written out: the committed value, the pending one and
+// whether an edit is open.
+type handEdit struct {
+	v, pending int16
+	editing    bool
+}
+
+func (h *handEdit) begin() { h.pending, h.editing = h.v, true }
+func (h *handEdit) up() {
+	if h.editing {
+		h.pending = min(max(h.pending+1, 0), 10)
+	}
+}
+func (h *handEdit) enter() { h.v, h.editing = h.pending, false }
+func (h *handEdit) esc()   { h.pending, h.editing = h.v, false }
+
+// Direct is the script on three hand-written editors.
+func (e *Edit) Direct() {
+	var vals [3]int16
+	for i := range vals {
+		h := handEdit{v: editStart}
+		h.begin()
+		h.up()
+		h.up()
+		h.enter()
+		h.begin()
+		h.up()
+		h.esc()
+		h.up()
+		vals[i] = h.v
+	}
+	e.draw(vals)
+}
+
+func (e *Edit) Frame() []byte { return e.m.Bytes() }
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1548,6 +1645,7 @@ func All() []Pair {
 		{"nav", "ui.Navigator moving through two pages of two buttons (focus, enter, next, back, 11 presses) vs the same presses handled with an index per level and a switch", nv.Via, nv.Direct, nv.Frame},
 		{"list", "list.List (6 rows in a window of 4, int values, scrollbar; drawn, scrolled by three presses, drawn) vs the same rows in a slice, the cursor and the window in two ints, drawn by hand", ls.Via, ls.Direct, ls.Frame},
 		{"input", "input.Encoder and input.Map turning 25 encoder readings (5 detents, a bounce and a missed edge) and 4 gestures into commands vs the same decoding with a transition table and the mapping as a switch", ip.Via, ip.Direct, ip.Frame},
+		{"edit", "widget.InteractiveGauge, InteractiveLabel and InteractiveMultiGauge running select, 2 UP, ENTER, select, UP, ESC, UP vs three hand-written pending/commit/revert editors", ed.Via, ed.Direct, ed.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

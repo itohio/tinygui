@@ -1,6 +1,6 @@
 # What tinygui's abstractions cost
 
-`scripts/overhead.sh` measures 21 abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
+`scripts/overhead.sh` measures 22 abstractions against a direct version that does the same work, and writes `docs/overhead-results.md`. Each pair leaves the same bytes in the frame (`internal/overhead/pairs`, `TestPairsDrawTheSameBytes`) and allocates nothing (`TestPairsAllocateNothing`), so a difference is the price of the abstraction.
 
 | pair | via the abstraction | direct |
 |---|---|---|
@@ -25,6 +25,7 @@
 | `nav` | `ui.Navigator` over two `container.Base` pages of two buttons: eight presses (focus a page, enter it, next, back out, the other page, enter, next), the frame, then three presses that back out of everything | the same presses handled with an index per level and a switch, setting the buttons' selection by hand; both draw the same four buttons |
 | `list` | `list.List` of six rows (five with an int value, one static) in a window of four, with its scrollbar: drawn at the top, scrolled by three presses, drawn again | the same rows in a slice, the cursor and the window kept in two ints, drawn by hand with the same text, invert and scrollbar calls |
 | `input` | `input.Encoder` and `input.Map` (the menu's) turning a script of 25 encoder readings (five detents, a bounce and an edge the loop missed) and four button gestures into commands, applied to six cells and drawn | the same decoding with a transition table between the phase states and a count, and the mapping as a switch over the gesture; same commands, same cells, same frame |
+| `edit` | `widget.InteractiveGauge`, `InteractiveLabel` and `InteractiveMultiGauge` (range 0 to 10) each running select, UP, UP, ENTER, select, UP, ESC, UP; the committed values drawn as three bars | three hand-written editors (a committed value, a pending one, an open flag): same values, same frame |
 
 **What a second value type costs.** `widget.Gauge` and the rest of the gauge family are generic over `widget.Number`, and TinyGo compiles a separate copy of the generic code for each type it is used with. `size/gauge2_via` is the `gauge` pair's via side plus the same four gauges over `uint8`; its flash less `gauge_via`'s is what one more type costs. Measured on this tree: `gauge_via` 2,928 B and `gauge2_via` 3,920 B over the floor, so **a second type costs 992 B of flash**, about a third of the gauge's own cost; the gauge pair's cost over the direct version is +288 B. `scripts/overhead.sh` prints the figure on standard error as a `stencil:` line; it is not a pair (it has no direct version), so it is not in the results table or the gate. The probe uses an integer type of 32 bits or less on both sides, so it does not measure what a float type adds (the float path links the soft-float adder); that is not measured.
 
