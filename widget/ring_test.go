@@ -61,7 +61,7 @@ func TestRingEmptyAndFullAreOneColour(t *testing.T) {
 		want  color.RGBA
 	}{{0, rTrack}, {100, rFill}} {
 		got := colours(drawRing(120, 120, c.value, ringStyle))
-		check.Len(t, got, 1, "%v%%: colours %v", c.value, got)
+		check.Equal(t, 1, len(got), "%v%%: colours %v", c.value, got)
 		check.Positive(t, got[c.want], "%v%%: the ring is drawn in %v", c.value, c.want)
 	}
 }

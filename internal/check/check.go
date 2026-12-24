@@ -121,30 +121,26 @@ func LessOrEqual[T cmp.Ordered](t testing.TB, a, b T, msg ...any) {
 	}
 }
 
-// Len fails unless v (a slice, array, map, string or channel) has n
-// elements. v must not be a nil interface (Len panics; Empty and NotEmpty
-// accept nil).
-func Len(t testing.TB, v any, n int, msg ...any) {
+// Len fails unless the slice s has n elements.
+func Len[E any](t testing.TB, s []E, n int, msg ...any) {
 	t.Helper()
-	if l := reflect.ValueOf(v).Len(); l != n {
-		t.Fatalf("length %d, want %d%s", l, n, msgf(msg))
+	if len(s) != n {
+		t.Fatalf("length %d, want %d%s", len(s), n, msgf(msg))
 	}
 }
 
-// Empty fails unless v (a slice, array, map, string or channel) has no
-// elements; nil counts as empty.
-func Empty(t testing.TB, v any, msg ...any) {
+// Empty fails unless the slice s has no elements; nil counts as empty.
+func Empty[E any](t testing.TB, s []E, msg ...any) {
 	t.Helper()
-	if v != nil && reflect.ValueOf(v).Len() != 0 {
-		t.Fatalf("got %v, want empty%s", v, msgf(msg))
+	if len(s) != 0 {
+		t.Fatalf("got %v, want empty%s", s, msgf(msg))
 	}
 }
 
-// NotEmpty fails if v (a slice, array, map, string or channel) has no
-// elements.
-func NotEmpty(t testing.TB, v any, msg ...any) {
+// NotEmpty fails if the slice s has no elements.
+func NotEmpty[E any](t testing.TB, s []E, msg ...any) {
 	t.Helper()
-	if v == nil || reflect.ValueOf(v).Len() == 0 {
+	if len(s) == 0 {
 		t.Fatalf("empty, want elements%s", msgf(msg))
 	}
 }
