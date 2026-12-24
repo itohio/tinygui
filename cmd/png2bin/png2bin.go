@@ -34,9 +34,9 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("usage: %s FILE", args[0])
 	}
 	fname := args[1]
-	name, ext := names(fname)
-	if ext != "Png" && ext != "Jpg" && ext != "Jpeg" {
-		return fmt.Errorf("file %s is neither png nor a jpeg: %s", fname, ext)
+	name, ext := identParts(fname)
+	if ext != "Png" {
+		return fmt.Errorf("file %s is not a png (extension %s); only PNG files are read", fname, ext)
 	}
 	w, h, pix, err := load(fname)
 	if err != nil {
@@ -46,8 +46,8 @@ func run(args []string, out io.Writer) error {
 	return nil
 }
 
-// names returns the Go identifier stem and the capitalised extension of fname.
-func names(fname string) (name, ext string) {
+// identParts returns the Go identifier stem and the capitalised extension of fname.
+func identParts(fname string) (name, ext string) {
 	base := path.Base(fname)
 	e := path.Ext(fname)
 	return title(strings.Replace(base, e, "", 1)), title(strings.Replace(e, ".", "", 1))

@@ -12,8 +12,8 @@ func TestNamesCapitaliseLikeStringsTitle(t *testing.T) {
 		{"a b.jpeg", "A B", "Jpeg"},
 		{"x.PNG", "X", "PNG"},
 	} {
-		if name, ext := names(c.in); name != c.name || ext != c.ext {
-			t.Errorf("names(%q) = %q, %q; want %q, %q", c.in, name, ext, c.name, c.ext)
+		if name, ext := identParts(c.in); name != c.name || ext != c.ext {
+			t.Errorf("identParts(%q) = %q, %q; want %q, %q", c.in, name, ext, c.name, c.ext)
 		}
 	}
 }
