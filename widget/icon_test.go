@@ -68,3 +68,35 @@ func TestIconDrawsDecodedPixels(t *testing.T) {
 	check.Equal(t, uint16(0x07E0), rec.pixels[0], "green after SetImage")
 	check.Equal(t, 2, icon.decodes)
 }
+
+// SetImage is called while an app runs (an icon that follows a state), so it
+// must not allocate: the library allocates only at setup.
+func TestIconSetImageDoesNotAllocate(t *testing.T) {
+	icon := NewIcon(4, 4, nil)
+	imgs := [2]string{testPNG(t, 4, 4, color.RGBA{255, 0, 0, 255}), testPNG(t, 4, 4, color.RGBA{0, 255, 0, 255})}
+	i := 0
+	allocs := testing.AllocsPerRun(100, func() {
+		icon.SetImage(imgs[i&1])
+		i++
+	})
+	if allocs != 0 {
+		t.Errorf("Icon.SetImage allocates %v per call, want 0", allocs)
+	}
+	check.Equal(t, imgs[(i-1)&1], icon.Image())
+}
+
+// SetImage and SetImageProvider replace each other: the last one called decides
+// what the icon shows.
+func TestIconSetImageAndProviderReplaceEachOther(t *testing.T) {
+	a, b := testPNG(t, 4, 4, color.RGBA{255, 0, 0, 255}), testPNG(t, 4, 4, color.RGBA{0, 255, 0, 255})
+	icon := NewIcon(4, 4, func() string { return a })
+	check.Equal(t, a, icon.Image())
+	icon.SetImage(b)
+	check.Equal(t, b, icon.Image())
+	icon.SetImageProvider(func() string { return a })
+	check.Equal(t, a, icon.Image())
+	icon.SetImageProvider(nil) // ignored
+	check.Equal(t, a, icon.Image())
+	icon.SetImage("")
+	check.Equal(t, "", icon.Image())
+}

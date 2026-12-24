@@ -10,7 +10,8 @@ import (
 // when the image string changes; every draw is a single DrawRGBBitmap blit.
 type Icon struct {
 	ui.WidgetBase
-	image func() string
+	image func() string // the provider; nil while the image is the string SetImage gave
+	str   string        // SetImage's string
 
 	pix     []uint16
 	shown   string // image the buffer holds
@@ -48,28 +49,31 @@ func (w *Icon) decode(img string) {
 	w.valid = png.Decode(w.pix, int16(w.Width), int16(w.Height), img) == nil
 }
 
-// SetImage updates the PNG payload rendered by the icon.
+// SetImage makes the icon show the PNG payload image, replacing any provider.
+// It does not allocate: the icon keeps the string itself.
 func (w *Icon) SetImage(image string) {
-	w.image = func() string { return image }
+	w.str = image
+	w.image = nil
 }
 
 // Image returns the underlying image payload.
 func (w *Icon) Image() string {
+	if w.image == nil {
+		return w.str
+	}
 	return w.image()
 }
 
 // NewIcon constructs an icon of fixed size.
 func NewIcon(w, h uint16, image func() string) *Icon {
-	if image == nil {
-		image = func() string { return "" }
-	}
 	return &Icon{
 		WidgetBase: ui.NewWidgetBase(w, h),
 		image:      image,
 	}
 }
 
-// SetImageProvider swaps the callback used to fetch the image during drawing.
+// SetImageProvider swaps the callback used to fetch the image during drawing,
+// replacing any image SetImage gave. A nil fn is ignored.
 func (w *Icon) SetImageProvider(fn func() string) {
 	if fn != nil {
 		w.image = fn
