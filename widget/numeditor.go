@@ -81,6 +81,9 @@ func (e *numEditor[T]) interact(cmd ui.UserCommand, selected bool) editResult {
 			return editIgnored
 		}
 		e.revert()
+		// ESC is the base widget's to deselect: the edit ends with it. BACK
+		// goes up with the edit still open (the app's Back ends it).
+		e.selecting = e.selecting && cmd != ui.ESC
 		return editPassed
 	default:
 		return editPassed
