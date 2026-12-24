@@ -1,7 +1,7 @@
 // Package draw holds stateless drawing helpers for small mono and colour
 // displays: outline, invert, string-art bitmaps, scrollbar, knob and pot dials,
 // big block digits, block-scaled text and a waveform plot. They are the
-// primitives the lofi pedal and EasyRobot's panel demo each wrote, in one place.
+// primitives a small display needs, in one place.
 //
 // Every function draws into an fb.Canvas, which both framebuffers satisfy, so
 // the same code draws on a 1-bit OLED frame and on an RGB565 band. The colour is
@@ -78,10 +78,11 @@ func (b Bitmap1) Draw(m fb.Canvas, x, y, scale int16, c color.RGBA) {
 	}
 }
 
-// ScrollbarStyle places a scrollbar: a solid 3-pixel thumb at X and a dotted
-// track one column to its right.
+// ScrollbarStyle places a scrollbar: a solid thumb 3 pixels wide (columns X to
+// X+2) and a dotted track down its middle column (X+1).
 type ScrollbarStyle struct {
-	// X is the left column of the thumb; the dotted track is X+1.
+	// X is the left column of the thumb; the dotted track is column X+1, the
+	// thumb's middle one.
 	X int16
 	// Height is the track's height in pixels, normally the display's.
 	Height int16
@@ -90,11 +91,11 @@ type ScrollbarStyle struct {
 // Scrollbar draws the position of rows shown, starting at row top, among total
 // rows: a solid thumb for the rows shown and a dotted line for the rest. It
 // draws nothing when total <= rows.
-func Scrollbar(m fb.Canvas, s ScrollbarStyle, c color.RGBA, total, top, rows_ int) {
-	if total <= rows_ {
+func Scrollbar(m fb.Canvas, s ScrollbarStyle, c color.RGBA, total, top, visible int) {
+	if total <= visible {
 		return
 	}
-	y0, y1 := int16(top*int(s.Height)/total), int16((top+rows_)*int(s.Height)/total)
+	y0, y1 := int16(top*int(s.Height)/total), int16((top+visible)*int(s.Height)/total)
 	lo, hi := rows(m)
 	for y := max(0, lo); y < min(s.Height, hi); y++ {
 		if y >= y0 && y < y1 {

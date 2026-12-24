@@ -21,8 +21,7 @@ func main() {
 	}
 }
 
-// var buf [3 * 256]uint16
-
+// RGBATo565 packs c as an RGB565 pixel (alpha is ignored).
 func RGBATo565(c color.Color) uint16 {
 	r, g, b, _ := c.RGBA()
 	return uint16((r & 0xF800) +

@@ -13,5 +13,6 @@ type RGB565Sink interface {
 
 // RowSource fills one packed 1-bit row on demand: what an e-paper update
 // takes (EasyRobot's uc8179 Device.Update and friends take exactly this
-// func). Mono.Row has this shape; RGB565.PackRow does too.
+// func). Mono.Row has this shape; RGB565.PackRow takes the lit colour too, so a
+// closure binds it: func(y int, dst []byte) { band.PackRow(y, lit, dst) }.
 type RowSource func(y int, dst []byte)

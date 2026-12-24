@@ -9,11 +9,10 @@ import (
 // fewer than w*h pixels; nothing is drawn.
 var ErrShortBuffer = errors.New("fb: buffer shorter than w*h")
 
-// RGB565 is tinygui's former examples framebuffer, moved here
-// unchanged except the constructor names (NewRGB565, NewRGB565Band) and the
-// added PackRow and FlushTo (rgb565_out.go). It is a W×H band of native-endian RGB565
-// pixels, row-major, covering screen rows Y0 … Y0+H-1 of a W×ScreenH screen.
-// It implements ui.Displayer and ui.Clipper.
+// RGB565 is a W×H band of native-endian RGB565 pixels, row-major, covering
+// screen rows Y0 … Y0+H-1 of a W×ScreenH screen; a full-screen frame is a band
+// as tall as the screen. PackRow and FlushTo (rgb565_out.go) hand it to a
+// display. It implements ui.Displayer and ui.Clipper.
 type RGB565 struct {
 	W, H    int16 // buffer size
 	ScreenH int16 // full screen height reported by Size

@@ -5,13 +5,12 @@ import (
 	"image/color"
 )
 
-// Mono is a 1-bit-a-pixel frame in one of two Layouts. It replaces the three
-// mono stores of framebuffers.md: lofi-pedal ui.Frame (P1), the SSD1306 device
-// buffer (E1) and the e-paper packed planes and picture generator (E3, E4).
+// Mono is a 1-bit-a-pixel frame in one of two Layouts: the SSD1306 device
+// buffer (Pages) or the e-paper packed rows (Rows).
 //
-// A pixel is lit when the colour handed to SetPixel has R >= 128 (the pedal's
-// rule, internal/ui/frame.go:49-55). The bit a lit pixel sets is 1 by default;
-// WithLitZero flips it for panels where 1 is white and ink is black.
+// A pixel is lit when the colour handed to SetPixel has R >= 128. The bit a lit
+// pixel sets is 1 by default; WithLitZero flips it for panels where 1 is white
+// and ink is black.
 type Mono struct {
 	w, h   int16
 	layout Layout
@@ -19,8 +18,8 @@ type Mono struct {
 	buf    []byte
 	flush  func(*Mono) error
 
-	// band: when rows > 0 the frame holds only the rows y0..y0+rows of the
-	// panel (see WithBand); buf is then w*rows/8 bytes.
+	// band: when rows > 0 the frame holds only the rows y0 up to (not including)
+	// y0+rows of the panel (see WithBand); buf is then w*rows/8 bytes.
 	y0, rows int16
 }
 
@@ -35,9 +34,9 @@ func WithLitZero() MonoOption { return func(m *Mono) { m.litBit = false } }
 func WithFlush(fn func(*Mono) error) MonoOption { return func(m *Mono) { m.flush = fn } }
 
 // WithBand makes a banded frame (Pages layout only): the panel is still w by h
-// and coordinates stay the panel's, but only rows y0..y0+rows are held, so the
-// buffer is w*rows/8 bytes. y0 and rows must be multiples of 8 and the band must
-// lie inside the panel. A one-page band (rows 8) is what an SSD1306 with no
+// and coordinates stay the panel's, but only rows y0 up to (not including)
+// y0+rows are held, so the buffer is w*rows/8 bytes. y0 and rows must be
+// multiples of 8 and the band must lie inside the panel. A one-page band (rows 8) is what an SSD1306 with no
 // frame buffer is drawn through: see PaintPages. SetBand moves it.
 func WithBand(y0, rows int16) MonoOption {
 	return func(m *Mono) { m.y0, m.rows = y0, rows }
@@ -152,8 +151,9 @@ func (m *Mono) bottom() int16 {
 	return m.y0 + m.rows
 }
 
-// Size implements drivers.Displayer.
-func (m *Mono) Size() (x, y int16) { return m.w, m.h }
+// Size implements drivers.Displayer: the panel's width and height, also for a
+// banded frame.
+func (m *Mono) Size() (w, h int16) { return m.w, m.h }
 
 // Display implements drivers.Displayer: it calls the flush set by WithFlush.
 func (m *Mono) Display() error {
@@ -216,7 +216,8 @@ func (m *Mono) Fill(x, y, w, h int16, c color.RGBA) {
 	}
 }
 
-// Clear sets the whole frame to c (lit when R >= 128).
+// Clear sets the whole frame to c (lit when R >= 128); on a banded frame, the
+// band that is held.
 func (m *Mono) Clear(c color.RGBA) {
 	fill := byte(0)
 	if (c.R >= 128) == m.litBit {
@@ -227,8 +228,9 @@ func (m *Mono) Clear(c color.RGBA) {
 	}
 }
 
-// Row copies packed row y into dst (Rows layout only): the RowSource of an
-// e-paper update. len(dst) is (W+7)/8.
+// Row copies packed row y into dst (Rows layout only: on Pages it copies the
+// wrong bytes): the RowSource of an e-paper update. len(dst) must be (W+7)/8; a
+// shorter dst gets a truncated row, a longer one is left unwritten at the end.
 func (m *Mono) Row(y int, dst []byte) {
 	stride := (int(m.w) + 7) / 8
 	copy(dst, m.buf[y*stride:(y+1)*stride])

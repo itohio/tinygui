@@ -12,33 +12,37 @@ import (
 	dpng "tinygo.org/x/drivers/image/png"
 )
 
-var buffer [3 * 256]uint16
+// scratch is the decoder's working buffer, shared by Draw and Decode.
+var scratch [3 * 256]uint16
 
-// NOTE: This part does not work with tinygo version 0.23.0 windows/amd64 (using go version go1.18 and LLVM version 14.0.0)
-// The effect is that some memory overwrite occurs (serios BUG that should be isolated) and panics happen.
-// However, it is mostly not needed due to the fact, that raw bytes of the icons are smaller than embedded PNG files.
-// Draw decodes pngImage and streams pixels into the provided displayer.
-func Draw(d ui.BitmapDisplayer, x0, y0 int16, pngImage string) error {
+// Draw decodes pngData and streams pixels into the provided displayer.
+//
+// Note: with TinyGo 0.23.0 on windows/amd64 this function corrupted memory (an
+// old bug that was not re-checked on the current TinyGo). A bitmap made with
+// Decode, or by cmd/png2bin, is usually smaller than the embedded PNG file, so
+// prefer it on a chip.
+func Draw(d ui.BitmapDisplayer, x0, y0 int16, pngData string) error {
 	var drawErr error // the display's first refusal, returned after the decode
-	dpng.SetCallback(buffer[:], func(data []uint16, x, y, w, h, width, height int16) {
+	dpng.SetCallback(scratch[:], func(data []uint16, x, y, w, h, width, height int16) {
 		if err := d.DrawRGBBitmap(x0+x, y0+y, data[:w*h], w, h); err != nil && drawErr == nil {
 			drawErr = err
 		}
 	})
-	if _, err := dpng.Decode(strings.NewReader(pngImage)); err != nil {
+	if _, err := dpng.Decode(strings.NewReader(pngData)); err != nil {
 		return err
 	}
 	return drawErr
 }
 
-// Decode decodes pngImage into dst as a w×h RGB565 bitmap (row-major, the
-// format DrawRGBBitmap takes). Pixels outside w×h are dropped. Decoding
-// allocates the decoder's working state; decode once and keep dst.
-func Decode(dst []uint16, w, h int16, pngImage string) error {
+// Decode decodes pngData into dst as a w×h RGB565 bitmap (row-major, the
+// format DrawRGBBitmap takes). Pixels outside w×h are dropped; if the image is
+// smaller, the rest of dst is left as it was. Decoding allocates the decoder's
+// working state; decode once and keep dst.
+func Decode(dst []uint16, w, h int16, pngData string) error {
 	if len(dst) < int(w)*int(h) {
 		return errShortBuffer
 	}
-	dpng.SetCallback(buffer[:], func(data []uint16, x, y, cw, ch, width, height int16) {
+	dpng.SetCallback(scratch[:], func(data []uint16, x, y, cw, ch, width, height int16) {
 		for row := int16(0); row < ch; row++ {
 			dy := y + row
 			if dy < 0 || dy >= h {
@@ -51,7 +55,7 @@ func Decode(dst []uint16, w, h int16, pngImage string) error {
 			}
 		}
 	})
-	_, err := dpng.Decode(strings.NewReader(pngImage))
+	_, err := dpng.Decode(strings.NewReader(pngData))
 	return err
 }
 
