@@ -18,7 +18,7 @@ Measurements and evaluations of TinyGUI. Home: [[index]].
 |---|---|---|
 | [[baseline]] | host tests, TinyGo builds, size, allocations, host probes at `b140156` | done (TG-1a) |
 | [[demo-benchmark-plan]] | measured push / simulation / render costs on the Tufty 2040, demo plan (Life, water, fire, ping-pong, boids), classic benchmarks, flash budget | measured 2026-11-12 |
-| [[findings]] | 27 defects and risks with evidence (F-22…F-27 from the Tufty demo) | done (TG-1a + demo) |
+| [[findings]] | 47 defects and risks, each with evidence and a status (F-01…F-21 from the `b140156` survey, F-22…F-37 from the Tufty demo, F-38…F-47 from the allocation and layout work) | done (TG-1a + demo) |
 | prior art, gap matrix vs LVGL and Fyne, performance, concurrency, usability, ranked proposals | | TG-1b, not started; UX-28 A1 (non-generic container entry points), A2 (button adapter + `nav.Handle`), A5 (`tinygui_debug` tag for silent failures) and its minors feed its proposals |
 
 ## Answered
