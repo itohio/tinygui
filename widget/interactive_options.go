@@ -6,41 +6,51 @@ import (
 	"tinygo.org/x/tinyfont"
 )
 
-// InteractiveOption configures interactive widgets (labels and gauges).
+// InteractiveOption configures interactive widgets (labels and gauges). What
+// every widget keeps (range, steps, enabled) is set once on its editCore, what
+// the single-value ones keep (bound value, commit callback) once on its
+// numEditor; only the options for one widget kind have a function of their own.
 type InteractiveOption[T Number] struct {
-	applyLabel func(*InteractiveLabel[T])
-	applyGauge func(*InteractiveGauge[T])
-	applyMulti func(*InteractiveMultiGauge[T])
+	applyCore   func(*editCore[T])
+	applyEditor func(*numEditor[T])
+	applyLabel  func(*InteractiveLabel[T])
+	applyGauge  func(*InteractiveGauge[T])
+	applyMulti  func(*InteractiveMultiGauge[T])
 }
 
 func (o InteractiveOption[T]) applyToLabel(target *InteractiveLabel[T]) {
+	o.applyTo(&target.editCore, &target.numEditor)
 	if o.applyLabel != nil {
 		o.applyLabel(target)
 	}
 }
 
 func (o InteractiveOption[T]) applyToGauge(target *InteractiveGauge[T]) {
+	o.applyTo(&target.editCore, &target.numEditor)
 	if o.applyGauge != nil {
 		o.applyGauge(target)
 	}
 }
 
 func (o InteractiveOption[T]) applyToMulti(target *InteractiveMultiGauge[T]) {
+	o.applyTo(&target.editCore, nil)
 	if o.applyMulti != nil {
 		o.applyMulti(target)
 	}
 }
 
+func (o InteractiveOption[T]) applyTo(core *editCore[T], editor *numEditor[T]) {
+	if o.applyCore != nil {
+		o.applyCore(core)
+	}
+	if o.applyEditor != nil && editor != nil {
+		o.applyEditor(editor)
+	}
+}
+
 // WithValue wires a pointer that will be updated on commit. Applies to label and single-value gauges.
 func WithValue[T Number](value *T) InteractiveOption[T] {
-	return InteractiveOption[T]{
-		applyLabel: func(l *InteractiveLabel[T]) {
-			l.setExternal(value)
-		},
-		applyGauge: func(g *InteractiveGauge[T]) {
-			g.setExternal(value)
-		},
-	}
+	return InteractiveOption[T]{applyEditor: func(e *numEditor[T]) { e.external = value }}
 }
 
 // WithValues wires a slice pointer used by multi-value gauges.
@@ -54,47 +64,12 @@ func WithValues[T Number](values *[]T) InteractiveOption[T] {
 
 // WithRange configures min/max clamps.
 func WithRange[T Number](min, max T) InteractiveOption[T] {
-	return InteractiveOption[T]{
-		applyLabel: func(l *InteractiveLabel[T]) {
-			l.min = min
-			l.max = max
-			if l.min > l.max {
-				l.min, l.max = l.max, l.min
-			}
-		},
-		applyGauge: func(g *InteractiveGauge[T]) {
-			g.min = min
-			g.max = max
-			if g.min > g.max {
-				g.min, g.max = g.max, g.min
-			}
-		},
-		applyMulti: func(g *InteractiveMultiGauge[T]) {
-			g.min = min
-			g.max = max
-			if g.min > g.max {
-				g.min, g.max = g.max, g.min
-			}
-		},
-	}
+	return InteractiveOption[T]{applyCore: func(c *editCore[T]) { c.setRange(min, max) }}
 }
 
 // WithSteps configures small and long-step deltas.
 func WithSteps[T Number](small, large T) InteractiveOption[T] {
-	return InteractiveOption[T]{
-		applyLabel: func(l *InteractiveLabel[T]) {
-			l.stepSmall = small
-			l.stepLarge = large
-		},
-		applyGauge: func(g *InteractiveGauge[T]) {
-			g.stepSmall = small
-			g.stepLarge = large
-		},
-		applyMulti: func(g *InteractiveMultiGauge[T]) {
-			g.stepSmall = small
-			g.stepLarge = large
-		},
-	}
+	return InteractiveOption[T]{applyCore: func(c *editCore[T]) { c.stepSmall, c.stepLarge = small, large }}
 }
 
 // WithFormatter overrides the label formatter.
@@ -108,14 +83,7 @@ func WithFormatter[T Number](formatter func(T) string) InteractiveOption[T] {
 
 // WithCommit registers a commit callback for single-value widgets.
 func WithCommit[T Number](fn func(T)) InteractiveOption[T] {
-	return InteractiveOption[T]{
-		applyLabel: func(l *InteractiveLabel[T]) {
-			l.onCommit = fn
-		},
-		applyGauge: func(g *InteractiveGauge[T]) {
-			g.onCommit = fn
-		},
-	}
+	return InteractiveOption[T]{applyEditor: func(e *numEditor[T]) { e.onCommit = fn }}
 }
 
 // WithMultiCommit registers a commit callback for multi-value gauges.
@@ -129,17 +97,7 @@ func WithMultiCommit[T Number](fn func([]T)) InteractiveOption[T] {
 
 // WithDisabled sets the initial enabled state.
 func WithDisabled[T Number]() InteractiveOption[T] {
-	return InteractiveOption[T]{
-		applyLabel: func(l *InteractiveLabel[T]) {
-			l.enabled = false
-		},
-		applyGauge: func(g *InteractiveGauge[T]) {
-			g.enabled = false
-		},
-		applyMulti: func(g *InteractiveMultiGauge[T]) {
-			g.enabled = false
-		},
-	}
+	return InteractiveOption[T]{applyCore: func(c *editCore[T]) { c.enabled = false }}
 }
 
 // WithFont assigns the font used by Interactive labels.

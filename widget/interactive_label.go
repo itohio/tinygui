@@ -13,35 +13,19 @@ import (
 type InteractiveLabel[T Number] struct {
 	*Label
 
-	external  *T
-	min       T
-	max       T
-	stepSmall T
-	stepLarge T
+	numEditor[T]
 
 	// formatter: nil shows the number (strconv: as fmt's %v prints a plain
 	// number). A String method of T isn't used: names come from WithFormatter.
 	formatter func(T) string
-	onCommit  func(T)
 	text      [40]byte // the shown text, rebuilt per draw without allocating
-	enabled   bool
-
-	pending   T
-	original  T
-	selecting bool
 }
 
 // NewInteractiveLabel constructs an interactive label using options. Unless
 // options say otherwise the range is 0 to 1 and both steps are 1, so set
 // WithRange (and WithSteps) or an integer label can only hold 0 or 1.
 func NewInteractiveLabel[T Number](width, height uint16, opts ...InteractiveOption[T]) *InteractiveLabel[T] {
-	l := &InteractiveLabel[T]{
-		min:       0,
-		max:       1,
-		stepSmall: 1,
-		stepLarge: 1,
-		enabled:   true,
-	}
+	l := &InteractiveLabel[T]{numEditor: numEditor[T]{editCore: newEditCore[T]()}}
 
 	label := NewLabel(width, height, nil, nil, color.RGBA{})
 	label.SetTextProvider(func() string { return l.displayText() })
@@ -54,18 +38,6 @@ func NewInteractiveLabel[T Number](width, height uint16, opts ...InteractiveOpti
 	l.resetDefaults()
 	l.load()
 	return l
-}
-
-func (l *InteractiveLabel[T]) resetDefaults() {
-	if l.stepSmall == 0 {
-		l.stepSmall = 1
-	}
-	if l.stepLarge == 0 {
-		l.stepLarge = l.stepSmall
-	}
-	if l.min > l.max {
-		l.min, l.max = l.max, l.min
-	}
 }
 
 // Enabled reports whether the label accepts commands.
@@ -83,38 +55,16 @@ func (l *InteractiveLabel[T]) SetEnabled(v bool) {
 
 // Interact handles user commands.
 func (l *InteractiveLabel[T]) Interact(cmd ui.UserCommand) bool {
-	if !l.enabled {
-		return false
-	}
-	switch cmd {
-	case ui.UP, ui.NEXT:
-		l.adjust(l.stepSmall)
+	switch l.interact(cmd, l.Selected()) {
+	case editHandled:
 		return true
-	case ui.DOWN, ui.PREV:
-		l.adjust(-l.stepSmall)
-		return true
-	case ui.LONG_UP, ui.RIGHT:
-		l.adjust(l.stepLarge)
-		return true
-	case ui.LONG_DOWN, ui.LEFT:
-		l.adjust(-l.stepLarge)
-		return true
-	case ui.ENTER:
-		if !l.Selected() {
-			return false
-		}
-		l.commit()
+	case editCommitted:
 		l.SetSelected(false)
 		return true
-	case ui.BACK, ui.ESC:
-		if !l.Selected() {
-			return false
-		}
-		l.revert()
-		return l.Label.WidgetBase.Interact(cmd)
-	default:
+	case editPassed:
 		return l.Label.WidgetBase.Interact(cmd)
 	}
+	return false
 }
 
 // OnSelect prepares for editing.
@@ -219,37 +169,6 @@ func appendNumber[T Number](b []byte, v T) []byte {
 }
 
 func (l *InteractiveLabel[T]) load() {
-	var current T
-	if l.external != nil {
-		current = *l.external
-	}
-	current = clamp(l.min, l.max, current)
-	l.pending = current
-	l.original = current
-}
-
-func (l *InteractiveLabel[T]) adjust(delta T) {
-	if !l.selecting {
-		return
-	}
-	l.pending = clamp(l.min, l.max, l.pending+delta)
-}
-
-func (l *InteractiveLabel[T]) commit() {
-	l.pending = clamp(l.min, l.max, l.pending)
-	l.original = l.pending
-	if l.external != nil {
-		*l.external = l.pending
-	}
-	if l.onCommit != nil {
-		l.onCommit(l.pending)
-	}
-}
-
-func (l *InteractiveLabel[T]) revert() {
-	l.pending = l.original
-}
-
-func (l *InteractiveLabel[T]) setExternal(ptr *T) {
-	l.external = ptr
+	var zero T
+	l.numEditor.load(zero)
 }
