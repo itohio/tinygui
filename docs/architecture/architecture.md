@@ -30,7 +30,7 @@ As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, 
 |---|---|---|
 | `ui` (root) | `*.go` | core interfaces (`Widget`, `Context`, `Navigable`, capability interfaces), `WidgetBase`, contexts, drawing helpers, `Navigator`, `CommandStreamMux` (reads any `io.Reader`), duration helpers; no chip code |
 | `widget` | `widget/` | concrete widgets: text, gauges, bitmaps/icons, toggle, separator, multiline/log, interactive editors and selectors |
-| `container` | `container/` | `Base[T]` (child list, selection, activation, idle timeout, visibility events), `Scroll`, `ScrollChoice` |
+| `container` | `container/` | `Base[T]` (child list, selection, activation, idle timeout, visibility events), `Scroll` (`ChildPos` says where a child starts); `ScrollChoice` is in `widget` |
 | `layout` | `layout/` | `Strategy` closures that advance a `Context` position between children: `HList`, `VList`, `Grid`, `HFlow`, `VFlow`; `Arranger`s that place all children at once: `Row`/`Column` (weights, alignment), `Wrap`, `Table`, `Anchor` ([[layouts-and-overlays]]) |
 | `gesture` | `gesture/` | `Debouncer` (raw pin levels as a bit mask to debounced `Edge`s, stamped with the time the level changed; no pin, no clock) and `Detector` (edges to short, long and double-click `Gesture`s on up to 8 buttons) (`gesture/debounce.go`, `gesture/gesture.go`) |
 | `input` | `input/` | `Encoder` (EC11 Gray-cycle decoder: one detent per full cycle, a bounce counts for nothing) and `Map` (which `ui.UserCommand` each detent or gesture becomes; `Menu` is the usual one); no pin, no timer, no chip code (`input/input.go`) |

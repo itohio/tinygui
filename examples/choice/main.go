@@ -69,7 +69,7 @@ func configureDisplay() screen {
 }
 
 type navigatorStatus struct {
-	choice *container.ScrollChoice
+	choice *widget.ScrollChoice
 	titles []string
 	status *string
 }
@@ -137,8 +137,8 @@ func main() {
 	choiceTitles := []string{"Feeder mode", "Status icon"}
 	statusText := "Press Side to focus, Main to adjust"
 
-	choices := container.NewScrollChoice(displayWidth-20, icons.AquariumHeight+60, layout.VList(12), []ui.Widget{labelChoice, iconChoice},
-		container.WithScrollChoiceChange(func(i int, _ ui.Widget) {
+	choices := widget.NewScrollChoice(displayWidth-20, icons.AquariumHeight+60, layout.VList(12), []ui.Widget{labelChoice, iconChoice},
+		widget.WithScrollChoiceChange(func(i int, _ ui.Widget) {
 			if i >= 0 && i < len(choiceTitles) {
 				statusText = fmt.Sprintf("Focus: %s", choiceTitles[i])
 			}

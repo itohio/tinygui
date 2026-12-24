@@ -211,7 +211,7 @@ func (a *App) pageList() ui.Widget {
 		rows[i] = container.New[ui.Widget](140, 14, container.WithLayout[ui.Widget](layout.HList(4)),
 			container.WithChildren[ui.Widget](label, widget.NewSeparator(40, 3, acc)))
 	}
-	list := container.NewScrollChoice(150, 120, layout.VList(2), rows)
+	list := widget.NewScrollChoice(150, 120, layout.VList(2), rows)
 	a.log = widget.NewInteractiveLog(150, 11, 8, widget.WithMultilineFont(font), widget.WithMultilineColor(fg))
 	a.log.SetCapacity(32)
 	p := a.newPage(layout.HList(6), list, a.log)

@@ -88,7 +88,7 @@ At `b140156` (before TG-1), static analysis on the demos (build-fixed copy, [[t-
 |---|---|---|---|
 | construction (once) | 37 | 34 | option closures, constructors, `container.New`, `NewNavigator`, layout closures |
 | **every frame** | 2 | 2 | `ContextImpl.Clone` (`context.go`) returns `&ret`: once per `Base` per frame, twice per `Scroll.Draw`, and once per frame in `InteractiveWidgetChoice.Draw`; `offsetContext.Clone` (`container/scroll.go`) |
-| **every input event** | 3 | 2 | `ScrollChoice.measure` (`container/choice.go`) builds a context, `Navigator.Path` (`navigator.go`) for observers, `widget.Label.SetText` closure (`widget/label.go`) |
+| **every input event** | 3 | 2 | `ScrollChoice.measure` (then in `container/choice.go`; now `container.Scroll.ChildPos`, which reuses one) built a context, `Navigator.Path` (`navigator.go`) for observers, `widget.Label.SetText` closure (`widget/label.go`) |
 
 Host measurements then (`testing.AllocsPerRun`, Go 1.27): a 3-widget scene `Base > ScrollChoice > Base{Gauge, Label, InteractiveLabel}`: 14 allocations per frame; `InteractiveLabel.Draw` alone: 1 unselected (`fmt.Sprintf`), 6 selected; `Navigator.Next+Prev` with one observer: 2 ([[baseline#Host probes]]).
 

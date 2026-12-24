@@ -85,8 +85,9 @@ func flCells() []ui.Widget {
 
 // The layout stop on a full context, as it was before the layout walk was shared
 // (da126444): sizing goes on past it, so every child counts toward the content size;
-// finding where a child starts stops at it, so a child past it is not found and a
-// ScrollChoice does not scroll to it; drawing skips the children past it. A change to
+// finding where a child starts stops at it, so a child past it is not found
+// (Scroll.ChildPos, and so ScrollChoice does not scroll to it); drawing skips the
+// children past it. A change to
 // the stop in the walk shows in one of these numbers.
 func TestFullLayoutSizesAllChildrenButFindsNoneBeyondTheFullPoint(t *testing.T) {
 	var got []string
@@ -101,19 +102,10 @@ func TestFullLayoutSizesAllChildrenButFindsNoneBeyondTheFullPoint(t *testing.T) 
 	ox, oy := s.ScrollOffset()
 	got = append(got, fmt.Sprintf("scroll content %dx%d, scrolled to %d,%d", s.contentW, s.contentH, ox, oy))
 
-	// ScrollChoice: a child past the full point is never scrolled to
-	sc := NewScrollChoice(20, 20, fullAfterThree, flCells())
-	frame := func(what string) {
-		d := &flDisplay{}
-		ctx := ui.NewContext(d, 60, 40, 3, 2)
-		sc.Draw(&ctx)
-		ox, oy := sc.ScrollOffset()
-		got = append(got, fmt.Sprintf("choice %s idx%d off%d,%d %s", what, sc.Index(), ox, oy, d.hash()))
-	}
-	frame("new")
-	for _, i := range []int{1, 2, 3, 4, 0, 4, 2} {
-		sc.SetIndex(i)
-		frame(fmt.Sprintf("set%d", i))
+	// where each child starts (ChildPos stops at the full point: a child past it has no position)
+	for i := -1; i <= 5; i++ {
+		x, y, ok := s.ChildPos(i)
+		got = append(got, fmt.Sprintf("ChildPos(%d): %d,%d %v", i, x, y, ok))
 	}
 
 	for i := range got {
@@ -134,12 +126,11 @@ var fullLayoutLock = []string{
 	"container.New(0,0): 50x34",
 	"container.New(0,20): 50x20",
 	"scroll content 50x34, scrolled to 30,14",
-	"choice new idx0 off0,0 c427ecc7182c",
-	"choice set1 idx1 off0,2 1d36e3764a3b",
-	"choice set2 idx2 off0,14 304ad71bedeb",
-	"choice set3 idx3 off0,14 0c248a7e0586",
-	"choice set4 idx4 off0,14 0c248a7e0586",
-	"choice set0 idx0 off0,0 c427ecc7182c",
-	"choice set4 idx4 off0,0 960b3e4e3778",
-	"choice set2 idx2 off0,14 304ad71bedeb",
+	"ChildPos(-1): 0,0 false",
+	"ChildPos(0): 0,0 true",
+	"ChildPos(1): 0,12 true",
+	"ChildPos(2): 0,24 true",
+	"ChildPos(3): 0,0 false",
+	"ChildPos(4): 0,0 false",
+	"ChildPos(5): 0,0 false",
 }

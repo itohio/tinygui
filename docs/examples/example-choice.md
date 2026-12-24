@@ -21,7 +21,7 @@ A navigator-driven settings screen: pick a feeder mode (text choice) and a statu
 |---|---|---|
 | Text option cycling bound to an `int` | `widget.NewInteractiveLabelChoice` + `WithLabelChoiceIndex(&modeIndex)` + change callback | `examples/choice/main.go`, the mode choice |
 | Choosing among widgets | `widget.NewInteractiveWidgetChoice[ui.Widget]` over four `Bitmap16` icons | `examples/choice/main.go`, the icon choice |
-| Scrollable focus list | `container.NewScrollChoice(…, layout.VList(12), …)` with change callback | `examples/choice/main.go`, the scroll choice |
+| Scrollable focus list | `widget.NewScrollChoice(…, layout.VList(12), …)` with change callback | `examples/choice/main.go`, the scroll choice |
 | Live text | `widget.NewLabel` with closures over app strings | `examples/choice/main.go`, the labels |
 | Root layout | `container.New` with padding 10 and `VList(12)` | `examples/choice/main.go`, the root container |
 | Navigation + observer | `ui.NewNavigator(root)`, `AddObserver` updates the status line on focus/activate/deactivate | `examples/choice/main.go`, the navigator observer and the navigator setup |

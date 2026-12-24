@@ -163,7 +163,7 @@ func main() {
 		zoneWidgets[i] = z.control
 	}
 
-	interactives := container.NewScrollChoice(displayWidth-20, 110, layout.VList(8), zoneWidgets)
+	interactives := widget.NewScrollChoice(displayWidth-20, 110, layout.VList(8), zoneWidgets)
 	interactives.SetIndex(0)
 
 	statusText := "Press Side to select a zone"

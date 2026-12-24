@@ -9,6 +9,7 @@ import (
 	"github.com/itohio/tinygui/container"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
+	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/list"
 	"github.com/itohio/tinygui/png"
 	"github.com/itohio/tinygui/widget"
@@ -156,4 +157,20 @@ func Example_migrateActivatable() {
 	_, boxIsActivatable := box.(ui.Activatable)
 	fmt.Println(listIsActivatable, boxIsActivatable)
 	// Output: false true
+}
+
+// ScrollChoice moved from container to widget; container.Scroll gained
+// ChildPos, the position of a child in its content.
+func Example_migrateScrollChoice() {
+	row := func() ui.Widget {
+		return widget.NewLabel(30, 10, ui.DefaultFont, func() string { return "row" }, fb.Lit)
+	}
+	rows := []ui.Widget{row(), row(), row()}
+	last := 0
+	list := widget.NewScrollChoice(30, 20, layout.VList(1), rows, // was container.NewScrollChoice
+		widget.WithScrollChoiceChange(func(i int, _ ui.Widget) { last = i }))
+	list.SetIndex(2)
+	x, y, ok := list.ChildPos(2)
+	fmt.Println(last, x, y, ok)
+	// Output: 0 0 22 true
 }

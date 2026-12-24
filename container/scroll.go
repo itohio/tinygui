@@ -18,6 +18,7 @@ type Scroll struct {
 	// contexts reused every Draw (ui.ChildContext): no allocation per frame
 	view, content       ui.ContextImpl
 	viewOff, contentOff offsetContext
+	measured            ui.ContextImpl // ChildPos's layout cursor, reused
 }
 
 // NewScroll returns a scroll-enabled container with a viewport of viewportW by
@@ -57,6 +58,15 @@ func (s *Scroll) Scroll(dx, dy int16) bool {
 		OffsetY: s.offsetY,
 	})
 	return true
+}
+
+// ChildPos is where child i starts in the content (the layout pass that sizes the
+// container, as Draw lays the children out), without allocating. ok is false when
+// i is outside the children, or when the layout says its context is full before it
+// gets to child i: that child has no position.
+func (s *Scroll) ChildPos(i int) (x, y int16, ok bool) {
+	_, _, x, y, ok = walkLayout(&s.measured, s.layouter, s.paddingX, s.paddingY, s.Items, i)
+	return x, y, ok
 }
 
 // ScrollOffset reports the current scroll offsets.

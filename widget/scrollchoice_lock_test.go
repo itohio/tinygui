@@ -1,4 +1,4 @@
-package container
+package widget
 
 import (
 	"crypto/sha256"

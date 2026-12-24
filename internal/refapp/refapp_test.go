@@ -186,8 +186,8 @@ func TestWidgetsDrawAndInteractWithoutAllocating(t *testing.T) {
 		{"InteractiveIconChoice", widget.NewInteractiveIconChoice(8, 8, icons), []ui.UserCommand{ui.UP, ui.DOWN, ui.UP}},
 		{"Base(Wrap)", container.New[ui.Widget](200, 40, container.WithArranger[ui.Widget](&layout.Wrap{Gap: 2}),
 			container.WithChildren[ui.Widget](widget.NewSeparator(60, 3, fg), widget.NewSeparator(60, 3, fg))), nil},
-		{"ScrollChoice", container.NewScrollChoice(90, 20, layout.VList(1), rows), []ui.UserCommand{ui.DOWN, ui.UP}},
-		{"ScrollChoice of containers", container.NewScrollChoice(90, 20, layout.VList(1), []ui.Widget{
+		{"ScrollChoice", widget.NewScrollChoice(90, 20, layout.VList(1), rows), []ui.UserCommand{ui.DOWN, ui.UP}},
+		{"ScrollChoice of containers", widget.NewScrollChoice(90, 20, layout.VList(1), []ui.Widget{
 			container.New[ui.Widget](80, 12, container.WithLayout[ui.Widget](layout.HList(1)), container.WithChildren[ui.Widget](widget.NewSeparator(30, 3, fg))),
 			container.New[ui.Widget](80, 12, container.WithLayout[ui.Widget](layout.HList(1)), container.WithChildren[ui.Widget](widget.NewSeparator(30, 3, fg))),
 		}), []ui.UserCommand{ui.DOWN, ui.UP}},

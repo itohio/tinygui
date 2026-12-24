@@ -203,6 +203,29 @@ if a, ok := nav.(ui.Activatable); ok { // was nav.SetActive(i)
 }
 ```
 
+## `ScrollChoice` moved from `container` to `widget`
+
+`container` no longer imports `widget`: `ScrollChoice` composes a
+`container.Scroll` and a `widget.InteractiveSelector`, so it lives with the
+widgets. The move is the whole change: the signatures and the behaviour are the
+same. `container.Scroll` gained `ChildPos(i)`, the position of a child in its
+content, which `ScrollChoice` uses to keep the focused child in view.
+
+| old | new |
+|---|---|
+| `container.ScrollChoice` | `widget.ScrollChoice` |
+| `container.NewScrollChoice(w, h, strategy, items, opts...)` | `widget.NewScrollChoice(w, h, strategy, items, opts...)` |
+| `container.ScrollChoiceOption` | `widget.ScrollChoiceOption` |
+| `container.WithScrollChoiceIndex(ptr)` | `widget.WithScrollChoiceIndex(ptr)` |
+| `container.WithScrollChoiceChange(f)` | `widget.WithScrollChoiceChange(f)` |
+| `container.WithScrollChoiceDisabled()` | `widget.WithScrollChoiceDisabled()` |
+
+```go
+rows := []ui.Widget{row0, row1, row2}
+list := widget.NewScrollChoice(90, 20, layout.VList(1), rows, // was container.NewScrollChoice
+	widget.WithScrollChoiceChange(func(i int, _ ui.Widget) { _ = i }))
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

@@ -49,7 +49,7 @@ flowchart BT
   i2cscan --> drivers & machine
 ```
 
-- `container` depends on `widget` only for `ScrollChoice` (`container/choice.go:6`); everything else in `container` needs only `ui` and `layout`.
+- `container` needs only `ui` and `layout`; `widget` imports `container` for `ScrollChoice` (`widget/scrollchoice.go`), which composes a `container.Scroll`.
 - The MLX90614 driver is not in this repo; it lives at `github.com/itohio/EasyRobot/x/devices/mlx90614` (dc74034a). `cfg_m5stickc.go` uses the upstream `drivers/i2csoft` and `drivers/st7735`; no driver is copied into the repo (`examples/m5stick/cfg_m5stickc.go:10-12`).
 
 ## External modules (`go.mod`)

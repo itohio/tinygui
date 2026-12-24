@@ -15,7 +15,6 @@ container/base.go WithChildren 1  # option (setup)
 container/base.go WithLayout 1  # option (setup)
 container/base.go WithPadding 3  # option (setup)
 container/base.go determineSize 1  # called from New (container size at construction)
-container/choice.go NewScrollChoice 4  # constructor (setup)
 container/overlay.go NewOverlay 1  # constructor (setup)
 container/pages.go NewPages 8  # constructor (setup); 4 of them are the setup-time panic messages (string concatenation: a nil Build, and the WithHome checks), run once on a bad argument
 container/pages.go Pages.build 1  # panic message when a Build returns nil (string concatenation); never runs on a correct app
@@ -86,6 +85,7 @@ widget/ring.go NewRing 1  # constructor (setup)
 widget/ring.go WithCap 1  # option (setup)
 widget/ring.go WithThickness 1  # option (setup)
 widget/scope.go NewScope 1  # constructor (setup)
+widget/scrollchoice.go NewScrollChoice 4  # constructor (setup)
 widget/separator.go NewSeparator 1  # constructor (setup)
 widget/statband.go NewStatBand 3  # constructor (setup): the widget, its history (width columns), the options' config
 widget/statband.go WithBandZone 1  # option (setup)

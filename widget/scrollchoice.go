@@ -1,13 +1,13 @@
-package container
+package widget
 
 import (
 	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/container"
 	"github.com/itohio/tinygui/layout"
-	"github.com/itohio/tinygui/widget"
 )
 
 type scrollChoiceConfig struct {
-	selectorOpts []widget.InteractiveSelectorOption[ui.Widget]
+	selectorOpts []InteractiveSelectorOption[ui.Widget]
 	onChange     func(int, ui.Widget)
 	enabled      bool
 }
@@ -18,7 +18,7 @@ type ScrollChoiceOption func(*scrollChoiceConfig)
 // WithScrollChoiceIndex binds the selector to an external index pointer.
 func WithScrollChoiceIndex(ptr *int) ScrollChoiceOption {
 	return func(cfg *scrollChoiceConfig) {
-		cfg.selectorOpts = append(cfg.selectorOpts, widget.WithSelectorIndex[ui.Widget](ptr))
+		cfg.selectorOpts = append(cfg.selectorOpts, WithSelectorIndex[ui.Widget](ptr))
 	}
 }
 
@@ -33,17 +33,16 @@ func WithScrollChoiceChange(fn func(int, ui.Widget)) ScrollChoiceOption {
 func WithScrollChoiceDisabled() ScrollChoiceOption {
 	return func(cfg *scrollChoiceConfig) {
 		cfg.enabled = false
-		cfg.selectorOpts = append(cfg.selectorOpts, widget.WithSelectorDisabled[ui.Widget]())
+		cfg.selectorOpts = append(cfg.selectorOpts, WithSelectorDisabled[ui.Widget]())
 	}
 }
 
 // ScrollChoice composes Scroll with InteractiveSelector-driven navigation.
 type ScrollChoice struct {
-	*Scroll
-	selector *widget.InteractiveSelector[ui.Widget]
+	*container.Scroll
+	selector *InteractiveSelector[ui.Widget]
 	config   scrollChoiceConfig
 	enabled  bool
-	measured ui.ContextImpl // measure's layout cursor, reused (the layouter keeps a pointer to it)
 }
 
 // NewScrollChoice constructs a scrollable choice container.
@@ -53,20 +52,20 @@ func NewScrollChoice(viewportW, viewportH uint16, lay layout.Strategy, widgets [
 		opt(&cfg)
 	}
 
-	scroll := NewScroll(viewportW, viewportH, lay, widgets...)
+	scroll := container.NewScroll(viewportW, viewportH, lay, widgets...)
 	choice := &ScrollChoice{
 		Scroll:  scroll,
 		config:  cfg,
 		enabled: cfg.enabled,
 	}
 
-	selectorOpts := append(cfg.selectorOpts, widget.WithSelectorChange(func(i int, value ui.Widget) {
+	selectorOpts := append(cfg.selectorOpts, WithSelectorChange(func(i int, value ui.Widget) {
 		choice.setIndexInternal(i)
 		if cfg.onChange != nil {
 			cfg.onChange(i, value)
 		}
 	}))
-	choice.selector = widget.NewInteractiveSelector(widgets, selectorOpts...)
+	choice.selector = NewInteractiveSelector(widgets, selectorOpts...)
 	if !cfg.enabled {
 		choice.selector.SetEnabled(false)
 	}
@@ -123,48 +122,34 @@ func (c *ScrollChoice) ensureVisible(index int) {
 		return
 	}
 
-	rect, ok := c.measure(index)
+	x, y, ok := c.ChildPos(index)
 	if !ok {
 		return
 	}
+	w, h := c.Items[index].Size()
+	rectW, rectH := int16(w), int16(h)
 
-	targetX := c.offsetX
-	targetY := c.offsetY
+	offsetX, offsetY := c.ScrollOffset()
+	targetX, targetY := offsetX, offsetY
 	viewportW, viewportH := c.Size()
 	maxX := int16(viewportW)
 	maxY := int16(viewportH)
 
-	if rect.x < c.offsetX {
-		targetX = rect.x
-	} else if rect.x+rect.w > c.offsetX+maxX {
-		targetX = rect.x + rect.w - maxX
+	if x < offsetX {
+		targetX = x
+	} else if x+rectW > offsetX+maxX {
+		targetX = x + rectW - maxX
 	}
 
-	if rect.y < c.offsetY {
-		targetY = rect.y
-	} else if rect.y+rect.h > c.offsetY+maxY {
-		targetY = rect.y + rect.h - maxY
+	if y < offsetY {
+		targetY = y
+	} else if y+rectH > offsetY+maxY {
+		targetY = y + rectH - maxY
 	}
 
-	dx := targetX - c.offsetX
-	dy := targetY - c.offsetY
+	dx := targetX - offsetX
+	dy := targetY - offsetY
 	if dx != 0 || dy != 0 {
 		c.Scroll.Scroll(dx, dy)
 	}
-}
-
-type childRect struct {
-	x, y int16
-	w, h int16
-}
-
-// measure is where child target starts in the content, from the layout pass that sizes
-// the container (walkLayout), and its size.
-func (c *ScrollChoice) measure(target int) (childRect, bool) {
-	_, _, x, y, ok := walkLayout(&c.measured, c.layouter, c.paddingX, c.paddingY, c.Items, target)
-	if !ok {
-		return childRect{}, false
-	}
-	width, height := c.Items[target].Size()
-	return childRect{x: x, y: y, w: int16(width), h: int16(height)}, true
 }

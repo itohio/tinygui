@@ -75,7 +75,7 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 | Former claim | Code | Source |
 |---|---|---|
 | "`layout.Grid` is a stub" | `Grid` is implemented (row wrap by context width) | `layout/layout.go:46-80` |
-| `ScrollChoice` is "Planned" | implemented and tested | `container/choice.go:41-170`, `container/choice_test.go` |
+| `ScrollChoice` is "Planned" | implemented and tested | `widget/scrollchoice.go`, `widget/scrollchoice_test.go` (was `container/choice.go`) |
 | Navigator API includes `WalkPath` | the method is `Walk` | `navigator.go:263-265` |
 | Doc comment on `ActivationHandler`: "The navigator toggles them on ENTER/BACK" (at `b140156`, not `DESIGN.md`; the comment since says `container.Base` calls them, `widget.go:98-105`) | containers toggle them in `SetActive`; the navigator only calls `SetActive` | `container/base.go:304-340`, `navigator.go:187`, `:212`, `:227` |
 | `InteractiveLabel` edits "without extra allocation" | at `b140156` formatted with `fmt.Sprintf` and string concatenation on every draw (fixed since `e335450`: a fixed buffer, `strconv`) | `widget/interactive_label.go` |
