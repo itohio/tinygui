@@ -123,7 +123,7 @@ func main() {
 		widget.NewBitmap16(icons.AquariumWidth, icons.AquariumHeight, icons.AquariumPng),
 		widget.NewBitmap16(icons.AquariumWidth, icons.AquariumHeight, icons.FilterPng),
 		widget.NewBitmap16(icons.AquariumWidth, icons.AquariumHeight, icons.FoodPng),
-		widget.NewBitmap16(icons.AquariumWidth, icons.AquariumHeight, icons.ThermometerPng),
+		widget.NewBitmap16(icons.ThermometerWidth, icons.ThermometerHeight, icons.ThermometerPng),
 	}
 
 	iconChoice := widget.NewInteractiveWidgetChoice[ui.Widget](icons.AquariumWidth, icons.AquariumHeight, iconWidgets,
