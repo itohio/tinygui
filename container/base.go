@@ -107,14 +107,20 @@ func WithMargin[T ui.Widget](mx, my int16) Option[T] {
 	}
 }
 
-// walkLayout lays widgets out with l in ctx, which it resets to a context as large as
-// it gets with its cursor at (padX, padY), and returns the bounding size of the widgets
+// walkLayout lays widgets out with l in ctx, which it resets to a context of boxW by
+// boxH (0 for as large as it gets) with its cursor at (padX, padY), and returns the bounding size of the widgets
 // (from the origin) and where widgets[target] starts. With target < 0 it lays all of
 // them out and reports no position; with a target it stops at it, or earlier when l
 // says the context is full, and found tells which. determineSize and ScrollChoice both
 // read their per-child positions from it.
-func walkLayout[T ui.Widget](ctx *ui.ContextImpl, l layout.Strategy, padX, padY int16, widgets []T, target int) (w, h uint16, x, y int16, found bool) {
-	*ctx = ui.NewContext(nil, 0x7FFF, 0x7FFF, 0, 0)
+func walkLayout[T ui.Widget](ctx *ui.ContextImpl, l layout.Strategy, boxW, boxH uint16, padX, padY int16, widgets []T, target int) (w, h uint16, x, y int16, found bool) {
+	if boxW == 0 {
+		boxW = 0x7FFF
+	}
+	if boxH == 0 {
+		boxH = 0x7FFF
+	}
+	*ctx = ui.NewContext(nil, boxW, boxH, 0, 0)
 	ctx.SetPos(padX, padY)
 	for i, widget := range widgets {
 		cx, cy := ctx.DisplayPos()
@@ -139,12 +145,13 @@ func walkLayout[T ui.Widget](ctx *ui.ContextImpl, l layout.Strategy, padX, padY 
 }
 
 // determineSize is the size the layout gives widgets, for a container built without one.
+// A width or height that was given is the context the layout wraps in.
 // Setup only: it allocates a context; New calls it, a frame never does.
 //
 //tinygui:setup
 func determineSize[T ui.Widget](width, height uint16, l layout.Strategy, widgets []T) (uint16, uint16) {
 	var ctx ui.ContextImpl
-	w, h, _, _, _ := walkLayout(&ctx, l, 0, 0, widgets, -1)
+	w, h, _, _, _ := walkLayout(&ctx, l, width, height, 0, 0, widgets, -1)
 	if width != 0 {
 		w = width
 	}

@@ -40,7 +40,8 @@ func VList(p int16) Strategy {
 	}
 }
 
-// Grid wraps widgets into rows and columns separated by px/py padding. Setup
+// Grid wraps widgets into rows and columns separated by px/py padding: a row
+// ends when the next child would start at or past the context's width. Setup
 // only: it allocates the strategy and its state. The state remembers where the
 // first child went, so one Grid serves one container; build another for the next.
 func Grid(px, py int16) Strategy {
@@ -69,7 +70,7 @@ func Grid(px, py int16) Strategy {
 		nextX := x + int16(wW) + px
 		nextY := y
 
-		if ctxW != 0 && nextX-startX > int16(ctxW) {
+		if ctxW != 0 && nextX >= int16(ctxW) {
 			nextY = y + rowHeight + py
 			nextX = startX
 			rowHeight = 0
@@ -106,7 +107,7 @@ func HFlow(spacing int16, maxWidth uint16) Strategy {
 		limit := int16(maxWidth)
 		if limit == 0 {
 			ctxW, _ := ctx.Size()
-			limit = int16(ctxW)
+			limit = int16(ctxW) - startX // the box's edge, not startX pixels past it
 		}
 
 		if h := int16(wH); h > rowHeight {
@@ -150,7 +151,7 @@ func VFlow(spacing int16, maxHeight uint16) Strategy {
 		limit := int16(maxHeight)
 		if limit == 0 {
 			_, ctxH := ctx.Size()
-			limit = int16(ctxH)
+			limit = int16(ctxH) - startY // the box's edge, not startY pixels past it
 		}
 
 		if w := int16(wW); w > columnWidth {

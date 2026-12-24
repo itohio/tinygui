@@ -65,7 +65,7 @@ func (s *Scroll) Scroll(dx, dy int16) bool {
 // i is outside the children, or when the layout says its context is full before it
 // gets to child i: that child has no position.
 func (s *Scroll) ChildPos(i int) (x, y int16, ok bool) {
-	_, _, x, y, ok = walkLayout(&s.measured, s.layouter, s.paddingX, s.paddingY, s.Items, i)
+	_, _, x, y, ok = walkLayout(&s.measured, s.layouter, 0, 0, s.paddingX, s.paddingY, s.Items, i)
 	return x, y, ok
 }
 
