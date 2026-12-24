@@ -74,20 +74,20 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 
 | Former claim | Code | Source |
 |---|---|---|
-| "`layout.Grid` is a stub" | `Grid` is implemented (row wrap by context width) | `layout/layout.go:35-69` |
-| `ScrollChoice` is "Planned" | implemented and tested | `container/choice.go:41-181`, `container/choice_test.go` |
-| Navigator API includes `WalkPath` | the method is `Walk` | `navigator.go:185` |
-| Doc comment on `ActivationHandler`: "The navigator toggles them on ENTER/BACK" (`widget.go:70-72`, not `DESIGN.md`) | containers toggle them in `SetActive`; the navigator only calls `SetActive` | `container/base.go:200-232`, `navigator.go:126`, `:153` |
+| "`layout.Grid` is a stub" | `Grid` is implemented (row wrap by context width) | `layout/layout.go:46-80` |
+| `ScrollChoice` is "Planned" | implemented and tested | `container/choice.go:41-170`, `container/choice_test.go` |
+| Navigator API includes `WalkPath` | the method is `Walk` | `navigator.go:263-265` |
+| Doc comment on `ActivationHandler`: "The navigator toggles them on ENTER/BACK" (at `b140156`, not `DESIGN.md`; the comment since says `container.Base` calls them, `widget.go:98-105`) | containers toggle them in `SetActive`; the navigator only calls `SetActive` | `container/base.go:304-340`, `navigator.go:187`, `:212`, `:227` |
 | `InteractiveLabel` edits "without extra allocation" | at `b140156` formatted with `fmt.Sprintf` and string concatenation on every draw (fixed since `e335450`: a fixed buffer, `strconv`) | `widget/interactive_label.go` |
-| `Separator` reuses "accelerated displayer paths" | always `SetPixel` loops via `HLine/VLine` | `widget/separator.go:31-34`, `drawing.go:35-50` |
-| "Provides fallbacks for drawing lines and rectangles" | line fallbacks exist; there is no rectangle fallback helper in `drawing.go` (widgets inline their own loops) | `drawing.go`, `widget/volume_gauge.go:179-190` |
-| `png2bin` converts "PNG/JPEG" | decodes PNG only; `.jpg` passes the extension check and then fails in `png.Decode` | `cmd/png2bin/png2bin.go:39-56` |
+| `Separator` reuses "accelerated displayer paths" | always `SetPixel` loops via `HLine/VLine` | `widget/separator.go:30-36`, `drawing.go:47-63` |
+| "Provides fallbacks for drawing lines and rectangles" | line fallbacks exist; at `b140156` there was no rectangle fallback helper in `drawing.go` (widgets inlined their own loops); `FillRect` has since been added | `drawing.go:47-74` |
+| `png2bin` converts "PNG/JPEG" | decodes PNG only; at `b140156` `.jpg` passed the extension check and then failed in `png.Decode`, now the extension check refuses it | `cmd/png2bin/png2bin.go:38-40` |
 | Watchdog abstraction "enabling button polling to keep watchdog timers alive" | ESP32 implementation is a no-op | `examples/board/watchdog_esp32.go:5` |
 | Refers to `PLAN.md` | no such file in the repo | `git ls-files` |
-| `Log` and multiline labels "leverage `container.Scroll`" | they keep their own `viewStart` and do not use `Scroll` | `widget/multiline.go:212-226` |
-| `ExitHandler` "fires when the navigator exits an item" | called by containers from `SetActive` when the active child changes or is deactivated | `container/base.go:200-232` |
-| `CommandStreamMux` dispatches "without extra allocations" | `string(line)` builds the map key from the line | `mux.go:90-93` |
+| `Log` and multiline labels "leverage `container.Scroll`" | they keep their own `viewStart` and do not use `Scroll` | `widget/multiline.go:229-232`, `:274-277` |
+| `ExitHandler` "fires when the navigator exits an item" | called by containers from `SetActive` when the active child changes or is deactivated | `container/base.go:304-340`, `widget.go:129-132` |
+| `CommandStreamMux` dispatches "without extra allocations" | at `b140156` `string(line)` built the map key from the line; it is now an `unsafe.String` view | `mux.go:118-121` |
 | `PeekButton` long presses map to `LONG_*` | `PeekButton` returns a duration; nothing maps it to `LONG_*` | `examples/board/button.go:12-20` |
 | interactive widgets "accept getter/setter callbacks" | only `Toggle` does; the others bind pointers | `widget/toggle.go:24`, `widget/interactive_options.go:35-44` |
-| `Base` emits `ScrollHandler` | only `Scroll` does | `container/scroll.go:77-86` |
-| "Focus management is container-centric; nested containers require manual orchestration" | the `Navigator` keeps a stack of `Navigable` containers and descends with `Enter` | `navigator.go:40-55`, `:121-144` |
+| `Base` emits `ScrollHandler` | only `Scroll` does | `container/scroll.go:83-92` |
+| "Focus management is container-centric; nested containers require manual orchestration" | the `Navigator` keeps a stack of `Navigable` containers and descends with `Enter` | `navigator.go:70-80`, `:171-215` |
