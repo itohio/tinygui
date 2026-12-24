@@ -195,9 +195,9 @@ var pgScenarios = []struct {
 		show(0) // the home page itself
 		at(200 * time.Second)
 		show(2)
-		for _, dt := range []time.Duration{9 * time.Second, 999 * time.Millisecond, time.Millisecond} {
-			r.record("tick"+dt.String(), fmt.Sprint(r.p.Tick(dt)))
-		}
+		at(209 * time.Second)
+		at(209*time.Second + 999*time.Millisecond)
+		at(210 * time.Second)
 		r.record("back-after-home", fmt.Sprint(r.p.Back()))
 		show(1)
 		at(209 * time.Second)
@@ -292,12 +292,12 @@ var pgLock = map[string][]string{
 		"show0 - cur0 built[0123] recent[0 3 2 1] hist[3,0] builds[1 0 2 3] released[] last1m40s 4f8b7d437cd7",
 		"at3m20s - cur0 built[0123] recent[0 3 2 1] hist[3,0] builds[1 0 2 3] released[] last1m40s 4f8b7d437cd7",
 		"show2 - cur2 built[0123] recent[2 0 3 1] hist[0,3,0] builds[1 0 2 3] released[] last3m20s fdb499ac6342",
-		"tick9s false cur2 built[0123] recent[2 0 3 1] hist[0,3,0] builds[1 0 2 3] released[] last3m20s fdb499ac6342",
-		"tick999ms false cur2 built[0123] recent[2 0 3 1] hist[0,3,0] builds[1 0 2 3] released[] last3m20s fdb499ac6342",
-		"tick1ms true cur0 built[0123] recent[0 2 3 1] hist[] builds[1 0 2 3] released[] last3m20s 4f8b7d437cd7",
-		"back-after-home false cur0 built[0123] recent[0 2 3 1] hist[] builds[1 0 2 3] released[] last3m20s 4f8b7d437cd7",
-		"show1 - cur1 built[0123] recent[1 0 2 3] hist[0] builds[1 0 2 3] released[] last3m20s b106b0b16aff",
-		"at3m29s - cur1 built[0123] recent[1 0 2 3] hist[0] builds[1 0 2 3] released[] last3m20s b106b0b16aff",
+		"at3m29s - cur2 built[0123] recent[2 0 3 1] hist[0,3,0] builds[1 0 2 3] released[] last3m20s fdb499ac6342",
+		"at3m29.999s - cur2 built[0123] recent[2 0 3 1] hist[0,3,0] builds[1 0 2 3] released[] last3m20s fdb499ac6342",
+		"at3m30s - cur0 built[0123] recent[0 2 3 1] hist[] builds[1 0 2 3] released[] last3m30s 4f8b7d437cd7",
+		"back-after-home false cur0 built[0123] recent[0 2 3 1] hist[] builds[1 0 2 3] released[] last3m30s 4f8b7d437cd7",
+		"show1 - cur1 built[0123] recent[1 0 2 3] hist[0] builds[1 0 2 3] released[] last3m30s b106b0b16aff",
+		"at3m29s - cur1 built[0123] recent[1 0 2 3] hist[0] builds[1 0 2 3] released[] last3m30s b106b0b16aff",
 		"at3m38s - cur1 built[0123] recent[1 0 2 3] hist[0] builds[1 0 2 3] released[] last3m29s b106b0b16aff",
 		"at3m39s - cur0 built[0123] recent[0 1 2 3] hist[] builds[1 0 2 3] released[] last3m39s 4f8b7d437cd7",
 	},

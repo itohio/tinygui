@@ -71,7 +71,7 @@ type Home struct {
 	// tick can be forgotten. Required.
 	Clock func() time.Duration
 	// OnHome, when not nil, is called once each time Pages goes home on its own,
-	// from Draw or Tick, after the home page is shown and the history cleared: the
+	// from Draw, after the home page is shown and the history cleared: the
 	// place for an app to reset what it keeps for the screen it left (a menu's
 	// cursor). It is not called by Show, Back or a tab key, only by the idle
 	// return. It runs in the frame path: it must not allocate.
@@ -138,7 +138,6 @@ type Pages struct {
 	home      *Home
 	tabs      *Tabs
 	lastInput time.Duration // Home.Clock at the last Interact or Show
-	skew      time.Duration // Tick time added on top of the clock
 }
 
 // NewPages makes a w×h page area over specs; nothing is built until Show.
@@ -312,24 +311,13 @@ func (p *Pages) Touch() { p.touchInput() }
 // touchInput restarts the idle timer.
 func (p *Pages) touchInput() {
 	if p.home != nil {
-		p.lastInput, p.skew = p.home.Clock(), 0
+		p.lastInput = p.home.Clock()
 	}
-}
-
-// Tick advances the idle timer by dt without the clock, for tests that drive
-// time by hand, and goes home if the idle time is up. It reports whether it did.
-// It does nothing without WithHome.
-func (p *Pages) Tick(dt time.Duration) bool {
-	if p.home == nil {
-		return false
-	}
-	p.skew += dt
-	return p.checkHome()
 }
 
 // checkHome returns to the home page when Idle has passed since the last input.
 func (p *Pages) checkHome() bool {
-	if !homeDue(p.home, p.cur, p.lastInput, p.skew) {
+	if !homeDue(p.home, p.cur, p.lastInput) {
 		return false
 	}
 	p.histN, p.histHead = 0, 0

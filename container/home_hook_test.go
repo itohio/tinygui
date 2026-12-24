@@ -54,14 +54,17 @@ func TestOnHomeFiresOncePerIdleReturn(t *testing.T) {
 	}
 	f.now = 40 * time.Second
 	f.draw()
-	f.pages.Tick(time.Hour)
+	f.now += time.Hour
+	f.draw()
 	if f.homed != 1 {
 		t.Fatalf("OnHome ran again on the home page: %d", f.homed)
 	}
-	// Tick goes home too
+	// a second idle return calls it again
 	f.pages.Show(pMenu)
-	if !f.pages.Tick(10*time.Second) || f.homed != 2 {
-		t.Fatalf("Tick did not go home with the hook: %d", f.homed)
+	f.now += 10 * time.Second
+	f.draw()
+	if f.homed != 2 {
+		t.Fatalf("the second idle return did not call the hook: %d", f.homed)
 	}
 }
 
@@ -70,7 +73,6 @@ func TestTouchRestartsTheTimerOnly(t *testing.T) {
 	f := newHookFixture()
 	f.pages.Show(pMain)
 	f.pages.Show(pMenu)
-	f.pages.Tick(9 * time.Second) // 9 s of Tick time, dropped by the touch too
 	f.pages.Touch()
 	f.now = 9 * time.Second // 9 s since the touch
 	f.draw()
@@ -97,15 +99,18 @@ func TestTouchWithoutHomeDoesNothing(t *testing.T) {
 	}
 }
 
-func TestTickWithOnHomeAndTouchDoNotAllocate(t *testing.T) {
+func TestIdleReturnWithOnHomeAndTouchDoNotAllocate(t *testing.T) {
 	f := newHookFixture()
 	f.pages.Show(pMenu)
+	ctx := ui.NewContext(nil, 10, 10, 0, 0)
 	if n := testing.AllocsPerRun(100, func() {
 		f.pages.Touch()
-		f.pages.Tick(time.Second)
-		f.pages.Tick(10 * time.Second) // goes home, calls OnHome
+		f.now += time.Second
+		f.pages.Draw(&ctx)
+		f.now += 10 * time.Second
+		f.pages.Draw(&ctx) // goes home, calls OnHome
 		f.pages.Show(pMenu)
 	}); n != 0 {
-		t.Fatalf("Tick with OnHome and Touch allocate %v", n)
+		t.Fatalf("the idle return with OnHome and Touch allocate %v", n)
 	}
 }

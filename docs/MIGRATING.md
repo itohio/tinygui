@@ -141,6 +141,27 @@ named one of them (as a type, an assertion or an embed) does not compile until t
 name is dropped; for `Container`, `ui.Navigable` is the interface with the same
 methods and more.
 
+## `container.Pages.Tick` is gone
+
+Time now comes only from `Home.Clock`. `Pages.Tick(dt)` advanced the idle-home
+timer by hand for tests, and went home when the idle time was up; the same test
+moves the clock it passed in `Home.Clock` and draws.
+
+| old | new |
+|---|---|
+| `pages.Tick(dt)` to advance the idle-home timer | advance the clock you passed in `Home.Clock` by `dt`, then `Draw` (it goes home when `Idle` has passed) |
+
+```go
+now := time.Duration(0)
+pages := container.NewPages(10, 10, specs, container.WithHome(container.Home{
+	Page: 0, Idle: 10 * time.Second,
+	Clock: func() time.Duration { return now },
+}))
+pages.Show(1)
+now += 10 * time.Second // was pages.Tick(10 * time.Second)
+pages.Draw(&ctx)        // goes home: pages.Index() is 0
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

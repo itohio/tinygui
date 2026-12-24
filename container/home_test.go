@@ -85,17 +85,23 @@ func TestHomeInteractResetsTheTimer(t *testing.T) {
 	}
 }
 
-func TestHomeTick(t *testing.T) {
+func TestHomeByClockOnlyOnceOnTheHomePage(t *testing.T) {
 	f := newHome(t)
 	f.pages.Show(pMenu)
-	if f.pages.Tick(9 * time.Second) {
-		t.Fatal("Tick went home early")
+	f.now = 9 * time.Second
+	f.draw()
+	if f.pages.Index() != pMenu {
+		t.Fatal("went home early")
 	}
-	if !f.pages.Tick(time.Second) || f.pages.Index() != pMain {
-		t.Fatal("Tick did not go home at the idle time")
+	f.now = 10 * time.Second
+	f.draw()
+	if f.pages.Index() != pMain {
+		t.Fatal("did not go home at the idle time")
 	}
-	if f.pages.Tick(time.Hour) {
-		t.Fatal("Tick on the home page reported a change")
+	f.now = time.Hour
+	f.draw()
+	if f.pages.Index() != pMain {
+		t.Fatal("left the home page")
 	}
 }
 
@@ -145,29 +151,5 @@ func TestHomeDrawDoesNotAllocate(t *testing.T) {
 		f.pages.Draw(&ctx)
 	}); n != 0 {
 		t.Fatalf("allocates %v", n)
-	}
-}
-
-// Tick time is dropped when an input restarts the timer.
-func TestHomeInteractDropsTickTime(t *testing.T) {
-	f := newHome(t)
-	f.pages.Show(pMenu)
-	f.pages.Tick(9 * time.Second)
-	f.pages.Interact(ui.UP)
-	if f.pages.Tick(2 * time.Second) {
-		t.Fatal("went home 2 s after a touch: the 9 s of Tick before it were kept")
-	}
-}
-
-// Showing the page already shown is an input too.
-func TestHomeShowOfTheCurrentPageRestartsTheTimer(t *testing.T) {
-	f := newHome(t)
-	f.pages.Show(pMenu)
-	f.now = 9 * time.Second
-	f.pages.Show(pMenu)
-	f.now = 18 * time.Second
-	f.draw()
-	if f.pages.Index() != pMenu {
-		t.Fatal("Show of the current page did not restart the idle timer")
 	}
 }

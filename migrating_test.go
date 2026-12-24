@@ -2,8 +2,10 @@ package ui_test
 
 import (
 	"fmt"
+	"time"
 
 	ui "github.com/itohio/tinygui"
+	"github.com/itohio/tinygui/container"
 	"github.com/itohio/tinygui/fb"
 	"github.com/itohio/tinygui/gesture"
 	"github.com/itohio/tinygui/list"
@@ -106,4 +108,23 @@ func Example_migrateRender() {
 	label := widget.NewLabel(128, 12, ui.DefaultFont, func() string { return "hi" }, fb.Lit)
 	fmt.Println(ui.Render(m, fb.Dark, &ctx, label))
 	// Output: <nil>
+}
+
+// Pages.Tick(dt) is gone: the idle-home timer reads only Home.Clock, so a test
+// moves its own clock and draws.
+func Example_migratePagesTick() {
+	page := func() ui.Widget { return widget.NewLabel(10, 10, ui.DefaultFont, func() string { return "" }, fb.Lit) }
+	specs := []container.PageSpec{{Name: "home", Build: page}, {Name: "menu", Build: page}}
+	now := time.Duration(0)
+	pages := container.NewPages(10, 10, specs, container.WithHome(container.Home{
+		Page: 0, Idle: 10 * time.Second,
+		Clock: func() time.Duration { return now },
+	}))
+	m := fb.NewMono(16, 16, fb.Pages)
+	ctx := ui.NewContext(m, 16, 16, 0, 0)
+	pages.Show(1)
+	now += 10 * time.Second // was pages.Tick(10 * time.Second)
+	pages.Draw(&ctx)        // goes home
+	fmt.Println(pages.Index())
+	// Output: 0
 }
