@@ -160,8 +160,8 @@ type Metrics struct {
 	// x where the value's right edge sits.
 	Pad, TextX, TextBase, ValueRight int16
 	// Scrollbar places the scrollbar, whose thumb is at X and track Height (0:
-	// no scrollbar). The rows are X-1 wide, so the cursor row is inverted up to
-	// the column before the scrollbar.
+	// no scrollbar). The rows are X-1 wide: the cursor row is inverted up to
+	// column X-2, and column X-1 is left clear beside the scrollbar.
 	Scrollbar draw.ScrollbarStyle
 	// IconDY moves every row's icon down by this many pixels from the centred
 	// place, y+(RowH-h)/2 for an icon h rows high (0: centred as before). 1 gives

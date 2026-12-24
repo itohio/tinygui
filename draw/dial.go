@@ -17,7 +17,7 @@ import (
 // gap at the bottom, 12 degrees a step, past the last tick, and draws a shorter
 // tick for each of those steps while it is there: up to 10 the knob is the same
 // as ever. Knob uses math.Sincos, so it belongs on a core with an FPU or
-// soft-float time to spare. It was the lofi pedal's drawKnob.
+// soft-float time to spare.
 func Knob(m fb.Canvas, c color.RGBA, cx, cy int16, value, top int) {
 	knobRing(m, c, cx, cy)
 	knobTicks(m, c, cx, cy)
@@ -89,7 +89,7 @@ func knobPointer(m fb.Canvas, c color.RGBA, cx, cy int16, ang float64) {
 // angle, and a 3 by 3 pivot. value runs 0 to top (top > 0; out of range is
 // clamped); with top <= 0 or r < 3 nothing is drawn. With r of 14 to 22 it fits
 // next to a label on a 128 by 64 frame; below r 6 only the pointer and the arc
-// ends read. Pot uses math.Sincos. It was the lofi pedal's ui.DrawPot.
+// ends read. Pot uses math.Sincos.
 func Pot(m fb.Canvas, c color.RGBA, cx, cy, r int16, value, top int) {
 	if top <= 0 || r < 3 {
 		return

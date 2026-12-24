@@ -67,8 +67,7 @@ func (f *BlockFont) Width(scale int16, b []byte) int16 {
 
 // Digits5x7 is the default big-digit font: the digits 0 to 9 as 5 by 7 art with
 // an advance of 6, and a period as one block with an advance of 8 at scale 3. At
-// scale 3 a digit is 15 by 21 pixels and 18 wide in all. It is the lofi pedal's
-// digit art, so a screen that draws its numbers with it keeps its pixels.
+// scale 3 a digit is 15 by 21 pixels and 18 wide in all.
 var Digits5x7 = &BlockFont{Glyphs: map[rune]Glyph{
 	'0': {Rows: []string{".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."}, Advance: 6},
 	'1': {Rows: []string{"..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."}, Advance: 6},

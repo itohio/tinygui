@@ -55,7 +55,7 @@ An app with many pages hands them to `container.NewPages(w, h, specs, opts...)` 
 
 ### Selectors
 
-`widget.InteractiveSelector[T]` is the shared index-over-items helper: wraps around, optional external `*int` binding, change callback (`widget/interactive_selector.go:6-177`). Used by `InteractiveLabelChoice`, `InteractiveIconChoice`, `InteractiveWidgetChoice` and `widget.ScrollChoice` (`widget/scrollchoice.go:41-46`), which also auto-scrolls the focused child into view (`widget/scrollchoice.go:120-155`).
+`widget.InteractiveSelector[T]` is the shared index-over-items helper: wraps around, optional external `*int` binding, change callback (`widget/interactive_selector.go:6-177`). Used by `InteractiveLabelChoice`, `InteractiveIconChoice`, `InteractiveWidgetChoice` and `widget.ScrollChoice` (`widget/scrollchoice.go:41-46`), which also auto-scrolls the focused child into view (`widget/scrollchoice.go:123-158`).
 
 ## Input sources
 

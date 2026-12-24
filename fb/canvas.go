@@ -7,9 +7,9 @@ import (
 )
 
 // Lit and Dark are the two colours of a mono frame. A pixel is lit when the
-// colour handed to SetPixel or Fill has R >= 128 (the pedal's rule, kept so the
-// pedal's pixels do not change); these are the colours to use so that the rule
-// is never in play: an accent with a small red channel would draw dark.
+// colour handed to SetPixel or Fill has R >= 128; these are the colours to use
+// so that the rule is never in play: an accent with a small red channel would
+// draw dark.
 var (
 	Lit  = color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	Dark = color.RGBA{A: 255}
@@ -17,7 +17,7 @@ var (
 
 // Canvas is the one drawing interface of tinygui's widgets and of package draw.
 // Both framebuffers satisfy it, so a list, a value page or a dial runs on the
-// pedal's 1-bit OLED and on the Tufty's RGB565 band alike (the assertions below
+// 1-bit OLED frame (Mono) and on an RGB565 band alike (the assertions below
 // prove it at compile time). Reading a pixel back is what Invert needs.
 type Canvas interface {
 	drivers.Displayer

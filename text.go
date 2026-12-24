@@ -33,7 +33,8 @@ func DrawText(d drivers.Displayer, f tinyfont.Fonter, x, y int16, s string, c co
 }
 
 // TextWidth returns the advance width of s in f (tinyfont.LineWidth's outer
-// width), without allocating.
+// width), without allocating. It adds up every rune and knows nothing of line
+// breaks, which DrawText starts a new line at: pass it one line.
 func TextWidth(f tinyfont.Fonter, s string) int16 {
 	var w int16
 	for _, r := range s {

@@ -27,7 +27,7 @@ import (
 	"tinygo.org/x/tinyfont"
 )
 
-// W and H are the panel of every pair: the pedal's 128 by 64 OLED.
+// W and H are the panel of every pair: a 128 by 64 OLED.
 const (
 	W, H = 128, 64
 	// Level and Top are the value page's value.

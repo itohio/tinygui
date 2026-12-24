@@ -78,8 +78,8 @@ type Home struct {
 	OnHome func()
 }
 
-// WithHome makes Pages return to h.Page after h.Idle without an input: the
-// idle-back-to-MAIN of the pedal and the menu timeout of the demo. Going home
+// WithHome makes Pages return to h.Page after h.Idle without an input, as a
+// menu does that goes back to its main page after a while. Going home
 // forgets the history, as the pages shown on the way are no longer "before". It
 // panics in NewPages when h.Clock is nil, h.Idle <= 0, or h.Page or an Except
 // entry is not a page of the specs.

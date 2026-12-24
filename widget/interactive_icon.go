@@ -100,7 +100,10 @@ func (i *InteractiveIcon) OnSelect() {}
 // OnDeselect does nothing for icons.
 func (i *InteractiveIcon) OnDeselect() {}
 
-// OnExit restores the external index, if any.
+// OnExit shows the external index again, wrapped into the range of icons (the
+// same as ESC or BACK does). Every change is written to the external index as
+// it is made, so there is nothing to restore: with no external index it leaves
+// the icon as it is.
 func (i *InteractiveIcon) OnExit() {
 	i.load(false)
 }

@@ -88,7 +88,10 @@ func (c *ScrollChoice) SetEnabled(v bool) {
 	c.selector.SetEnabled(v)
 }
 
-// Interact routes commands through the selector before falling back to Scroll.
+// Interact gives cmd to the selector only when the choice is enabled and not
+// active; if the selector handles it, the view follows its index. In every
+// other case, and when the selector does not handle cmd, it goes to
+// Scroll.Interact.
 func (c *ScrollChoice) Interact(cmd ui.UserCommand) bool {
 	if !c.enabled {
 		return c.Scroll.Interact(cmd)

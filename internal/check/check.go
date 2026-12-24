@@ -5,7 +5,7 @@
 // helpers keep testify's call shapes (t first, want before got, optional
 // message as a format string and its arguments) and stop the test on the
 // first failure, as require does. They use only the plain parts of reflect
-// (DeepEqual, Value.Len), which work on TinyGo.
+// (DeepEqual, and Kind, IsNil and IsZero of a Value), which work on TinyGo.
 package check
 
 import (

@@ -50,9 +50,10 @@ func BytesLen(w, h int16, layout Layout) int {
 	return (int(w) + 7) / 8 * int(h)
 }
 
-// NewMono makes a w×h frame and allocates its pixels once, all dark. This and
-// WrapMono are the only places that allocate. It panics at setup as WrapMono does
-// for a bad size or layout.
+// NewMono makes a w×h frame and allocates its pixels once, all dark. It is the
+// only constructor that allocates the pixels (WrapMono, NewRGB565 and
+// NewRGB565Band allocate only a small header). It panics at setup as WrapMono
+// does for a bad size or layout.
 func NewMono(w, h int16, layout Layout, opts ...MonoOption) *Mono {
 	if w <= 0 || h <= 0 {
 		panic(fmt.Sprintf("fb.NewMono: size %dx%d must be positive", w, h))

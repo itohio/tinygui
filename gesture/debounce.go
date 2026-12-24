@@ -24,10 +24,9 @@ const DefaultDebounceMs = 20
 // down once more: the glitch then "held" long enough and is a press. A loop
 // that stalls needs WithReadings: a level counts only after that many
 // consecutive equal readings, however long the stalls between them, so a
-// glitch of fewer readings is never a press. WithReadings(4) is the rule of a
-// pedal that debounces by four readings; give debounceMs 0 to count readings
-// alone, or a time to need both. A loop that does not stall is right with the
-// default.
+// glitch of fewer readings is never a press. WithReadings(4) needs four equal
+// readings in a row; give debounceMs 0 to count readings alone, or a time to
+// need both. A loop that does not stall is right with the default.
 //
 // # Microseconds
 //
