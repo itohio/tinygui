@@ -91,4 +91,3 @@ Claims of the former `DESIGN.md` (and two doc comments) that differ from `b14015
 | interactive widgets "accept getter/setter callbacks" | only `Toggle` does; the others bind pointers | `widget/toggle.go:24`, `widget/interactive_options.go:35-44` |
 | `Base` emits `ScrollHandler` | only `Scroll` does | `container/scroll.go:77-86` |
 | "Focus management is container-centric; nested containers require manual orchestration" | the `Navigator` keeps a stack of `Navigable` containers and descends with `Enter` | `navigator.go:40-55`, `:121-144` |
-| `layout` package doc: strategies respect `Marginer`/`Padder` | no strategy reads them | `layout/layout.go:1-6`, `:14-151` |

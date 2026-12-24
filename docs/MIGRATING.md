@@ -132,6 +132,15 @@ label := widget.NewLabel(128, 12, ui.DefaultFont, func() string { return "hi" },
 err := ui.Render(m, fb.Dark, &ctx, label) // &ctx is a Context
 ```
 
+## Three unused interfaces are removed (after `dced226f`)
+
+`ui.Container`, `ui.Padder` and `ui.Marginer` are removed. Nothing in the library
+declared, asserted or called them: `Container` was a subset of `ui.Navigable`, and
+no layout read `Padder` or `Marginer`. No replacement is needed. A program that
+named one of them (as a type, an assertion or an embed) does not compile until the
+name is dropped; for `Container`, `ui.Navigable` is the interface with the same
+methods and more.
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

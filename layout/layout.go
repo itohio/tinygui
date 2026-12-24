@@ -1,8 +1,7 @@
 // Package layout provides generic strategies to lay out objects that implement the Sizer interface.
 // Layouter is a general-purpose arrangement utility that composes objects in a desired order.
 // Layout strategies work with any object providing a Size method, enabling use beyond widgets.
-// Layouts operate on a ui.Context to manage child origins and sizes; if the context or the laid-out
-// object implements Marginer or Padder, the strategy will respect margin and padding values.
+// Layouts operate on a ui.Context to manage child origins and sizes.
 // This decouples spatial arrangement from specific widget implementations, allowing reusable flow/grid patterns.
 package layout
 

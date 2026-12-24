@@ -28,7 +28,7 @@ As-is description of TinyGUI at `b140156` (module `github.com/itohio/tinygui`, G
 
 | Package | Path | Responsibility |
 |---|---|---|
-| `ui` (root) | `*.go` | core interfaces (`Widget`, `Context`, `Navigable`, `Container`, capability interfaces), `WidgetBase`, contexts, drawing helpers, `Navigator`, `CommandStreamMux` (reads any `io.Reader`), duration helpers; no chip code |
+| `ui` (root) | `*.go` | core interfaces (`Widget`, `Context`, `Navigable`, capability interfaces), `WidgetBase`, contexts, drawing helpers, `Navigator`, `CommandStreamMux` (reads any `io.Reader`), duration helpers; no chip code |
 | `widget` | `widget/` | concrete widgets: text, gauges, bitmaps/icons, toggle, separator, multiline/log, interactive editors and selectors |
 | `container` | `container/` | `Base[T]` (child list, selection, activation, idle timeout, visibility events), `Scroll`, `ScrollChoice` |
 | `layout` | `layout/` | `Strategy` closures that advance a `Context` position between children: `HList`, `VList`, `Grid`, `HFlow`, `VFlow`; `Arranger`s that place all children at once: `Row`/`Column` (weights, alignment), `Wrap`, `Table`, `Anchor` ([[layouts-and-overlays]]) |
@@ -47,8 +47,7 @@ As-is description of TinyGUI at `b140156` (module `github.com/itohio/tinygui`, G
 | `Widget` | `widget.go:48-61` | `Size`, `Parent/SetParent`, `Draw(Context)`, `Interact(UserCommand) bool`, `SetSelected/Selected` |
 | capability interfaces | `widget.go:65-115` | opt-in: `FocusHandler`, `ActivationHandler`, `Selectable`, `VisibleHandler`, `ScrollHandler`, `SelectHandler`, `ExitHandler`, `EnableState`, `Scrollable` |
 | `Navigable` | `widget.go:119-128` | `Widget` + `Index/SetIndex/Item/SetActive/Active/ChildCount/Child`; what the `Navigator` stacks |
-| `Container` | `widget.go:133-145` | `Navigable` without child enumeration; no implementation references it in the repo |
-| `Sizer`, `Padder`, `Marginer` | `widget.go:33-43` | `Padder`/`Marginer` are declared but nothing calls them; padding/margin are container fields (`container/base.go:22-25`) |
+| `Sizer` | `widget.go:33-35` | `Size() (width, height uint16)`; padding and margin are container fields (`container/base.go:22-25`) |
 | `WidgetBase` | `widget.go:149-178` | parent, fixed `Width/Height` (`uint16`), selected flag; default `Interact` consumes only `ESC` (deselects) |
 | `Context` / `ContextImpl` | `context.go:17-82` | displayer handle, viewport size, origin, cursor (`posX/posY`); `Clone` makes a child context at the current cursor |
 | `RandomContext` | `context.go` | OLED burn-in shift: re-randomises the origin after `interval`, on `Move()` — called by `ChildContext(&rc, …)` and `Clone`; an app drawing through `&rc.ContextImpl` calls `Move()` once per frame (no allocation either way) |

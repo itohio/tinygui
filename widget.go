@@ -51,14 +51,6 @@ func Hint(w Sizer) (width, height uint16) {
 	return w.Size()
 }
 
-type Padder interface {
-	Padding() (left, top, right, bottom int8)
-}
-
-type Marginer interface {
-	Margins() (left, top, right, bottom int8)
-}
-
 // Widget describes the minimal contract every drawable component must fulfill.
 // Implementations render themselves using the provided Context and may opt into
 // additional behaviours such as selection or scrolling via separate interfaces.
@@ -142,23 +134,6 @@ type Navigable interface {
 	Active() bool
 	ChildCount() int
 	Child(index int) Widget
-}
-
-// Container extends Widget with facilities for selecting and activating child
-// widgets. Concrete implementations are free to decide how children are laid
-// out and how indices map to widgets.
-type Container interface {
-	Widget
-	// SetIndex sets selected item by index.
-	SetIndex(index int)
-	// Index returns currently selected item index.
-	Index() int
-	// Item returns currently selected item. If no item selected, returns nil.
-	Item() Widget
-	// SetActive selects an item and makes it active. If active < 0, then it deselects and makes all inactive.
-	SetActive(active int)
-	// Active means that selected item is active and is processing all interactions.
-	Active() bool
 }
 
 // WidgetBase implements common Widget bookkeeping (parent reference, size,
