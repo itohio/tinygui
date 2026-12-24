@@ -39,8 +39,10 @@ const (
 	Start Align = iota
 	Center
 	End
-	// SpaceBetween spreads the free space evenly between children (main
-	// axis only; elsewhere it acts as Start).
+	// SpaceBetween spreads the free space evenly between children. Only
+	// Line.Main without weights and Wrap.Main do it; everywhere else (weighted
+	// Lines, Line.Cross, Wrap.Cross and Block, the H and V of Table and
+	// Anchor) it acts as Start.
 	SpaceBetween
 )
 

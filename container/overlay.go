@@ -109,7 +109,9 @@ func (o *Overlay) DrawLayers(ctx ui.Context) {
 	}
 }
 
-// Interact sends cmd to the top layer, or to the base when none is open.
+// Interact sends cmd to the top layer, or to the base when none is open. While
+// a layer is open it returns true whatever the layer did with cmd: a layer is
+// modal, so the base never sees a command.
 func (o *Overlay) Interact(cmd ui.UserCommand) bool {
 	if top := o.Top(); top != nil {
 		top.Interact(cmd)

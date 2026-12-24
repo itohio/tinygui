@@ -125,6 +125,10 @@ type Scrollable interface {
 
 // Navigable combines Widget behaviour with indexed child traversal so the
 // Navigator can manage selection/activation for hierarchical layouts.
+//
+// SetActive and Active are meaningful only for a container whose items are
+// edited in place (container.Base); a container that acts at once, such as
+// list.List, implements SetActive as a no-op and Active as always false.
 type Navigable interface {
 	Widget
 	Index() int

@@ -243,7 +243,8 @@ func (l *List) Draw(ctx ui.Context) { l.DrawFrom(ctx, l.top) }
 // scroll). top is held to the window rule, 0 to len(rows)-Window, so no empty
 // window shows; the scrollbar's thumb is at top. The cursor row is the list's own
 // (Index): off screen, nothing is inverted. The list's cursor and window (Index,
-// Top) are not changed. It allocates nothing.
+// Top) are not changed. The display of ctx must be an fb.Canvas, or it panics.
+// It allocates nothing.
 func (l *List) DrawFrom(ctx ui.Context, top int) {
 	top = min(max(top, 0), max(len(l.rows)-l.style.Window, 0))
 	c, ok := ctx.D().(fb.Canvas)
