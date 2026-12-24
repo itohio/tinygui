@@ -7,18 +7,18 @@ tags:
   - examples
 type: hub
 created: 2026-11-10
-updated: 2026-11-10
-revision: b140156
+updated: 2026-12-24
+revision: a95bed05
 ---
 
 # Examples
 
-Demos and tools at `b140156`. Build status measured on 2026-11-10 with TinyGo 0.43.0 ([[baseline]]). Home: [[index]].
+Demos and tools at `a95bed05`. Build status of the `m5stick-c` demos and the tools re-measured on 2026-12-24 with TinyGo 0.43.0; the other rows as measured on 2026-11-10 ([[baseline]]). Home: [[index]].
 
-| Note | Path | Kind | Target | Builds at `b140156` |
+| Note | Path | Kind | Target | Builds at `a95bed05` |
 |---|---|---|---|---|
-| [[example-choice]] | `examples/choice` | demo | `m5stick-c`, tag `m5stickc` | **no** ([[t-0001-m5stickc-examples-build]]) |
-| [[example-gauge]] | `examples/gauge` | demo | `m5stick-c`, tag `m5stickc` | **no** ([[t-0001-m5stickc-examples-build]]) |
+| [[example-choice]] | `examples/choice` | demo | `m5stick-c`, tag `m5stickc` | yes (`m5stick-c`; failed at `b140156`, [[t-0001-m5stickc-examples-build]]) |
+| [[example-gauge]] | `examples/gauge` | demo | `m5stick-c`, tag `m5stickc` | yes (`m5stick-c`; failed at `b140156`, [[t-0001-m5stickc-examples-build]]) |
 | [[example-m5stick]] | `examples/m5stick` | board package | ESP32 targets (names ESP32 pins; fails on `pico`) | via the demos |
 | [[tool-i2cscan]] | `examples/i2cscan` (was `cmd/i2cscan`) | MCU tool | MCU families in its tag list | yes (`m5stick-c`) |
 | [[tool-png2bin]] | `cmd/png2bin` | host tool | host | yes; not run (no PNG in the repo) |
