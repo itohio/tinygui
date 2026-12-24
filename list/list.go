@@ -358,15 +358,6 @@ func (l *List) SetIndex(i int) {
 // Item implements ui.Navigable: the child list of a Child row, else the row.
 func (l *List) Item() ui.Widget { return l.Child(l.idx) }
 
-// SetActive implements ui.Navigable and does nothing: a row acts at once (Do,
-// Back, or opening its list), so a list has no row being edited. The navigator
-// calls it on entering a list; if it marked a row active, the first Back would
-// only clear that mark instead of going up.
-func (l *List) SetActive(int) {}
-
-// Active implements ui.Navigable: always false, see SetActive.
-func (l *List) Active() bool { return false }
-
 // ChildCount implements ui.Navigable.
 func (l *List) ChildCount() int { return len(l.rows) }
 

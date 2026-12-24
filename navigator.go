@@ -169,7 +169,7 @@ func (n *Navigator) Focus(index int) bool {
 
 // Enter activates the selected widget. An Activator acts at once and the
 // observers get NavigatorEventActed. Any other item is made active through the
-// container's SetActive; a Navigable child is then pushed onto the stack
+// container's SetActive (when it is an Activatable); a Navigable child is then pushed onto the stack
 // (refused, returning false, at MaxNavDepth), and for other widgets the
 // observers get NavigatorEventActivated.
 func (n *Navigator) Enter() bool {
@@ -184,7 +184,7 @@ func (n *Navigator) Enter() bool {
 		n.notify(NavigatorEventActed)
 		return true
 	}
-	container.SetActive(container.Index())
+	activate(container, container.Index())
 	item := container.Item()
 	if item == nil {
 		return false
@@ -194,6 +194,13 @@ func (n *Navigator) Enter() bool {
 	}
 	n.notify(NavigatorEventActivated)
 	return true
+}
+
+// activate makes item i of container active when it is an Activatable.
+func activate(container Navigable, i int) {
+	if a, ok := container.(Activatable); ok {
+		a.SetActive(i)
+	}
 }
 
 // descend pushes a Navigable child on the stack and focuses its first
@@ -209,7 +216,7 @@ func (n *Navigator) descend(child Navigable) bool {
 			child.SetIndex(first)
 		}
 	}
-	child.SetActive(child.Index())
+	activate(child, child.Index())
 	n.notify(NavigatorEventFocusChanged)
 	return true
 }
@@ -223,8 +230,11 @@ func (n *Navigator) Back() bool {
 		return false
 	}
 	container := n.currentContainer()
-	wasActive := container.Active()
-	container.SetActive(-1)
+	wasActive := false
+	if a, ok := container.(Activatable); ok {
+		wasActive = a.Active()
+		a.SetActive(-1)
+	}
 	n.notify(NavigatorEventDeactivated)
 	if wasActive {
 		return true

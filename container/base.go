@@ -301,6 +301,8 @@ func (c *Base[T]) Index() int {
 	return c.index
 }
 
+var _ ui.Activatable = (*Base[ui.Widget])(nil)
+
 // SetActive makes child a the active one; it does not toggle. It selects a
 // (SetIndex), ends the activity of the child that was active (OnExit, and
 // OnDeactivate for an ui.ActivationHandler) and starts a's (OnActivate). A

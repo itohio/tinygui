@@ -180,6 +180,29 @@ var d interface {
 } = fb.NewRGB565(8, 8, make([]uint16, 64), nil)
 ```
 
+## `SetActive` and `Active` left `ui.Navigable`
+
+They are now `ui.Activatable`. A container whose items can be active, that is
+edited in place (a `container.Base`), has both and the Navigator uses them; one
+that acts at once does not need them. `list.List` no longer has the two empty
+stubs. A type that still has both methods satisfies `ui.Navigable` and also
+`ui.Activatable`, so a type that implemented the old `Navigable` compiles
+unchanged. What stops compiling is a call such as `SetActive` on a `ui.Navigable`
+value, or on a `list.List`.
+
+| old | new |
+|---|---|
+| `ui.Navigable` required `SetActive(int)` and `Active() bool` | they are `ui.Activatable`; a `Navigable` needs neither |
+| `nav.SetActive(i)` on a `ui.Navigable` | `if a, ok := nav.(ui.Activatable); ok { a.SetActive(i) }` |
+| `list.List.SetActive` (a no-op) and `Active` (always false) | removed |
+
+```go
+var nav ui.Navigable = menu
+if a, ok := nav.(ui.Activatable); ok { // was nav.SetActive(i)
+	a.SetActive(0)
+}
+```
+
 ## Gone from the module
 
 The example package `examples/m5stick/mlx90614` is removed.

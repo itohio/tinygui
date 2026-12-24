@@ -142,3 +142,18 @@ func Example_migrateDisplayer() {
 	fmt.Println(w, h)
 	// Output: 8 8
 }
+
+// SetActive and Active left ui.Navigable for ui.Activatable: ask for them where
+// a container may have them. A list.List does not.
+func Example_migrateActivatable() {
+	menu := list.New(nil, list.DefaultMetrics(128, 64), list.Title{}, &list.Row{Label: "Level", Static: true})
+	var nav ui.Navigable = menu
+	_, listIsActivatable := nav.(ui.Activatable)
+	var box ui.Navigable = container.New[ui.Widget](10, 10)
+	if a, ok := box.(ui.Activatable); ok { // was box.SetActive(0)
+		a.SetActive(-1)
+	}
+	_, boxIsActivatable := box.(ui.Activatable)
+	fmt.Println(listIsActivatable, boxIsActivatable)
+	// Output: false true
+}

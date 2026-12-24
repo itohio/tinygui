@@ -267,9 +267,8 @@ func TestInteractRunsDoAndLeavesChildrenToTheNavigator(t *testing.T) {
 func TestResetAndNavigableAccessors(t *testing.T) {
 	child := list.New(nil, pedalStyle(), list.Title{}, static("c"))
 	l := list.New(nil, pedalStyle(), list.Title{}, static("leaf"), &list.Row{Label: "open", Child: child}, static("z"), static("y"), static("x"), static("w"))
-	l.SetActive(0)
-	if l.Active() {
-		t.Fatal("a list reports an active row")
+	if _, ok := ui.Navigable(l).(ui.Activatable); ok {
+		t.Fatal("a list has rows to be active, though a row acts at once")
 	}
 	l.SetIndex(5)
 	l.Reset()
@@ -298,5 +297,24 @@ func TestDrawAndInteractDoNotAllocate(t *testing.T) {
 		l.Interact(ui.ENTER)
 	}); n != 0 {
 		t.Fatalf("Interact allocates %v", n)
+	}
+}
+
+// The Navigator walks into a list and out of it with one Back each: a list is
+// not an Activatable, so entering it marks no row active that the first Back
+// would only clear.
+func TestNavigatorEntersAndLeavesAListWithOneBack(t *testing.T) {
+	child := list.New(nil, pedalStyle(), list.Title{}, static("c0"), static("c1"))
+	root := list.New(nil, pedalStyle(), list.Title{}, &list.Row{Label: "open", Child: child}, static("leaf"))
+	n := ui.NewNavigator(root)
+	if !n.Enter() {
+		t.Fatal("Enter did not go into the child list")
+	}
+	if got := n.Path(); len(got) != 3 || got[1].Widget != ui.Widget(child) {
+		t.Fatalf("after Enter the path is %d segments, want root, child list and its row", len(got))
+	}
+	n.Back()
+	if got := n.Path(); len(got) != 2 || got[0].Widget != ui.Widget(root) {
+		t.Fatalf("after one Back the path is %d segments, want the root list and its row", len(got))
 	}
 }
