@@ -1,7 +1,9 @@
 package main
 
 import (
+	"flag"
 	"fmt"
+	"go/token"
 	"io"
 	"log"
 	"os"
@@ -30,19 +32,26 @@ func RGBATo565(c color.Color) uint16 {
 }
 
 func run(args []string, out io.Writer) error {
-	if len(args) < 2 {
-		return fmt.Errorf("usage: %s FILE", args[0])
+	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	pkg := fs.String("pkg", "icons", "name of the Go package the output declares")
+	usage := fmt.Errorf("usage: %s [-pkg NAME] FILE", args[0])
+	if err := fs.Parse(args[1:]); err != nil || fs.NArg() != 1 {
+		return usage
 	}
-	fname := args[1]
+	if !token.IsIdentifier(*pkg) || token.IsKeyword(*pkg) {
+		return fmt.Errorf("-pkg %q is not a Go package name", *pkg)
+	}
+	fname := fs.Arg(0)
 	name, ext := identParts(fname)
-	if ext != "Png" {
+	if !strings.EqualFold(ext, "png") {
 		return fmt.Errorf("file %s is not a png (extension %s); only PNG files are read", fname, ext)
 	}
 	w, h, pix, err := load(fname)
 	if err != nil {
 		return err
 	}
-	emit(out, name, ext, w, h, pix)
+	emit(out, *pkg, name, "Png", w, h, pix) // the slice is named <Name>Png whatever case the extension had
 	return nil
 }
 
@@ -90,9 +99,9 @@ func load(fname string) (w, h int16, pix []uint16, err error) {
 	return w, h, pix, nil
 }
 
-// emit writes the Go source of the icon: its size constants and its pixels.
-func emit(out io.Writer, name, ext string, w, h int16, pix []uint16) {
-	fmt.Fprintln(out, "package icons")
+// emit writes the Go source of the icon, in package pkg: its size constants and its pixels.
+func emit(out io.Writer, pkg, name, ext string, w, h int16, pix []uint16) {
+	fmt.Fprintln(out, "package", pkg)
 	fmt.Fprintln(out)
 
 	fmt.Fprintln(out, "const (")
