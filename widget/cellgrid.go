@@ -136,14 +136,8 @@ func (g *CellGrid) drawStrips(b ui.BitmapDisplayer, d drivers.Displayer, x0, y0 
 	}
 	edge, mid := g.lines[:w], g.lines[w:2*w]
 	off := rgb565(g.Off)
-	n := min(len(g.Palette), 256)
-	if cap(g.pal) < n {
-		g.pal = make([]uint16, n)
-	}
-	pal := g.pal[:n]
-	for k := range n {
-		pal[k] = rgb565(g.Palette[k])
-	}
+	pal := g.loadPalette()
+	n := len(pal)
 	i := r0 * g.Cols
 	y := y0 + int16(r0)*p
 	for range max(0, r1-r0) {
@@ -179,6 +173,21 @@ func (g *CellGrid) drawStrips(b ui.BitmapDisplayer, d drivers.Displayer, x0, y0 
 		}
 		y += p
 	}
+}
+
+// loadPalette packs the Palette (at most 256 colours) into g.pal as RGB565 and
+// returns it. It is redone on every Draw because the caller may edit the Palette;
+// g.pal only grows (and so allocates) when the Palette does.
+func (g *CellGrid) loadPalette() []uint16 {
+	n := min(len(g.Palette), 256)
+	if cap(g.pal) < n {
+		g.pal = make([]uint16, n)
+	}
+	pal := g.pal[:n]
+	for k := range n {
+		pal[k] = rgb565(g.Palette[k])
+	}
+	return pal
 }
 
 // rgb565 packs a colour the way DrawRGBBitmap takes it (5-6-5, red high).

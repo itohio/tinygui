@@ -43,7 +43,8 @@ widget/bitmap.go NewBitmapBase 1  # constructor (setup)
 widget/button.go NewButton 1  # constructor (setup)
 widget/button.go NewFitButton 1  # constructor (setup)
 widget/canvas.go NewCanvas 1  # constructor (setup)
-widget/cellgrid.go CellGrid.drawStrips 2  # growth guards, cold: run once after an app grew Cols, Pitch or Palette since NewCellGrid (which sizes them), never on a frame after that; widget/cellgrid_test.go
+widget/cellgrid.go CellGrid.drawStrips 1  # growth guard, cold: run once after an app grew Cols or Pitch since NewCellGrid (which sizes them), never on a frame after that; widget/cellgrid_test.go
+widget/cellgrid.go CellGrid.loadPalette 1  # growth guard, cold: run once after an app grew Palette since NewCellGrid (which sizes it), never on a frame after that; widget/cellgrid_test.go
 widget/cellgrid.go NewCellGrid 3  # constructor (setup)
 widget/chart.go NewChart 1  # constructor (setup)
 widget/dialog.go NewDialog 1  # constructor (setup)
