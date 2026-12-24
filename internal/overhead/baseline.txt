@@ -44,3 +44,34 @@ gauge 2928 2640 0 0 0 0
 nav 27844 26772 2912 2912 0 0
 list 17864 16584 4120 4120 0 0
 input 1072 1040 0 0 0 0
+
+[main-0ff7733 0ff7733a023e14022efca61e8ffd4acc720cdd2d+panictext-afaba7e1496a]
+# One source: scripts/overhead.sh in a worktree of tinygui main 0ff7733a023e (the gesture idle fix) with the short clock-unit panic text applied on top (patch-id afaba7e1496a); the two changes land as two commits; go1.27.2, TinyGo 0.43.0, darwin/arm64.
+# Re-recorded on Leader's order of 2026-12-24 (TG-OVERHEAD-GROWTH-1 found five lines moved since main 3ba705d2). A pair's cost is via minus direct; the check allows 32 B over this section. The 16 lines that did not move are the v0.3.0 lines unchanged.
+# Why each moved line moved (commit, feature, cost):
+# page: valuepage extension points, 8a70f00: Spec.Body, Spec.UnitFunc (384 B of it), Spec.Sign (144 B), draw.Glyph.DY. A feature cost, +656 B on the pair's cost (via +688 B, direct +32 B); every hook is nil or zero by default.
+# list: list extension points, 8a70f00: Row.Paint, Metrics.IconDY, List.DrawFrom. A feature cost, +96 B on the pair's cost (via +144 B, direct +48 B). The line was first recorded at 196fcb0 (the pair's own commit), not at v0.3.0; S-30 (450047d) took 16 B off both sides.
+# hold: three things since 3ba705d2. 7715a7f (the Debouncer's WithReadings and microsecond clock, PollUs and TickUs): +128 B on via only, 0 on direct, because the unit guard is folded in the hand-written decoder and not behind HoldTiers; a feature cost. The gesture idle fix (0ff7733): +48 B on both programs, cost unchanged. One short panic text for both Debouncer unit guards (this section's tree): -48 B on via. Net cost +160 B against +80 B before; the remaining 80 B is the microsecond branch of Debouncer.poll.
+# tabs: Pages tab strip, 26bfe07 (+16 B on via), and Home.OnHome and Pages.Touch, 8a70f00 (+48 B on via, +32 B on direct): feature costs; the pair's cost is +1344 B against +1312 B.
+# banded: 832 B on via from 44672 B, and 0 B RAM from 1336 B: the library shrank at 918dd49 (setup-only sites marked, one panic allocates nothing), so the harness's banded program no longer links the full frame. A recorded improvement, not a new cost.
+fill 544 480 0 0 0 0
+knob 7232 6896 0 0 0 0
+page 18880 15824 3800 3800 0 0
+banded 832 608 0 0 0 0
+theme 2000 1024 0 0 0 0
+button 7136 6256 2712 2712 0 0
+radio 7504 6048 2736 2736 0 0
+label 6744 6888 2792 2792 0 0
+bar 7120 6640 2712 2712 0 0
+hold -4252 -4412 -60 -60 0 0
+tabs 11848 10504 2792 2792 0 0
+chart 15472 14368 2712 2712 0 0
+canvas 8384 7520 0 0 0 0
+fit 36876 34492 8840 8840 0 0
+scaledfont 7056 5056 2712 2712 0 0
+row 35500 33724 8840 8840 0 0
+shift 8976 6704 2712 2712 0 0
+gauge 2928 2640 0 0 0 0
+nav 27844 26772 2912 2912 0 0
+list 17992 16616 4120 4120 0 0
+input 1072 1040 0 0 0 0
