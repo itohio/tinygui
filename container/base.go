@@ -165,28 +165,7 @@ func New[T ui.Widget](width, height uint16, opts ...Option[T]) *Base[T] {
 	for _, opt := range opts {
 		opt(c)
 	}
-	if _, ok := c.arranger.(layout.Measurer); c.arranger != nil && !ok && (width == 0 || height == 0) {
-		// it would stay 0×0 and draw nothing (review R-TG-1 L6)
-		panic("container.New: a zero width or height needs an arranger that can measure its children (layout.Measurer); give layout.Wrap a fixed size")
-	}
-	if m, ok := c.arranger.(layout.Measurer); ok && (width == 0 || height == 0) {
-		w, h := m.Measure(c)
-		if width == 0 {
-			c.Width = w + uint16(2*(c.marginX+c.paddingX))
-		}
-		if height == 0 {
-			c.Height = h + uint16(2*(c.marginY+c.paddingY))
-		}
-	}
-	if c.layouter != nil && (width == 0 || height == 0) {
-		w, h := determineSize(width, height, c.layouter, c.Items)
-		if width == 0 {
-			c.Width = w
-		}
-		if height == 0 {
-			c.Height = h
-		}
-	}
+	c.sizeToContent(width, height)
 	// sized here, not on the first draw: the first draw (a page shown for
 	// the first time) allocates nothing; the guards in drawArranged and
 	// setVisibility only resize when Items is replaced later
@@ -195,6 +174,37 @@ func New[T ui.Widget](width, height uint16, opts ...Option[T]) *Base[T] {
 	}
 	c.resetVisibility()
 	return c
+}
+
+// sizeToContent gives a container built with a zero width or height the size of
+// its content: from the arranger's Measure (plus margins and padding), and from
+// the layouter's determineSize. A fixed size is left as it is. Setup only.
+func (c *Base[T]) sizeToContent(width, height uint16) {
+	if width != 0 && height != 0 {
+		return
+	}
+	if _, ok := c.arranger.(layout.Measurer); c.arranger != nil && !ok {
+		// it would stay 0×0 and draw nothing (review R-TG-1 L6)
+		panic("container.New: a zero width or height needs an arranger that can measure its children (layout.Measurer); give layout.Wrap a fixed size")
+	}
+	if m, ok := c.arranger.(layout.Measurer); ok {
+		w, h := m.Measure(c)
+		if width == 0 {
+			c.Width = w + uint16(2*(c.marginX+c.paddingX))
+		}
+		if height == 0 {
+			c.Height = h + uint16(2*(c.marginY+c.paddingY))
+		}
+	}
+	if c.layouter != nil {
+		w, h := determineSize(width, height, c.layouter, c.Items)
+		if width == 0 {
+			c.Width = w
+		}
+		if height == 0 {
+			c.Height = h
+		}
+	}
 }
 
 // Draw renders the container and its children using the configured layout.
