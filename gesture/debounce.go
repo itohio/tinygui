@@ -95,7 +95,7 @@ func NewDebouncer(buttons int, debounceMs uint32, opts ...DebounceOption) *Debou
 // WithPollMicros: use PollUs.
 func (d *Debouncer) Poll(down uint8, nowMs uint32) (Edge, bool) {
 	if d.us {
-		panic("gesture.Debouncer.Poll: the Debouncer counts in microseconds, use PollUs")
+		panic("gesture: wrong clock unit")
 	}
 	return d.poll(down, nowMs)
 }
@@ -106,7 +106,7 @@ func (d *Debouncer) Poll(down uint8, nowMs uint32) (Edge, bool) {
 // milliseconds.
 func (d *Debouncer) PollUs(down uint8, nowUs uint32) (Edge, bool) {
 	if !d.us {
-		panic("gesture.Debouncer.PollUs: the Debouncer counts in milliseconds, use Poll or build it with WithPollMicros")
+		panic("gesture: wrong clock unit")
 	}
 	return d.poll(down, nowUs)
 }
