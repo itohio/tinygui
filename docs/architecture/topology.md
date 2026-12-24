@@ -14,11 +14,11 @@ updated: 2026-12-24
 
 # Topology
 
-Packages, build tags, external modules and the drivers TinyGUI binds to, at `a95bed05`. Part of [[architecture]].
+Packages, build tags, external modules and the drivers TinyGUI binds to. Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says.
 
 ## Package dependency graph
 
-Arrows point from importer to imported package (non-test imports at `a95bed05`, read from every package's import blocks).
+Arrows point from importer to imported package (non-test imports, read from every package's import blocks).
 
 ```mermaid
 flowchart BT

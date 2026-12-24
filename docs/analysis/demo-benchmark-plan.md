@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2026-11-12
 updated: 2026-11-12
-revision: f12a9d0+wip
 ---
 
 # Demo and benchmark plan (Tufty 2040)

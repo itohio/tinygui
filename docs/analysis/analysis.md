@@ -7,7 +7,6 @@ tags:
 type: hub
 created: 2026-11-10
 updated: 2026-11-10
-revision: b140156
 ---
 
 # Analysis

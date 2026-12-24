@@ -12,7 +12,7 @@ updated: 2026-12-24
 
 # Navigation and input
 
-Part of [[architecture]]. Sources at `a95bed05`.
+Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says.
 
 ## Commands
 
@@ -66,7 +66,7 @@ An app with many pages hands them to `container.NewPages(w, h, specs, opts...)` 
 | Serial | `board.SerialReader` (`examples/board`; `io.Reader` over `Buffered()/ReadByte()`) | `examples/board/serial_reader.go:9-32` | non-blocking: returns 0 bytes when nothing is buffered, so `CommandStreamMux.Run` spins with `runtime.Gosched()` (`mux.go:35`); breaks the build on classic ESP32: [[t-0001-m5stickc-examples-build]] |
 | Duration editing | `DurationAdd/DurationSub` | `duration.go:5-20` | step scaled to the value's decimal magnitude |
 
-Source lines in this table were checked at `a95bed05`.
+Source lines in this table are checked against main, as the line "Citations checked against main" in [[architecture]] says.
 
 ## Observations
 

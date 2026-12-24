@@ -12,7 +12,7 @@ updated: 2026-12-24
 
 # Render path
 
-How one input becomes pixels, at `a95bed05`. Part of [[architecture]].
+How one input becomes pixels. Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says.
 
 The library has no main loop, event queue or frame scheduler. The application owns the loop; both examples use the same shape (the loop in `main` of `examples/choice/main.go` and of `examples/gauge/main.go`): poll buttons, call navigator or widget methods, redraw everything, sleep 33 ms.
 

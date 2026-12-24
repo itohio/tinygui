@@ -13,7 +13,7 @@ updated: 2026-12-24
 
 # Concurrency
 
-Part of [[architecture]]. Sources at `a95bed05`.
+Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says.
 
 ## Model as built
 

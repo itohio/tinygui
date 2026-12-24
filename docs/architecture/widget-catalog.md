@@ -13,7 +13,7 @@ updated: 2026-12-24
 
 # Widget catalog
 
-Every widget and container at `a95bed05`. Part of [[architecture]]. "Binding" = how the widget gets its data at draw time. "Draw path" = displayer calls it makes (fast path → fallback).
+Every widget and container. Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says. "Binding" = how the widget gets its data at draw time. "Draw path" = displayer calls it makes (fast path → fallback).
 
 ## Display widgets
 

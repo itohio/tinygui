@@ -11,7 +11,7 @@ updated: 2026-12-24
 
 # TinyGUI
 
-A retained widget tree for TinyGo microcontrollers, drawn by full redraw into any `tinygo.org/x/drivers` display, driven by abstract `UserCommand` inputs through a `Navigator` (as built at `a95bed05`). Details: [[architecture]]. Scope set by the owner: [[0001-library-scope-and-layers]].
+A retained widget tree for TinyGo microcontrollers, drawn by full redraw into any `tinygo.org/x/drivers` display, driven by abstract `UserCommand` inputs through a `Navigator` (as built; the citations are checked against main, as the line "Citations checked against main" in [[architecture]] says). Details: [[architecture]]. Scope set by the owner: [[0001-library-scope-and-layers]].
 
 > [!note] Description
 > A small GUI for TinyGo displays that does only UI: the display and the inputs are handed in, there is no chip code in the library, and a screen allocates only when it is set up (from the project `README.md`).

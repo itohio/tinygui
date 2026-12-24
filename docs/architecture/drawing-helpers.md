@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2026-12-17
 updated: 2026-12-17
-revision: 772011d
 ---
 
 # Drawing helpers (`draw`)

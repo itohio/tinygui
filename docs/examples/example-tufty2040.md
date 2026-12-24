@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2026-11-12
 updated: 2026-11-12
-revision: b140156+wip
 ---
 
 # tinytufty2040 — showcase on the Pimoroni Tufty 2040

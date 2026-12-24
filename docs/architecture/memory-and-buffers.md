@@ -13,7 +13,7 @@ updated: 2026-12-24
 
 # Memory and buffers
 
-Who owns which memory and where the heap is touched, at `a95bed05`. Numbers from [[baseline]] (TinyGo 0.43, `m5stick-c`). Part of [[architecture]].
+Who owns which memory and where the heap is touched. Numbers from [[baseline]] (TinyGo 0.43, `m5stick-c`). Part of [[architecture]]; the citations are checked against main, as the line "Citations checked against main" there says.
 
 ## Footprint
 

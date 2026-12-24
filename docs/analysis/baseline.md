@@ -9,7 +9,6 @@ tags:
 type: reference
 created: 2026-11-10
 updated: 2026-11-10
-revision: b140156
 ---
 
 # Baseline
@@ -32,7 +31,7 @@ At `b140156`, host coverage of the root package excluded `ui.go` (`PeekButton`, 
 | Build | Result |
 |---|---|
 | `tinygo build -target=m5stick-c -tags=m5stickc ./examples/choice` (and `gauge`) | **fails**: `serial_reader.go:10:12: undefined: machine.Serialer` |
-| same after the `serial_reader.go` fix only | **fails**: `examples/choice/main.go:84:9: cannot use display (variable of struct type st7735.Device) as ui.Displayer value in return statement: … (method Display has pointer receiver)` (gauge: `main.go:77:9`) |
+| same after the `serial_reader.go` fix only | **fails**: `examples/choice/main.go:84:9: cannot use display (variable of struct type st7735.Device) as ui.Displayer value in return statement: … (method Display has pointer receiver)` (gauge: `examples/gauge/main.go:77:9`) |
 | same + `return &display` | **fails**: `*st7735.Device does not implement ui.Displayer (missing method DrawRGBBitmap)` |
 | fix + demos return `*st7735.Device` (upstream driver) | builds; `Bitmap16` then draws nothing (no `BitmapDisplayer`) |
 | fix + board package uses the vendored `examples/m5stick/st7735` | builds; full `ui.Displayer` |
@@ -65,7 +64,7 @@ TinyGUI packages have 0 B rodata/data/bss in every build. `fmt` + `strconv` + `i
 | choice | 42 | 37 | 2 | 3 |
 | gauge | 38 | 34 | 2 | 2 |
 | probe | 10 | 8 | 1 | 1 |
-| choice, vendored driver | 50 | 40 | 7 (+5 in `setWindow`: `st7735.go:222-225` and `Command` at `:416`, per draw primitive) | 3 |
+| choice, vendored driver | 50 | 40 | 7 (+5 in `setWindow`: `examples/m5stick/st7735/st7735.go:222-225` and `Command` at `:416`, per draw primitive; the vendored copy at `b140156`, removed at `7c87539`) | 3 |
 
 Site list and classification: [[memory-and-buffers#Heap allocations]].
 
@@ -94,7 +93,7 @@ Host Go and TinyGo escape analysis differ; host numbers show where allocations a
 |---|---|
 | `m5stick-c` target tags: `xtensa baremetal … esp32 … scheduler.tasks … serial.uart tinygo.unicore gc.conservative` | `tinygo info -target=m5stick-c` |
 | `xiao-esp32s3` tags lack `esp32` (has `esp32s3`, `serial.usb`) | `tinygo info -target=xiao-esp32s3` |
-| TinyGo 0.43 offers `-scheduler=cores` with `numCPU = 2` on RP2040/RP2350 | `tinygo help`; `src/runtime/runtime_rp2.go:21` |
-| `machine.Serialer` defined only in USB files (`usb.go:45`, `machine_esp32c3_usb.go:43`, `machine_esp32c6_usb.go:42`, `machine_esp32xx_usb.go:43`) | `grep -rn Serialer $(tinygo env TINYGOROOT)/src/machine` |
+| TinyGo 0.43 offers `-scheduler=cores` with `numCPU = 2` on RP2040/RP2350 | `tinygo help`; TinyGo 0.43.0 `src/runtime/runtime_rp2.go:21` |
+| `machine.Serialer` defined only in USB files (TinyGo 0.43.0 `src/machine/usb.go:45`, `src/machine/machine_esp32c3_usb.go:43`, `src/machine/machine_esp32c6_usb.go:42`, `src/machine/machine_esp32xx_usb.go:43`) | `grep -rn Serialer $(tinygo env TINYGOROOT)/src/machine` |
 | `TomThumb` last glyph rune 235 (U+00EB) | `tinyfont@v0.6.0/tomthumb.go` |
 | no goroutines, channels, `sync` or interrupts in library code | `grep -rnE '\bgo [a-zA-Z(]|chan |"sync"|sync/atomic|SetInterrupt' --include=*.go .` → comments only |
