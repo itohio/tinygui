@@ -25,7 +25,6 @@ type Dialog struct {
 	title    string
 	lines    []string
 	options  []string
-	rects    []optRect // where each option goes, from optionRects
 	sel      int
 	onChoose func(int)
 	onCancel func()
@@ -39,8 +38,7 @@ func NewDialog(th *ui.Theme, title string, lines, options []string, onChoose fun
 	for _, l := range lines {
 		w = max(w, ui.TextWidth(th.Font, l))
 	}
-	rects, w, optRows := optionRects(th, options, len(options) > 2, w)
-	d.rects = rects
+	w, optRows := optionsExtent(th, options, len(options) > 2, w)
 	rows := 1 + len(lines) + optRows
 	d.WidgetBase = ui.NewWidgetBase(uint16(w+2*dialogPad), uint16(int16(rows)*th.LineH+2*dialogPad+4))
 	return d
@@ -50,37 +48,43 @@ func NewDialog(th *ui.Theme, title string, lines, options []string, onChoose fun
 // corner, and its width (its height is the theme's line height).
 type optRect struct{ x, y, w int16 }
 
-// optionRects lays the options out and sizes the dialog's content: minW is the width
-// the title and the lines need; it returns each option's rectangle, the content width
-// (minW or wider, if the options need it) and how many rows the options take.
-// Options in a row (two or fewer) are as wide as their text and sit side by side, one
-// row in all; vertical options (more than two) fill the width and take a row each. It
-// allocates the rectangles, so it is for setup. It is the only place the layout is
-// worked out: NewDialog sizes with it and Draw places with it.
-//
-//tinygui:setup
-func optionRects(th *ui.Theme, options []string, vertical bool, minW int16) (rects []optRect, w int16, rows int) {
+// The layout of the options is worked out in two functions, side by side, and
+// stored nowhere: optionsExtent sizes the dialog (NewDialog) and optionAt places
+// one option from the text (Draw), so a Dialog costs no memory per option.
+// Options in a row (two or fewer) are as wide as their text and sit side by side,
+// one row in all; vertical options (more than two) fill the width and take a row
+// each.
+
+// optionsExtent sizes the dialog's content: minW is the width the title and the
+// lines need; it returns the content width (minW or wider, if the options need
+// it) and how many rows the options take.
+func optionsExtent(th *ui.Theme, options []string, vertical bool, minW int16) (w int16, rows int) {
 	if len(options) == 0 {
-		return nil, minW, 0
+		return minW, 0
 	}
-	rects = make([]optRect, len(options))
 	w = minW
 	if vertical {
 		for _, o := range options {
 			w = max(w, ui.TextWidth(th.Font, o)+8)
 		}
-		for i := range rects {
-			rects[i] = optRect{y: int16(i) * th.LineH, w: w}
-		}
-		return rects, w, len(options)
+		return w, len(options)
 	}
 	x := int16(0)
-	for i, o := range options {
-		ow := ui.TextWidth(th.Font, o) + 12
-		rects[i] = optRect{x: x, w: ow}
-		x += ow + dialogPad
+	for _, o := range options {
+		x += ui.TextWidth(th.Font, o) + 12 + dialogPad
 	}
-	return rects, max(w, x-dialogPad), 1
+	return max(w, x-dialogPad), 1
+}
+
+// optionAt is the rectangle of option i. contentW is the content width
+// optionsExtent returned; x is where the previous options of a row ended (0 for
+// the first, then the previous rectangle's x + w + dialogPad), so Draw places
+// the options in order without a table.
+func optionAt(th *ui.Theme, option string, i int, vertical bool, contentW, x int16) optRect {
+	if vertical {
+		return optRect{y: int16(i) * th.LineH, w: contentW}
+	}
+	return optRect{x: x, w: ui.TextWidth(th.Font, option) + 12}
 }
 
 // Selected option index.
@@ -146,8 +150,10 @@ func (d *Dialog) Draw(ctx ui.Context) {
 		ui.DrawText(disp, s.Font, tx, baseline(s, ty), l, normal.FG)
 		ty += s.LineH
 	}
+	vertical, x := len(d.options) > 2, int16(0)
 	for i, o := range d.options {
-		r := d.rects[i]
+		r := optionAt(s, o, i, vertical, w-2*dialogPad, x)
+		x = r.x + r.w + dialogPad
 		fg := normal.FG
 		if i == d.sel {
 			ui.FillRect(disp, tx+r.x, ty+r.y, r.w, s.LineH, picked.BG)

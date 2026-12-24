@@ -48,7 +48,6 @@ widget/cellgrid.go CellGrid.drawStrips 2  # growth guards, cold: run once after 
 widget/cellgrid.go NewCellGrid 3  # constructor (setup)
 widget/chart.go NewChart 1  # constructor (setup)
 widget/dialog.go NewDialog 1  # constructor (setup)
-widget/dialog.go optionRects 1  # option rectangles, called from NewDialog only (setup); Draw reads them
 widget/dropdown.go NewDropdown 1  # constructor (setup)
 widget/gauge.go NewGauge 1  # constructor (setup)
 widget/gauge.go NewMultiGauge 1  # constructor (setup)
