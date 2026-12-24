@@ -60,7 +60,7 @@ As-is description of TinyGUI (module `github.com/itohio/tinygui`, Go 1.23.4 dire
 - **Static sizing.** Every widget gets a fixed `Width/Height` at construction (`widget.go:171-184`). Containers with a layout and a zero dimension measure children once in `New` (`container/base.go:158-177`, the sizing in `sizeToContent`, `:182-208`).
 - **Absolute coordinates.** Contexts carry absolute display offsets; widgets call `ctx.DisplayPos()` and draw directly to `ctx.D()` (e.g. `widget/gauge.go:74`). The context does not clip: a widget can draw outside it (a display that holds only part of the screen says so through `Clipper`, `drawing.go:30-37`).
 - **Pull-based data binding.** Widgets read state at draw time through pointers (`Gauge.Value *T`, `widget/gauge.go:12`) or closures (`Label.text func() string`, `widget/label.go:16`). Editors keep a pending copy and write back on commit (`numEditor.commit`, `widget/numeditor.go:111-120`).
-- **Capability interfaces instead of base-class hooks.** Containers and the navigator type-assert for optional interfaces (`container/base.go:475-489`, `navigator.go:396-411`).
+- **Capability interfaces instead of base-class hooks.** Containers and the navigator type-assert for optional interfaces (`container/base.go:483-497`, `navigator.go:396-411`).
 - **Generics** for numeric widgets (`widget/numeric.go:4-8`) and containers (`container/base.go:11`).
 
 ## Known gaps in the as-built architecture
