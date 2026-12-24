@@ -302,9 +302,17 @@ func (c *Base[T]) SetIndex(a int) {
 	c.index = target
 	if target < 0 {
 		c.active = false
+	} else {
+		c.touchIdle() // a focus move is activity, though it did not come through Interact
 	}
 	focusTransition(prev, c.currentItem())
 }
+
+// touchIdle restarts the idle timer: the focus is cleared after Timeout
+// without activity. SetIndex calls it for a move to a child, and Pages calls it
+// when it shows the page, whose clock ran while it was off screen. The clearing
+// itself (SetIndex(-1)) is not activity.
+func (c *Base[T]) touchIdle() { c.lastTime = time.Now() }
 
 // Index returns the currently selected child index.
 func (c *Base[T]) Index() int {

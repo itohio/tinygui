@@ -275,6 +275,9 @@ func (p *Pages) show(i int) ui.Widget {
 		p.recent = append(p.recent, i) // within cap: no allocation
 	}
 	p.touch(i)
+	if w, ok := p.built[i].(interface{ touchIdle() }); ok {
+		w.touchIdle() // its clock ran while it was off screen: a shown page starts fresh
+	}
 	return p.built[i]
 }
 
