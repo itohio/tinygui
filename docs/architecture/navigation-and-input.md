@@ -25,7 +25,7 @@ Part of [[architecture]]. Sources at `a95bed05`.
 flowchart TD
   App["App loop"] -->|Next/Prev/Focus/Enter/Back| Nav["Navigator<br/>stack of Navigable"]
   App -->|"Current().Interact(cmd)"| W["Focused widget"]
-  Nav -->|SetIndex / SetActive| C["container.Base"]
+  Nav -->|SetIndex / SetActive on an Activatable| C["container.Base"]
   C -->|"Interact when active"| W
   C -->|"FocusHandler / SelectHandler / ActivationHandler / ExitHandler"| W
 ```
@@ -33,9 +33,9 @@ flowchart TD
 ### Navigator (`navigator.go`)
 
 - Holds a fixed stack of up to `MaxNavDepth` (8) `Navigable`, root first; `NewNavigator(nil)` panics. `Enter` into a container deeper than that is refused (returns false).
-- `Next/Prev` move to the next selectable child of the top container, skipping widgets whose `CanSelect()` or `Enabled()` is false (`:77-99`, `:269-322`). No wrap-around: at the ends they return false.
-- `Enter` selects the first selectable child if none, activates it, and pushes it when it is itself `Navigable` (descending into a sub-container); otherwise emits `Activated` (`:121-144`).
-- `Back` deactivates the top container; if it was not active, pops one level (`:147-164`). The root is never popped.
+- `Next/Prev` move to the next selectable child of the top container, skipping widgets whose `CanSelect()` or `Enabled()` is false (`:114-144`, `:357-382`). No wrap-around: at the ends they return false.
+- `Enter` selects the first selectable child if none, activates it, and pushes it when it is itself `Navigable` (descending into a sub-container); otherwise emits `Activated` (`:175-222`).
+- `Back` deactivates the top container; if it was not active, pops one level (`:228-249`). The root is never popped.
 - Observers get `FocusChanged`, `Activated`, `Deactivated` with the `Path`. `Path()` and the events' `Path` are the navigator's own buffer, valid until the next navigation: navigating never allocates (`TestNavigatorNavigatesWithoutAllocating`; the old fresh slice per event was 22 allocations for a short focus/enter/back sequence).
 - `Walk` traverses the whole tree depth-first with paths built in a fixed buffer (valid during the callback); containers nested deeper than `MaxNavDepth` are not descended into.
 
@@ -47,15 +47,15 @@ An app with many pages hands them to `container.NewPages(w, h, specs, opts...)` 
 
 ### Container activation (`container/base.go`)
 
-- `index` (-1 = none) and `active` (selected child receives input) (`:15-16`).
-- `SetIndex` deselects every child and selects the target, firing `SelectHandler` and focus hooks (`:174-192`); this is O(children) per focus move.
-- `SetActive` toggles `ActivationHandler` and `ExitHandler` on the old/new child (`:200-232`).
-- `Interact` while inactive: `PREV/NEXT` move focus, `ENTER` activates, others fall to `WidgetBase.Interact` (only `ESC` handled) (`:267-290`). While active: forwards to the selected child (`:166-170`).
-- `IDLE` + elapsed `Timeout` (default 10 s, `:105`) clears the selection (`:260-265`). `lastTime` uses `time.Now()` on every non-idle command (`:160`).
+- `index` (-1 = none) and `active` (selected child receives input) (`:18-19`).
+- `SetIndex` deselects every child and selects the target, firing `SelectHandler` and focus hooks (`:279-297`); this is O(children) per focus move.
+- `SetActive` toggles `ActivationHandler` and `ExitHandler` on the old/new child (`:310-342`).
+- `Interact` while inactive: `PREV/NEXT` move focus, `ENTER` activates, others fall to `WidgetBase.Interact` (only `ESC` handled) (`:377-400`). While active: forwards to the selected child (`:261-276`).
+- `IDLE` + elapsed `Timeout` (default 10 s, `:163`) clears the selection (`:370-375`). `lastTime` uses `time.Now()` on every non-idle command (`:265`).
 
 ### Selectors
 
-`widget.InteractiveSelector[T]` is the shared index-over-items helper: wraps around, optional external `*int` binding, change callback (`widget/interactive_selector.go:6-177`). Used by `InteractiveLabelChoice`, `InteractiveIconChoice`, `InteractiveWidgetChoice` and `container.ScrollChoice` (`container/choice.go:41-48`), which also auto-scrolls the focused child into view (`container/choice.go:121-154`).
+`widget.InteractiveSelector[T]` is the shared index-over-items helper: wraps around, optional external `*int` binding, change callback (`widget/interactive_selector.go:6-177`). Used by `InteractiveLabelChoice`, `InteractiveIconChoice`, `InteractiveWidgetChoice` and `widget.ScrollChoice` (`widget/scrollchoice.go:41-46`), which also auto-scrolls the focused child into view (`widget/scrollchoice.go:120-155`).
 
 ## Input sources
 

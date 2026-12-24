@@ -46,22 +46,22 @@ As-is description of TinyGUI at `a95bed05` (module `github.com/itohio/tinygui`, 
 | `UserCommand` (`byte`) | `widget.go:4-47` | abstract input: `IDLE`, `UP`…`BACK`, `DEL`, `RESET`, `SAVE`, `LOAD`, `LONG_*`, `USER`=64 for app codes |
 | `Widget` | `widget.go:74-89` | `Size`, `Parent/SetParent`, `Draw(Context)`, `Interact(UserCommand) bool`, `SetSelected/Selected` |
 | capability interfaces | `widget.go:93-144` | opt-in: `FocusHandler`, `ActivationHandler`, `Selectable`, `VisibleHandler`, `ScrollHandler`, `SelectHandler`, `ExitHandler`, `EnableState`, `Scrollable` |
-| `Navigable` | `widget.go:152-161` | `Widget` + `Index/SetIndex/Item/SetActive/Active/ChildCount/Child`; what the `Navigator` stacks |
+| `Navigable` | `widget.go:151-158` | `Widget` + `Index/SetIndex/Item/ChildCount/Child`; what the `Navigator` stacks. `Activatable` (`widget.go:164-167`: `SetActive/Active`) is what a container whose items are edited in place adds; the `Navigator` calls them when the container has them |
 | `Sizer` | `widget.go:50-52` | `Size() (width, height uint16)`; padding and margin are container fields (`container/base.go:32-35`) |
-| `WidgetBase` | `widget.go:165-206` | parent, fixed `Width/Height` (`uint16`), selected flag; default `Interact` consumes only `ESC` (deselects) |
+| `WidgetBase` | `widget.go:171-212` | parent, fixed `Width/Height` (`uint16`), selected flag; default `Interact` consumes only `ESC` (deselects) |
 | `Context` / `ContextImpl` | `context.go:11-94` | displayer handle, viewport size, origin, cursor (`posX/posY`); `Clone` makes a child context at the current cursor |
 | `RandomContext` | `context.go` | OLED burn-in shift: re-randomises the origin after `interval`, on `Move()` — called by `ChildContext(&rc, …)` and `Clone`; an app drawing through `&rc.ContextImpl` calls `Move()` once per frame (no allocation either way) |
-| the displayer interfaces | `drawing.go:11-44` | `BitmapDisplayer`, `LineDisplayer`, `RectangleDisplayer`; widgets type-assert for fast paths and fall back to `SetPixel` loops |
-| `Navigator` | `navigator.go:70-401` | stack of `Navigable`, focus/enter/back, observers |
+| the displayer interfaces | `drawing.go:11-28` | `BitmapDisplayer`, `LineDisplayer`, `RectangleDisplayer`; widgets type-assert for fast paths and fall back to `SetPixel` loops |
+| `Navigator` | `navigator.go:70-411` | stack of `Navigable`, focus/enter/back, observers |
 | `layout.Strategy` | `layout/layout.go:15` | `func(ctx ui.Context, w ui.Sizer) bool`; returns false to stop drawing further children |
 
 ## Design properties (as built)
 
 - **Retained tree, immediate redraw.** Widgets are long-lived objects in containers; each frame the app redraws the whole tree into the display (the `draw` closure in `examples/choice/main.go`). No invalidation or dirty tracking exists (no field or method for it in the repo).
-- **Static sizing.** Every widget gets a fixed `Width/Height` at construction (`widget.go:165-178`). Containers with a layout and a zero dimension measure children once in `New` (`container/base.go:158-198`).
-- **Absolute coordinates.** Contexts carry absolute display offsets; widgets call `ctx.DisplayPos()` and draw directly to `ctx.D()` (e.g. `widget/gauge.go:66`). The context does not clip: a widget can draw outside it (a display that holds only part of the screen says so through `Clipper`, `drawing.go:30-37`).
+- **Static sizing.** Every widget gets a fixed `Width/Height` at construction (`widget.go:171-184`). Containers with a layout and a zero dimension measure children once in `New` (`container/base.go:158-198`).
+- **Absolute coordinates.** Contexts carry absolute display offsets; widgets call `ctx.DisplayPos()` and draw directly to `ctx.D()` (e.g. `widget/gauge.go:74`). The context does not clip: a widget can draw outside it (a display that holds only part of the screen says so through `Clipper`, `drawing.go:30-37`).
 - **Pull-based data binding.** Widgets read state at draw time through pointers (`Gauge.Value *T`, `widget/gauge.go:12`) or closures (`Label.text func() string`, `widget/label.go:14`). Editors keep a pending copy and write back on commit (`numEditor.commit`, `widget/numeditor.go:108-117`).
-- **Capability interfaces instead of base-class hooks.** Containers and the navigator type-assert for optional interfaces (`container/base.go:463-477`, `navigator.go:386-401`).
+- **Capability interfaces instead of base-class hooks.** Containers and the navigator type-assert for optional interfaces (`container/base.go:465-479`, `navigator.go:396-411`).
 - **Generics** for numeric widgets (`widget/numeric.go:4-8`) and containers (`container/base.go:11`).
 
 ## Known gaps in the as-built architecture

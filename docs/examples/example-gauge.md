@@ -24,7 +24,7 @@ A three-zone irrigation dashboard modelled on the author's TinyWater device: rea
 | Editable values with range, steps, colours | `widget.NewInteractiveGauge[float32]` + `WithValue`, `WithRange`, `WithSteps`, `WithForeground`, `WithBackground` | `examples/gauge/main.go`, `buildZone` (the interactive gauges) |
 | Nested containers | per-zone `container.New` (`VList(6)`) inside a `ScrollChoice` (`VList(8)`) inside the root (`VList(10)`) | `examples/gauge/main.go`: `buildZone`, `main` (the `ScrollChoice` and the root container) |
 | Formatted live text | `Label` closures calling `fmt.Sprintf` every frame | `examples/gauge/main.go`, `main`: the readouts block, the status and summary labels |
-| Two-level navigation | `navigator.Focus(1)` focuses the zone list; `Enter` pushes the `ScrollChoice` (it is `Navigable`), so `Next` then moves between **zones**, not across one zone's gauges; `Back` twice leaves | `examples/gauge/main.go`: `main` (`Focus(1)` and the select/adjust cases of the `Next` loop); `navigator.go:150-166` (`Focus`), `navigator.go:175-198` (`Enter`) |
+| Two-level navigation | `navigator.Focus(1)` focuses the zone list; `Enter` pushes the `ScrollChoice` (it is `Navigable`), so `Next` then moves between **zones**, not across one zone's gauges; `Back` twice leaves | `examples/gauge/main.go`: `main` (`Focus(1)` and the select/adjust cases of the `Next` loop); `navigator.go:150-166` (`Focus`), `navigator.go:175-197` (`Enter`) |
 
 Controls as coded: Side short = next zone at the top level; inside the list it sends `ENTER` to the current zone container and then `Next`, which moves to the next zone; Side long = enter the list, or commit + leave; Main short/long send `UP`/`DOWN` to the current zone container (which forwards them only while it is active). The gauges inside a zone are reachable only by entering the zone container a second time, which the demo never does.
 
@@ -38,7 +38,7 @@ Controls as coded: Side short = next zone at the top level; inside the list it s
 | Check | Result |
 |---|---|
 | Host | excluded by build tag |
-| TinyGo `m5stick-c` | builds (checked at `a95bed05`); it failed at `b140156` on `machine.Serialer` and a `ui.Displayer` mismatch in `main.go` ([[t-0001-m5stickc-examples-build]]) |
+| TinyGo `m5stick-c` | builds (checked at `a95bed05`); it failed at `b140156` on `machine.Serialer` and a display-interface mismatch in `main.go` (`ui.Displayer`, since removed) ([[t-0001-m5stickc-examples-build]]) |
 | Size after the fix (measured at `b140156`) | 131 888 B flash / 12 140 B RAM; ≈ 36.5 KB of the flash is `fmt`/`strconv` for the label `Sprintf`s ([[baseline#Size]]) |
 | Allocations after the fix (measured at `b140156`) | 34 construction, 2 per frame, 2 per input event inside the library; the label closures' `fmt.Sprintf` calls allocate every frame on top (outside the `-print-allocs` filter) |
 

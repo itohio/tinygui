@@ -39,7 +39,7 @@ Controls: Side short = next item; Side long = enter (or commit + back when editi
 | Check | Result |
 |---|---|
 | Host | excluded by build tag (nothing to build) |
-| TinyGo `m5stick-c` | builds (checked at `a95bed05`); it failed at `b140156` on `machine.Serialer` in `examples/board/serial_reader.go` and a `ui.Displayer` mismatch in `main.go` ([[t-0001-m5stickc-examples-build]]) |
+| TinyGo `m5stick-c` | builds (checked at `a95bed05`); it failed at `b140156` on `machine.Serialer` in `examples/board/serial_reader.go` and a display-interface mismatch in `main.go` (`ui.Displayer`, since removed) ([[t-0001-m5stickc-examples-build]]) |
 | Size after the fix (measured at `b140156`) | 139 132 B flash / 22 252 B RAM; icons take 10 112 B of RAM ([[baseline#Size]]) |
 | Allocations after the fix (measured at `b140156`) | 37 construction, 2 per frame, 3 per input event ([[memory-and-buffers#Heap allocations]]) |
 

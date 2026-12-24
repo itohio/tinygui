@@ -71,10 +71,9 @@ The minimum a display must implement is `drivers.Displayer`: `Size`, `SetPixel`,
 |---|---|---|
 | `RectangleDisplayer` (`drawing.go:24-28`) | `FillRectangle`, `FillRectangleWithBuffer`, `FillScreen` | gauges, toggle (`FillRectangle` only) |
 | `BitmapDisplayer` (`drawing.go:11-14`) | `DrawRGBBitmap([]uint16)`, `DrawRGBBitmap8` | `Bitmap16/8`, `Icon` |
-| `LineDisplayer` (`drawing.go:17-20`) | `DrawFastHLine`, `DrawFastVLine` | nothing: `HLine/VLine` always use `SetPixel` (`drawing.go:47-62`) |
-| `ui.Displayer` (`drawing.go:39-44`) | all of the above + `drivers.Displayer` | the examples' `configureDisplay` return type |
+| `LineDisplayer` (`drawing.go:17-20`) | `DrawFastHLine`, `DrawFastVLine` | nothing: `HLine/VLine` always use `SetPixel` (`drawing.go:40-55`) |
 
-Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)`, so it does not satisfy `ui.Displayer`; `examples/m5stick/display.go` wraps `*st7735.Device` in a small `Display` that adds that one method over the driver's `DrawRGBBitmap8`. See [[t-0001-m5stickc-examples-build]].
+Upstream `st7735.Device` in drivers v0.31.0 lacks `DrawRGBBitmap([]uint16)`, so it does not satisfy `ui.BitmapDisplayer`; `examples/m5stick/display.go` wraps `*st7735.Device` in a small `Display` that adds that one method over the driver's `DrawRGBBitmap8`. See [[t-0001-m5stickc-examples-build]].
 
 ## Build tags and per-target files
 

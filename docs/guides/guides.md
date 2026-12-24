@@ -20,7 +20,7 @@ Task-first notes for an app author. Each one is short, gives code that was compi
 | [[guide-first-screen]] | display → widgets → container → navigator → loop |
 | [[guide-bind-data]] | pointers, closures, the pending-copy commit model, text without allocations |
 | [[guide-bind-input]] | buttons → `UserCommand` → navigator, today's glue explained |
-| [[guide-port-to-board]] | adapt a display to `ui.Displayer`, build tags, host preview, sizes |
+| [[guide-port-to-board]] | adapt a display to `drivers.Displayer`, build tags, host preview, sizes |
 | [[guide-theme]] | one `ui.Theme` for every widget: palette, states, day and night |
 
 The worked example behind the first four is [[example-tufty2040]]: the same UI runs on the badge and in a host simulator that writes PNG screenshots.
