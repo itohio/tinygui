@@ -62,6 +62,8 @@ type Fill struct {
 	c fb.Canvas
 }
 
+// NewFill builds the Fill pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewFill() *Fill {
 	m := fb.NewMono(W, H, fb.Pages)
 	return &Fill{m: m, c: m}
@@ -71,6 +73,7 @@ func rect(i int) (x, y, w, h int16) {
 	return int16(i*5) % 100, int16(i*7) % 50, 3 + int16(i%9), 2 + int16(i%5)
 }
 
+// Via fills the 24 rectangles through the fb.Canvas interface.
 func (f *Fill) Via() {
 	f.m.Clear(fb.Dark)
 	for i := range 24 {
@@ -79,6 +82,7 @@ func (f *Fill) Via() {
 	}
 }
 
+// Direct fills the same rectangles with (*fb.Mono).Fill, a concrete call.
 func (f *Fill) Direct() {
 	f.m.Clear(fb.Dark)
 	for i := range 24 {
@@ -87,6 +91,8 @@ func (f *Fill) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (f *Fill) Frame() []byte { return f.m.Bytes() }
 
 // ---------------------------------------------------------------- theme
@@ -101,6 +107,8 @@ type Themed struct {
 	th *ui.Theme
 }
 
+// NewThemed builds the Themed pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewThemed() *Themed {
 	m := fb.NewMono(W, H, fb.Pages)
 	th := &ui.Theme{FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
@@ -122,6 +130,7 @@ func cell(c fb.Canvas, x, y, w, h int16, k ui.Colors) {
 	c.Fill(x+1, y+1, 1, 1, k.FG)
 }
 
+// Via colours the cells through ui.Theme.Colors.
 func (t *Themed) Via() {
 	t.m.Clear(fb.Dark)
 	for i := range 24 {
@@ -130,6 +139,7 @@ func (t *Themed) Via() {
 	}
 }
 
+// Direct draws the same cells with the four colour sets written in as constants.
 func (t *Themed) Direct() {
 	t.m.Clear(fb.Dark)
 	for i := range 24 {
@@ -138,6 +148,8 @@ func (t *Themed) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (t *Themed) Frame() []byte { return t.m.Bytes() }
 
 // ---------------------------------------------------------------- button
@@ -165,6 +177,8 @@ const (
 	btnLabel   = "Go"
 )
 
+// NewButtons builds the Buttons pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewButtons() *Buttons {
 	m := fb.NewMono(W, H, fb.Pages)
 	b := &Buttons{m: m, font: ui.DefaultFont}
@@ -204,6 +218,7 @@ func ink(f tinyfont.Fonter, s string) (x0, y0, x1, y1 int16) {
 	return
 }
 
+// Via draws the three widget.Buttons.
 func (b *Buttons) Via() {
 	b.m.Clear(fb.Dark)
 	for i := range b.btn {
@@ -211,6 +226,8 @@ func (b *Buttons) Via() {
 	}
 }
 
+// Direct draws the same three buttons with the colours, the box and the label's
+// position written in.
 func (b *Buttons) Direct() {
 	b.m.Clear(fb.Dark)
 	for i := range 3 {
@@ -225,6 +242,8 @@ func (b *Buttons) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (b *Buttons) Frame() []byte { return b.m.Bytes() }
 
 // ---------------------------------------------------------------- radio
@@ -240,6 +259,8 @@ type Radio struct {
 
 var radioOptions = []string{"Low", "Mid", "High"}
 
+// NewRadio builds the Radio pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewRadio() *Radio {
 	m := fb.NewMono(W, H, fb.Pages)
 	r := &Radio{m: m, idx: 1}
@@ -249,6 +270,7 @@ func NewRadio() *Radio {
 	return r
 }
 
+// Via draws the widget.RadioGroup.
 func (r *Radio) Via() {
 	r.m.Clear(fb.Dark)
 	r.g.Draw(&r.ctx)
@@ -256,6 +278,7 @@ func (r *Radio) Via() {
 
 var radioRing = [7]uint8{0b0011100, 0b0100010, 0b1000001, 0b1000001, 0b1000001, 0b0100010, 0b0011100}
 
+// Direct draws the same rows written out.
 func (r *Radio) Direct() {
 	r.m.Clear(fb.Dark)
 	ui.FillRect(r.m, 4, 4, 80, 36, fb.Dark)
@@ -280,6 +303,8 @@ func (r *Radio) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (r *Radio) Frame() []byte { return r.m.Bytes() }
 
 // ---------------------------------------------------------------- tabs
@@ -301,6 +326,8 @@ type Tabs struct {
 	shown int
 }
 
+// NewTabs builds the Tabs pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewTabs() *Tabs {
 	m := fb.NewMono(W, H, fb.Pages)
 	specs := make([]container.PageSpec, len(tabNames))
@@ -314,11 +341,13 @@ func NewTabs() *Tabs {
 	return t
 }
 
+// Via draws the container.Pages with its strip of tabs.
 func (t *Tabs) Via() {
 	t.m.Clear(fb.Dark)
 	t.p.Draw(&t.ctx)
 }
 
+// Direct draws the same strip written out.
 func (t *Tabs) Direct() {
 	t.m.Clear(fb.Dark)
 	for i, n := range tabNames {
@@ -334,6 +363,8 @@ func (t *Tabs) Direct() {
 	ui.FillRect(t.m, 0, 11, W, 1, fb.Lit)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (t *Tabs) Frame() []byte { return t.m.Bytes() }
 
 // ---------------------------------------------------------------- fit
@@ -356,6 +387,8 @@ type fitBox struct {
 	text       string
 }
 
+// NewFit builds the Fit pair. Everything the two versions draw with is allocated
+// here; Via and Direct then allocate nothing.
 func NewFit() *Fit {
 	m := fb.NewMono(W, H, fb.Pages)
 	f := &Fit{m: m, font: ui.DefaultFont}
@@ -389,11 +422,14 @@ func NewFit() *Fit {
 	return f
 }
 
+// Via lays out and draws the row with a container.Base that measures and centres
+// its children.
 func (f *Fit) Via() {
 	f.m.Clear(fb.Dark)
 	f.c.Draw(&f.ctx)
 }
 
+// Direct draws the same row with every position worked out at setup.
 func (f *Fit) Direct() {
 	f.m.Clear(fb.Dark)
 	ui.DrawText(f.m, f.font, f.box[0].x, f.box[0].ty, f.box[0].text, fb.Lit)
@@ -404,6 +440,8 @@ func (f *Fit) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (f *Fit) Frame() []byte { return f.m.Bytes() }
 
 // ---------------------------------------------------------------- scaledfont
@@ -420,16 +458,20 @@ type ScaledText struct {
 
 const scaledLine = "Hi, Gq 09 tiny"
 
+// NewScaledText builds the ScaledText pair. Everything the two versions draw
+// with is allocated here; Via and Direct then allocate nothing.
 func NewScaledText() *ScaledText {
 	return &ScaledText{m: fb.NewMono(W, H, fb.Pages), f: draw.NewScaledFont(ui.DefaultFont, 2), base: ui.DefaultFont}
 }
 
+// Via draws the line through draw.ScaledFont, at scale 2.
 func (t *ScaledText) Via() {
 	t.m.Clear(fb.Dark)
 	ui.DrawText(t.m, t.f, 4, 24, scaledLine, fb.Lit)
 	ui.DrawText(t.m, t.f, 4, 48, scaledLine, fb.Lit)
 }
 
+// Direct draws the same glyphs through draw.Scaled by hand.
 func (t *ScaledText) Direct() {
 	t.m.Clear(fb.Dark)
 	for _, y := range [2]int16{24, 48} {
@@ -443,6 +485,8 @@ func (t *ScaledText) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (t *ScaledText) Frame() []byte { return t.m.Bytes() }
 
 // ---------------------------------------------------------------- row
@@ -460,6 +504,8 @@ type Row struct {
 
 var rowText = [4]string{"o", " [0.100", " 0.532", " 0.800]"}
 
+// NewRow builds the Row pair. Everything the two versions draw with is allocated
+// here; Via and Direct then allocate nothing.
 func NewRow() *Row {
 	m := fb.NewMono(W, H, fb.Pages)
 	r := &Row{m: m, font: ui.DefaultFont}
@@ -486,11 +532,15 @@ func NewRow() *Row {
 	return r
 }
 
+// Via draws the row with a container.Base and layout.HList, from the labels' own
+// sizes.
 func (r *Row) Via() {
 	r.m.Clear(fb.Dark)
 	r.c.Draw(&r.ctx)
 }
 
+// Direct draws the same text at x offsets worked out from the widths of the text
+// before.
 func (r *Row) Direct() {
 	r.m.Clear(fb.Dark)
 	ui.DrawText(r.m, r.font, r.at[0], 4+int16(r.font.GetYAdvance()), rowText[0], fb.Lit)
@@ -499,6 +549,8 @@ func (r *Row) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (r *Row) Frame() []byte { return r.m.Bytes() }
 
 // ---------------------------------------------------------------- shift
@@ -513,6 +565,8 @@ type Shifted struct {
 	b   ui.ContextImpl // the moved position
 }
 
+// NewShifted builds the Shifted pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewShifted() *Shifted {
 	m := fb.NewMono(W, H, fb.Pages)
 	s := &Shifted{m: m, btn: widget.NewButton(btnW, btnH, buttonTheme(), btnLabel, nil)}
@@ -523,16 +577,20 @@ func NewShifted() *Shifted {
 	return s
 }
 
+// Via draws the button through ui.Shift, a context moved by 3, 4.
 func (s *Shifted) Via() {
 	s.m.Clear(fb.Dark)
 	s.via.Draw(&s.a)
 }
 
+// Direct draws the same button through a context started at the moved position.
 func (s *Shifted) Direct() {
 	s.m.Clear(fb.Dark)
 	s.btn.Draw(&s.b)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (s *Shifted) Frame() []byte { return s.m.Bytes() }
 
 // ---------------------------------------------------------------- chart
@@ -546,6 +604,8 @@ type Chart struct {
 	s   [2][100]int16
 }
 
+// NewChart builds the Chart pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewChart() *Chart {
 	m := fb.NewMono(W, H, fb.Pages)
 	ch := &Chart{m: m}
@@ -563,6 +623,7 @@ func NewChart() *Chart {
 	return ch
 }
 
+// Via draws the widget.Chart.
 func (c *Chart) Via() {
 	c.m.Clear(fb.Dark)
 	c.c.Draw(&c.ctx)
@@ -570,6 +631,7 @@ func (c *Chart) Via() {
 
 func chartRow(v int) int16 { return int16(39 - (v+100)*39/200) }
 
+// Direct draws the same lines written out.
 func (c *Chart) Direct() {
 	c.m.Clear(fb.Dark)
 	f := ui.DefaultFont
@@ -604,6 +666,8 @@ func (c *Chart) Direct() {
 	ui.DrawText(c.m, f, 4, 4+40-2, "-100", fb.Lit)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (c *Chart) Frame() []byte { return c.m.Bytes() }
 
 // ---------------------------------------------------------------- canvas
@@ -616,6 +680,8 @@ type CanvasPair struct {
 	ctx ui.ContextImpl
 }
 
+// NewCanvasPair builds the CanvasPair pair. Everything the two versions draw
+// with is allocated here; Via and Direct then allocate nothing.
 func NewCanvasPair() *CanvasPair {
 	m := fb.NewMono(W, H, fb.Pages)
 	c := &CanvasPair{m: m}
@@ -627,17 +693,21 @@ func NewCanvasPair() *CanvasPair {
 	return c
 }
 
+// Via draws the widget.Canvas, whose Paint works in its own coordinates.
 func (c *CanvasPair) Via() {
 	c.m.Clear(fb.Dark)
 	c.w.Draw(&c.ctx)
 }
 
+// Direct makes the same two calls with the offset added by hand.
 func (c *CanvasPair) Direct() {
 	c.m.Clear(fb.Dark)
 	draw.Knob(c.m, fb.Lit, 30+26, 10+26, 5, 10)
 	draw.Outline(c.m, 30, 10, 53, 53, fb.Lit)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (c *CanvasPair) Frame() []byte { return c.m.Bytes() }
 
 // ---------------------------------------------------------------- knob
@@ -649,21 +719,27 @@ type Knob struct {
 	c fb.Canvas
 }
 
+// NewKnob builds the Knob pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewKnob() *Knob {
 	m := fb.NewMono(W, H, fb.Pages)
 	return &Knob{m: m, c: m}
 }
 
+// Via draws draw.Knob on an fb.Canvas.
 func (k *Knob) Via() {
 	k.m.Clear(fb.Dark)
 	draw.Knob(k.c, fb.Lit, 36, 40, Level, Top)
 }
 
+// Direct draws the same knob on a *fb.Mono, where SetPixel is a concrete call.
 func (k *Knob) Direct() {
 	k.m.Clear(fb.Dark)
 	knobDirect(k.m, fb.Lit, 36, 40, Level, Top)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (k *Knob) Frame() []byte { return k.m.Bytes() }
 
 // knobDirect is draw.Knob for value <= top <= 10 on the concrete frame.
@@ -705,6 +781,8 @@ type Page struct {
 	num  [16]byte
 }
 
+// NewPage builds the Page pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewPage() *Page {
 	m := fb.NewMono(W, H, fb.Pages)
 	p := &Page{m: m, ctx: ui.NewContext(m, W, H, 0, 0)}
@@ -716,11 +794,14 @@ func NewPage() *Page {
 	return p
 }
 
+// Via draws the valuepage.Page through a context.
 func (p *Page) Via() {
 	p.m.Clear(fb.Dark)
 	p.page.Draw(&p.ctx)
 }
 
+// Direct makes the calls the page's Draw makes (knob, big digits, label, unit),
+// written out with the page's numbers.
 func (p *Page) Direct() {
 	p.m.Clear(fb.Dark)
 	draw.Knob(p.m, fb.Lit, 36, 40, Level, Top)
@@ -730,6 +811,8 @@ func (p *Page) Direct() {
 	ui.DrawText(p.m, ui.DefaultFont, 70, 46, "/10", fb.Lit)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (p *Page) Frame() []byte { return p.m.Bytes() }
 
 // ---------------------------------------------------------------- label
@@ -749,6 +832,8 @@ type Label struct {
 	buf    [16]byte
 }
 
+// NewLabel builds the Label pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewLabel() *Label {
 	m := fb.NewMono(W, H, fb.Pages)
 	l := &Label{m: m, th: &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}}
@@ -760,6 +845,7 @@ func NewLabel() *Label {
 	return l
 }
 
+// Via draws the four widget.ValueLabel rows.
 func (l *Label) Via() {
 	l.m.Clear(fb.Dark)
 	for i, w := range l.labels {
@@ -767,6 +853,8 @@ func (l *Label) Via() {
 	}
 }
 
+// Direct draws the same four rows: strconv appends the digits into a buffer, the
+// point and the unit are put by hand.
 func (l *Label) Direct() {
 	l.m.Clear(fb.Dark)
 	for i, v := range labelValues {
@@ -784,6 +872,8 @@ func (l *Label) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (l *Label) Frame() []byte { return l.m.Bytes() }
 
 // ---------------------------------------------------------------- bar
@@ -800,6 +890,8 @@ type Bar struct {
 	ctx  [4]ui.ContextImpl
 }
 
+// NewBar builds the Bar pair. Everything the two versions draw with is allocated
+// here; Via and Direct then allocate nothing.
 func NewBar() *Bar {
 	m := fb.NewMono(W, H, fb.Pages)
 	b := &Bar{m: m}
@@ -813,6 +905,7 @@ func NewBar() *Bar {
 	return b
 }
 
+// Via draws the four widget.ThresholdBar widgets.
 func (b *Bar) Via() {
 	b.m.Clear(fb.Dark)
 	for i, w := range b.bars {
@@ -822,6 +915,8 @@ func (b *Bar) Via() {
 
 func barX(v int32) int16 { return int16(float32(v) / 100 * 119) }
 
+// Direct draws the same four bars written out, with the positions computed
+// inline.
 func (b *Bar) Direct() {
 	b.m.Clear(fb.Dark)
 	for i, k := range barMarks {
@@ -836,6 +931,8 @@ func (b *Bar) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (b *Bar) Frame() []byte { return b.m.Bytes() }
 
 // ---------------------------------------------------------------- hold
@@ -862,6 +959,8 @@ type Hold struct {
 	n     int
 }
 
+// NewHold builds the Hold pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewHold() *Hold {
 	return &Hold{
 		tiers: gesture.NewHoldTiers(3, 10, 1000, 5000),
@@ -880,6 +979,7 @@ func level(now uint32) uint8 {
 	return down
 }
 
+// Via runs the script through gesture.HoldTiers, polled every 5 ms.
 func (h *Hold) Via() {
 	h.n = 0
 	h.log = [16]byte{}
@@ -891,6 +991,8 @@ func (h *Hold) Via() {
 	}
 }
 
+// Direct runs the script through the same decoder written by hand on a
+// Debouncer.
 func (h *Hold) Direct() {
 	h.n = 0
 	h.log = [16]byte{}
@@ -919,6 +1021,8 @@ func (h *Hold) Direct() {
 	}
 }
 
+// Frame returns the log of releases (the button and the tier of each, in order),
+// which the pair's test compares between Via and Direct.
 func (h *Hold) Frame() []byte { return h.log[:] }
 
 // ---------------------------------------------------------------- banded
@@ -974,6 +1078,8 @@ func (b *Banded) Direct() {
 	copy(b.out[:], b.full.Bytes())
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (b *Banded) Frame() []byte { return b.out[:] }
 
 // ---------------------------------------------------------------- gauge
@@ -1011,6 +1117,8 @@ func newGauges[T widget.Number](m *fb.Mono, vals *[4]T, g *[4]*widget.Gauge[T], 
 	}
 }
 
+// NewGauge builds the Gauge pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewGauge() *Gauge {
 	m := fb.NewMono(W, H, fb.Pages)
 	g := &Gauge{m: m}
@@ -1018,6 +1126,7 @@ func NewGauge() *Gauge {
 	return g
 }
 
+// Via draws the four widget.Gauge[int16] gauges.
 func (g *Gauge) Via() {
 	g.m.Clear(fb.Dark)
 	for i, w := range g.gauges {
@@ -1040,6 +1149,8 @@ func gaugeFill(lo, hi, v int16, span int16) int16 {
 	return int16(float32(uint32(v)-uint32(lo)) / float32(uint32(hi)-uint32(lo)) * float32(span))
 }
 
+// Direct draws the same bars written out for int16, with the position worked out
+// inline.
 func (g *Gauge) Direct() {
 	g.m.Clear(fb.Dark)
 	for i, c := range gaugeCases {
@@ -1057,6 +1168,8 @@ func (g *Gauge) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (g *Gauge) Frame() []byte { return g.m.Bytes() }
 
 // Gauge2 is the Gauge pair's via side plus the same four gauges over a second
@@ -1072,6 +1185,8 @@ type Gauge2 struct {
 	ctx2   [4]ui.ContextImpl
 }
 
+// NewGauge2 builds the Gauge2 size probe: the Gauge pair's via side plus the
+// same four gauges over uint8. Everything it draws with is allocated here.
 func NewGauge2() *Gauge2 {
 	g := &Gauge2{}
 	g.m = fb.NewMono(W, H, fb.Pages)
@@ -1142,6 +1257,8 @@ type Nav struct {
 	active [3]bool // the chooser and the two pages
 }
 
+// NewNav builds the Nav pair. Everything the two versions draw with is allocated
+// here; Via and Direct then allocate nothing.
 func NewNav() *Nav {
 	m := fb.NewMono(W, H, fb.Pages)
 	th := &ui.Theme{Font: ui.DefaultFont, LineH: 12, FG: fb.Lit, BG: fb.Dark, Border: fb.Lit, Accent: fb.Lit, Dim: fb.Lit}
@@ -1245,6 +1362,8 @@ func (n *Nav) Direct() {
 	}
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (n *Nav) Frame() []byte { return n.m.Bytes() }
 
 // ---------------------------------------------------------------- list
@@ -1274,6 +1393,8 @@ type List struct {
 	idx, top int
 }
 
+// NewList builds the List pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewList() *List {
 	m := fb.NewMono(W, H, fb.Pages)
 	l := &List{m: m, th: buttonTheme(), ctx: ui.NewContext(m, W, H, 0, 0)}
@@ -1341,6 +1462,8 @@ func (l *List) drawDirect() {
 	draw.Scrollbar(l.m, draw.ScrollbarStyle{X: W - 3, Height: H}, th.FG, listRows, l.top, 4)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (l *List) Frame() []byte { return l.m.Bytes() }
 
 // ---------------------------------------------------------------- input
@@ -1412,6 +1535,8 @@ type Input struct {
 	marks [inputCells]bool
 }
 
+// NewInput builds the Input pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewInput() *Input {
 	return &Input{m: fb.NewMono(W, H, fb.Pages), keymap: input.Menu}
 }
@@ -1521,6 +1646,8 @@ func (n *Input) Direct() {
 	n.draw()
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (n *Input) Frame() []byte { return n.m.Bytes() }
 
 // ---------------------------------------------------------------- edit
@@ -1542,6 +1669,8 @@ type Edit struct {
 	mgauge *widget.InteractiveMultiGauge[int16]
 }
 
+// NewEdit builds the Edit pair. Everything the two versions draw with is
+// allocated here; Via and Direct then allocate nothing.
 func NewEdit() *Edit {
 	e := &Edit{m: fb.NewMono(W, H, fb.Pages), multi: make([]int16, 1)}
 	e.gauge = widget.NewInteractiveGauge(40, 8, widget.WithValue(&e.vals[0]), widget.WithRange[int16](0, 10))
@@ -1572,6 +1701,8 @@ func editScript(w interface {
 	w.Interact(ui.UP)
 }
 
+// Via runs the script on widget.InteractiveGauge, InteractiveLabel and
+// InteractiveMultiGauge, and draws the three.
 func (e *Edit) Via() {
 	e.vals = [3]int16{editStart, editStart, editStart}
 	e.multi[0] = editStart
@@ -1618,6 +1749,8 @@ func (e *Edit) Direct() {
 	e.draw(vals)
 }
 
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
 func (e *Edit) Frame() []byte { return e.m.Bytes() }
 
 // All returns every pair, freshly allocated.
