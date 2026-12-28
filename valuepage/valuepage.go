@@ -6,7 +6,9 @@
 // Confirm, for a page that wants to save or move on. There is no cancel: leaving
 // is the navigator's, and the value was applied already.
 //
-// The page draws on the display of its context, which must be an fb.Canvas.
+// The page draws on the display of its context, which must be an fb.Canvas (the
+// framebuffers of package fb are): Draw panics at the first frame on any other
+// display, so a page is placed only in a tree that draws on a framebuffer.
 //
 // Allocation: New allocates once; Draw formats the number into a fixed buffer
 // inside the page and draws bytes, never strings.
@@ -142,7 +144,8 @@ type Mark struct {
 // Format can call it).
 func IntFormat(dst []byte, v int) []byte { return strconv.AppendInt(dst, int64(v), 10) }
 
-// Page is a value page. It is a ui.Widget.
+// Page is a value page. It is a ui.Widget that draws only on an fb.Canvas: its
+// Draw panics when the context's display is not one (see Draw).
 type Page struct {
 	ui.WidgetBase
 	spec Spec
@@ -184,7 +187,10 @@ func New(spec Spec) *Page {
 	return &Page{WidgetBase: ui.NewWidgetBase(spec.W, spec.H), spec: spec}
 }
 
-// Draw implements ui.Widget. The context's display must be an fb.Canvas.
+// Draw implements ui.Widget. The context's display must be an fb.Canvas, and Draw
+// panics when it is not: the check is at run time because a ui.Context carries a
+// plain display, and Draw has the signature of ui.Widget, which a Page keeps so
+// that a navigator can show it.
 func (p *Page) Draw(ctx ui.Context) {
 	c, ok := ctx.D().(fb.Canvas)
 	if !ok {
