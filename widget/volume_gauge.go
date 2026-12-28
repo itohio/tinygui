@@ -5,6 +5,7 @@ import (
 	"math"
 
 	ui "github.com/itohio/tinygui"
+	"tinygo.org/x/drivers"
 )
 
 const defaultVolumeBars = 12
@@ -52,57 +53,77 @@ func (g *VolumeGauge[T]) Draw(ctx ui.Context) {
 
 	x, y := ctx.DisplayPos()
 	width, height := int16(g.Width), int16(g.Height)
-	bars := int(g.bars)
-	if bars <= 0 {
-		bars = defaultVolumeBars
-	}
-
-	barWidth := width / int16(bars)
-	if barWidth <= 0 {
-		barWidth = 1
-	}
-
-	gapWidth := int16(3)
-	if gapWidth >= barWidth {
-		gapWidth = max16(1, barWidth-1)
-	}
-
-	norm := normalisedValue(g.Value, g.Min, g.Max)
-	filled := int16(float32(width) * norm)
+	bars, barWidth, gapWidth := g.geometry(width)
+	filled := g.filledWidth(width)
 
 	if !isZeroColor(g.Background) {
 		ui.FillRect(d, x, y, width, height, g.Background)
 	}
 
 	for i := 0; i < bars; i++ {
-		startX := x + int16(i)*barWidth
-		segWidth := barWidth - gapWidth
-		if segWidth < 1 {
-			segWidth = barWidth
-		}
+		g.drawBar(d, x, y, width, height, i, bars, barWidth, gapWidth, filled)
+	}
+}
 
-		ratio := float32(i)
-		den := float32(max(1, bars-1))
-		color := g.barColorAt(ratio / den)
+// geometry is the number of bars (the default when none was given), the width
+// of the slot of each bar and the width of the gap at its end, for a gauge
+// width wide: the gap is 3 px and narrower when the slot is.
+func (g *VolumeGauge[T]) geometry(width int16) (bars int, barWidth, gapWidth int16) {
+	bars = int(g.bars)
+	if bars <= 0 {
+		bars = defaultVolumeBars
+	}
 
-		threshold := int16(math.Round(float64(width) * float64(i+1) / float64(bars)))
-		if filled < threshold {
-			color = dimColor(color, g.dimFactor)
-		}
+	barWidth = width / int16(bars)
+	if barWidth <= 0 {
+		barWidth = 1
+	}
 
-		fillWidth := segWidth
-		if startX+fillWidth > x+width {
-			fillWidth = x + width - startX
-		}
-		if fillWidth > 0 {
-			ui.FillRect(d, startX, y, fillWidth, height, color)
-		}
+	gapWidth = int16(3)
+	if gapWidth >= barWidth {
+		gapWidth = max16(1, barWidth-1)
+	}
+	return bars, barWidth, gapWidth
+}
 
-		if gapWidth > 0 {
-			gapX := startX + segWidth
-			if gapX < x+width {
-				ui.FillRect(d, gapX, y, min16(gapWidth, x+width-gapX), height, g.Background)
-			}
+// filledWidth is how many of the gauge's width px the value fills.
+func (g *VolumeGauge[T]) filledWidth(width int16) int16 {
+	norm := normalisedValue(g.Value, g.Min, g.Max)
+	return int16(float32(width) * norm)
+}
+
+// drawBar fills bar i of bars at x, y (the gauge is width by height): the
+// segment in its colour, dimmed when the value does not reach it, then the gap
+// after it in the background. The bar is slot barWidth wide with a gapWidth
+// gap, as geometry gives them, and filled px of the width are filled.
+func (g *VolumeGauge[T]) drawBar(d drivers.Displayer, x, y, width, height int16, i, bars int, barWidth, gapWidth, filled int16) {
+	startX := x + int16(i)*barWidth
+	segWidth := barWidth - gapWidth
+	if segWidth < 1 {
+		segWidth = barWidth
+	}
+
+	ratio := float32(i)
+	den := float32(max(1, bars-1))
+	color := g.barColorAt(ratio / den)
+
+	threshold := int16(math.Round(float64(width) * float64(i+1) / float64(bars)))
+	if filled < threshold {
+		color = dimColor(color, g.dimFactor)
+	}
+
+	fillWidth := segWidth
+	if startX+fillWidth > x+width {
+		fillWidth = x + width - startX
+	}
+	if fillWidth > 0 {
+		ui.FillRect(d, startX, y, fillWidth, height, color)
+	}
+
+	if gapWidth > 0 {
+		gapX := startX + segWidth
+		if gapX < x+width {
+			ui.FillRect(d, gapX, y, min16(gapWidth, x+width-gapX), height, g.Background)
 		}
 	}
 }
