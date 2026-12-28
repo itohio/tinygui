@@ -35,6 +35,7 @@ list/list.go IntValue 1  # setup: the closure is made once, when the row is decl
 list/list.go New 2  # constructor (setup)
 list/list.go Row.validate 2  # setup: called from New only (the panic messages); marked //tinygui:setup
 navigator.go NewNavigator 1  # constructor (setup)
+png/png.go Decode 4  # decoder state (reader, callback closure), run once per image: from newIconSheet at setup and from Icon.decode at an Icon's first draw; the overhead harness's icon pair is what links it (TG-SOLID-A1-PAIR-1228)
 shift.go Shift 1  # setup: the wrapper is made once; marked //tinygui:setup
 valuepage/valuepage.go New 2  # constructor (setup)
 widget/bitmap.go NewBitmap16 1  # constructor (setup)
@@ -51,12 +52,17 @@ widget/dialog.go NewDialog 1  # constructor (setup)
 widget/dropdown.go NewDropdown 1  # constructor (setup)
 widget/gauge.go NewGauge 1  # constructor (setup)
 widget/gauge.go NewMultiGauge 1  # constructor (setup)
+widget/icon.go Icon.decode 1  # NOT setup: the pixel buffer is made on an Icon's first Draw (and the PNG is decoded then); allowed as reviewed so the icon pair can be measured, to be moved into NewIcon (S-11, shelved patch T4); an app that must not allocate after setup draws each Icon once before it starts
+widget/icon.go NewIcon 1  # constructor (setup)
+widget/icon.go newIconSheet 2  # called from NewInteractiveIcon (setup): the pixel buffer and the decoded flags
 widget/interactive_choice.go NewInteractiveLabelChoice 2  # constructor (setup)
 widget/interactive_choice.go WithLabelChoiceColor 1  # option (setup)
 widget/interactive_choice.go WithLabelChoiceFont 1  # option (setup)
 widget/interactive_choice.go WithLabelChoiceIndex 1  # option (setup)
 widget/interactive_gauge.go NewInteractiveGauge 1  # constructor (setup)
 widget/interactive_gauge.go NewInteractiveMultiGauge 1  # constructor (setup)
+widget/interactive_icon.go NewInteractiveIcon 1  # constructor (setup)
+widget/interactive_icon.go WithIconIndex 1  # option (setup)
 widget/interactive_label.go NewInteractiveLabel 2  # constructor (setup)
 widget/interactive_options.go WithBackground 1  # option (setup)
 widget/interactive_options.go WithFont 1  # option (setup)

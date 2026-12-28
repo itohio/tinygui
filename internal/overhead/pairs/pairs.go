@@ -22,6 +22,7 @@ import (
 	"github.com/itohio/tinygui/input"
 	"github.com/itohio/tinygui/layout"
 	"github.com/itohio/tinygui/list"
+	"github.com/itohio/tinygui/png"
 	"github.com/itohio/tinygui/valuepage"
 	"github.com/itohio/tinygui/widget"
 	"tinygo.org/x/tinyfont"
@@ -1753,9 +1754,85 @@ func (e *Edit) Direct() {
 // compares between Via and Direct and Sum folds into one number.
 func (e *Edit) Frame() []byte { return e.m.Bytes() }
 
+// ---------------------------------------------------------------- icon
+
+// The icons are two 8 by 8 PNGs (a red square with a white diagonal, a blue one
+// with a yellow border), written out so the pair links no encoder.
+const (
+	iconSide = 8
+	iconA    = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\b\x00\x00\x00\b\b\x02\x00\x00\x00Km)\xdc\x00\x00\x006IDATx\x9cl\xc9A\n\x00 \b\x05\u046ft\xff+O\bI\x9a\xcdB\u0477\x00\x99i\xe4\xf1\x85<o\x1e\xe3g~\xf6\xb0\x84a\x05\xbau(f\xbc\"I\x82=\x00\x1f\xec\x12\x0e\xb2\x02\xdd\xe9\x00\x00\x00\x00IEND\xaeB`\x82"
+	iconB    = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\b\x00\x00\x00\b\b\x02\x00\x00\x00Km)\xdc\x00\x00\x00$IDATx\x9cb\xf9\xff\x9f\x01+`a```dD\x97\xfc\xff\x9f\x91\t\xc6F\a\xf4\x90`\xc4\xe5\\\xc0\x00\x9f(\a\x10\xd2\\3\xae\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+// Icons is two widget.Icons and a widget.InteractiveIcon of the same two images,
+// drawn in a row on an RGB565 frame (the first two show one image each; the
+// interactive one is drawn on the first image, pressed UP, and drawn again on the
+// second), against the same pixels decoded at setup and blitted by hand.
+type Icons struct {
+	m     *fb.RGB565
+	bytes []byte
+	icon  [2]*widget.Icon
+	inter *widget.InteractiveIcon
+	index int
+	ctx   [4]ui.ContextImpl
+	pix   [2][]uint16 // the direct version's decoded images
+}
+
+// NewIcons builds the Icons pair. Everything the two versions draw with is
+// allocated here, but for the first draw of each widget.Icon, which decodes
+// its PNG: the first run of Via does it, and the runs after allocate nothing.
+func NewIcons() *Icons {
+	n := 4 * iconSide
+	ic := &Icons{m: fb.NewRGB565(int16(n), iconSide, make([]uint16, n*iconSide), nil), bytes: make([]byte, 2*n*iconSide)}
+	images := [2]string{iconA, iconB}
+	for i, img := range images {
+		ic.icon[i] = widget.NewIcon(iconSide, iconSide, nil)
+		ic.icon[i].SetImage(img)
+		ic.pix[i] = make([]uint16, iconSide*iconSide)
+		if err := png.Decode(ic.pix[i], iconSide, iconSide, img); err != nil {
+			panic(err)
+		}
+	}
+	ic.inter = widget.NewInteractiveIcon(iconSide, iconSide, images[:], widget.WithIconIndex(&ic.index))
+	for i := range ic.ctx {
+		ic.ctx[i] = ui.NewContext(ic.m, uint16(n), iconSide, int16(i)*iconSide, 0)
+	}
+	return ic
+}
+
+// Via draws the two widget.Icons and the widget.InteractiveIcon before and after
+// an UP.
+func (ic *Icons) Via() {
+	ic.m.FillScreen(color.RGBA{})
+	ic.icon[0].Draw(&ic.ctx[0])
+	ic.icon[1].Draw(&ic.ctx[1])
+	ic.index = 0
+	ic.inter.Interact(ui.ESC) // shows the index again
+	ic.inter.Draw(&ic.ctx[2])
+	ic.inter.Interact(ui.UP)
+	ic.inter.Draw(&ic.ctx[3])
+}
+
+// Direct blits the decoded images at the same four positions.
+func (ic *Icons) Direct() {
+	ic.m.FillScreen(color.RGBA{})
+	for i, p := range [4]int{0, 1, 0, 1} {
+		_ = ic.m.DrawRGBBitmap(int16(i)*iconSide, 0, ic.pix[p], iconSide, iconSide)
+	}
+}
+
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
+func (ic *Icons) Frame() []byte {
+	for i, p := range ic.m.Pix {
+		ic.bytes[2*i], ic.bytes[2*i+1] = byte(p>>8), byte(p)
+	}
+	return ic.bytes
+}
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1779,6 +1856,7 @@ func All() []Pair {
 		{"list", "list.List (6 rows in a window of 4, int values, scrollbar; drawn, scrolled by three presses, drawn) vs the same rows in a slice, the cursor and the window in two ints, drawn by hand", ls.Via, ls.Direct, ls.Frame},
 		{"input", "input.Encoder and input.Map turning 25 encoder readings (5 detents, a bounce and a missed edge) and 4 gestures into commands vs the same decoding with a transition table and the mapping as a switch", ip.Via, ip.Direct, ip.Frame},
 		{"edit", "widget.InteractiveGauge, InteractiveLabel and InteractiveMultiGauge running select, 2 UP, ENTER, select, UP, ESC, UP vs three hand-written pending/commit/revert editors", ed.Via, ed.Direct, ed.Frame},
+		{"icon", "two widget.Icons and a widget.InteractiveIcon (two 8 by 8 PNGs; drawn, pressed UP, drawn again) vs the same images decoded at setup and blitted by hand", ic.Via, ic.Direct, ic.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
