@@ -96,6 +96,35 @@ func TestIconFirstDrawAfterSetupAllocatesNothing(t *testing.T) {
 	}
 }
 
+// An icon whose provider starts returning another image after setup shows the
+// new one: Draw notices and decodes it (the one decode Draw still does, which
+// allocates), once, and the draws after it blit what was decoded.
+func TestIconDrawsTheNewImageWhenItsProviderSwitchesAfterSetup(t *testing.T) {
+	red := testPNG(t, 4, 3, color.RGBA{255, 0, 0, 255})
+	green := testPNG(t, 4, 3, color.RGBA{0, 255, 0, 255})
+	current := red
+	icon := NewIcon(4, 3, func() string { return current })
+	rec := &bitmapRecorder{}
+	ctx := ui.NewContext(rec, 20, 20, 0, 0)
+
+	icon.Draw(&ctx)
+	check.Equal(t, uint16(0xF800), rec.pixels[0], "red, decoded at setup")
+	check.Equal(t, 1, icon.decodes)
+
+	current = green // the provider switches at run time
+	icon.Draw(&ctx)
+	check.Equal(t, uint16(0x07E0), rec.pixels[0], "green after the provider switched")
+	check.Equal(t, 2, icon.decodes)
+	icon.Draw(&ctx)
+	check.Equal(t, 2, icon.decodes, "decoded once for the switch")
+	check.Equal(t, 3, rec.blits)
+
+	current = red // and back
+	icon.Draw(&ctx)
+	check.Equal(t, uint16(0xF800), rec.pixels[0], "red again")
+	check.Equal(t, 3, icon.decodes)
+}
+
 // SetImage and SetImageProvider replace each other: the last one called decides
 // what the icon shows.
 func TestIconSetImageAndProviderReplaceEachOther(t *testing.T) {
