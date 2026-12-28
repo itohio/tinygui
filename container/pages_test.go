@@ -145,11 +145,39 @@ func TestPagesBuildAllNeedsRoomForEveryPage(t *testing.T) {
 	check.Panics(t, func() { newPagesFixture(5, 3, 4).pages.BuildAll() })
 }
 
+// warmTypeAssertCaches walks a throwaway Pages of pageWidgets until the Go
+// runtime has installed the cache entries of the type assertions on the Show and
+// Draw paths (the touchIdle check in Pages.show, the Mover check in
+// ui.ChildContext). The runtime installs an entry at random, on about one miss
+// in 1,024, by allocating a 48 B cache (runtime.buildTypeAssertCache): one
+// allocation of the runtime's own that lands inside an exact count at random.
+// A fresh Pages that is walked afterwards meets the same call sites and the
+// same types, so a count of its first walk is not disturbed.
+func warmTypeAssertCaches() {
+	const n = 5
+	specs := make([]container.PageSpec, n)
+	for i := range specs {
+		specs[i] = container.PageSpec{Name: string(rune('A' + i)), Build: func() ui.Widget {
+			return &pageWidget{WidgetBase: ui.NewWidgetBase(10, 10)}
+		}}
+	}
+	p := container.NewPages(10, 10, specs)
+	p.BuildAll()
+	ctx := ui.NewContext(nil, 10, 10, 0, 0)
+	for range 20000 { // 100,000 misses per site: an entry is still missing with probability e^-98
+		for i := range n {
+			p.Show(container.PageID(i))
+			p.Draw(&ctx)
+		}
+	}
+}
+
 // With no options Pages keeps every page (the GC-free default; WithKeep
 // lowers it): BuildAll succeeds, and walking every page twice afterwards,
 // drawing each, builds nothing again and allocates nothing — counted
 // exactly from right after BuildAll, not averaged.
 func TestPagesDefaultKeepsEveryPage(t *testing.T) {
+	warmTypeAssertCaches()
 	const n = 5
 	builds := make([]int, n)
 	specs := make([]container.PageSpec, n)
