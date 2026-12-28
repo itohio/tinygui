@@ -478,6 +478,9 @@ func newSheet() Sheet { return Sheet{} }
 func (s *Sheet) set(i int) {
 	s.a = i
 }
+
+func Tail() {
+}
 `
 
 // A cite that names a Go identifier next to it must have the identifier's
@@ -518,6 +521,8 @@ func TestDocCitesNameTheirIdentifier(t *testing.T) {
 		{"the same cite, corrected to take the doc comment and the last method", "| `Sheet` | `demo/demo.go:18-28` | x |", ""},
 		{"a range from the type line to its last method", "| `Sheet` | `demo/demo.go:19-28` | x |", ""},
 		{"a wider range covers it", "| `Sheet` | `demo/demo.go:10-28` | x |", ""},
+		{"a range that starts after the type's first line and ends past its last line, inside the file, fails", "| `Sheet` | `demo/demo.go:20-30` | x |", "`Sheet` is declared at lines 19-28 of demo/demo.go, which the cited 20-30 does not cover"},
+		{"the same for a function: from its body to past its end", "`Body` (`demo/demo.go:14-20`)", "`Body` is declared at lines 13-16 of demo/demo.go, which the cited 14-20 does not cover"},
 		{"a range that stops one line short of the end of the type fails", "| `Sheet` | `demo/demo.go:19-21` | x |", "`Sheet` is declared at lines 19-28 of demo/demo.go, which the cited 19-21 does not cover"},
 		{"the type with its doc comment and no more is the type alone: skipped", "| `Sheet` | `demo/demo.go:18-22` | x |", ""},
 		{"an identifier before two cites is not judged", "`Build` (`demo/demo.go:3-4`, `:6`)", ""},
