@@ -80,7 +80,7 @@ func ParseResults(r io.Reader) (map[string]Row, error) {
 // "#" starts a comment. ref names the section to take; "" takes the last one.
 // It returns the name of the section taken.
 func ParseBaseline(r io.Reader, ref string) (string, map[string]Row, error) {
-	b := baselineFile{sections: map[string]map[string]Row{}}
+	b := baselineFile{sections: map[string]map[string]Row{}, headers: map[string]int{}}
 	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
 		line := strings.TrimSpace(sc.Text())
@@ -111,22 +111,28 @@ func ParseBaseline(r io.Reader, ref string) (string, map[string]Row, error) {
 
 // baselineFile is what ParseBaseline has read so far: the sections by name, in
 // the order the file has them, and the one the next pair rows go into (cur, its
-// name and the line each of its pairs was written on).
+// name and the line each of its pairs was written on). headers is the line
+// each section's header was written on.
 type baselineFile struct {
 	sections map[string]map[string]Row
 	order    []string
+	headers  map[string]int
 	cur      map[string]Row
 	curName  string
 	curLines map[string]int
 }
 
 // header starts the section a "[name commit]" line (line n) names; the name is
-// the first word.
+// the first word. A name written twice is an error naming both lines.
 func (b *baselineFile) header(line string, n int) error {
 	f := strings.Fields(strings.Trim(line, "[]"))
 	if len(f) == 0 {
 		return fmt.Errorf("line %d: empty section name", n)
 	}
+	if first, ok := b.headers[f[0]]; ok {
+		return fmt.Errorf("line %d: section %q is already defined (line %d)", n, f[0], first)
+	}
+	b.headers[f[0]] = n
 	b.cur, b.curName, b.curLines = map[string]Row{}, f[0], map[string]int{}
 	b.sections[f[0]] = b.cur
 	b.order = append(b.order, f[0])

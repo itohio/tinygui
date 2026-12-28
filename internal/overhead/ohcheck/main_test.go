@@ -166,6 +166,30 @@ func TestParseBaselineRefusesAPairWrittenTwiceInASection(t *testing.T) {
 	}
 }
 
+// A section header written twice is an error that names the section and both
+// lines: the later header would start an empty section over the earlier one
+// and drop its rows, and the gate would hold less than the file says. The
+// name is the first word of the header, so "[a x]" and "[a y]" are the same
+// section.
+func TestParseBaselineRefusesASectionWrittenTwice(t *testing.T) {
+	for _, c := range []struct {
+		name, in, ref, err string
+	}{
+		{"next to each other", "[a x]\nknob 1 2 0 0 0 0\n[a y]\nbar 3 4 0 0 0 0\n", "", `line 3: section "a" is already defined (line 1)`},
+		{"after another section", "[a x]\nknob 1 2 0 0 0 0\n# c\n[b y]\nknob 5 6 0 0 0 0\n\n[a z]\n", "b", `line 7: section "a" is already defined (line 1)`},
+		{"with no rows in either", "[a x]\n[a x]\n", "", `line 2: section "a" is already defined (line 1)`},
+		{"three times, the second is named", "[a x]\n[b y]\n[a z]\n[a w]\n", "", `line 3: section "a" is already defined (line 1)`},
+	} {
+		name, rows, err := ParseBaseline(strings.NewReader(c.in), c.ref)
+		if err == nil || err.Error() != c.err {
+			t.Errorf("%s: error %v, want %q", c.name, err, c.err)
+		}
+		if name != "" || rows != nil {
+			t.Errorf("%s: returned %q and %v with the error, want nothing", c.name, name, rows)
+		}
+	}
+}
+
 // A line longer than the scanner's limit stops the read; what was read so far
 // is returned with the scanner's error.
 func TestParseBaselineReturnsWhatItReadWithAScannerError(t *testing.T) {
