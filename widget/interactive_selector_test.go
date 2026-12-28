@@ -132,3 +132,112 @@ func TestSelectorSyncFollowsTheBoundIndex(t *testing.T) {
 		t.Fatalf("after Sync current is %q, want c", v)
 	}
 }
+
+// changeLog records every change a selector reports, with its value.
+type changeLog struct {
+	at  []int
+	val []string
+}
+
+func (c *changeLog) fn() func(int, string) {
+	return func(i int, v string) { c.at, c.val = append(c.at, i), append(c.val, v) }
+}
+
+// Next from the last item selects the first, previous from the first selects
+// the last, with every command that means next or previous, and the change
+// callback fires once per press with the new index and value.
+func TestInteractiveSelectorWrapsAtBothEndsAndNotifiesOncePerPress(t *testing.T) {
+	items := []string{"a", "b", "c"}
+	for _, cmd := range []ui.UserCommand{ui.UP, ui.NEXT, ui.RIGHT, ui.LONG_UP} {
+		idx := 2
+		var log changeLog
+		s := NewInteractiveSelector(items, WithSelectorIndex[string](&idx), WithSelectorChange[string](log.fn()))
+		check.Equal(t, 0, len(log.at), "no callback at construction")
+		check.True(t, s.Handle(cmd))
+		check.Equal(t, 0, idx, "next from the last item, command", cmd)
+		check.Equal(t, 0, s.Index())
+		check.Equal(t, 1, len(log.at))
+		check.Equal(t, 0, log.at[0])
+		check.Equal(t, "a", log.val[0])
+	}
+	for _, cmd := range []ui.UserCommand{ui.DOWN, ui.PREV, ui.LEFT, ui.LONG_DOWN} {
+		idx := 0
+		var log changeLog
+		s := NewInteractiveSelector(items, WithSelectorIndex[string](&idx), WithSelectorChange[string](log.fn()))
+		check.True(t, s.Handle(cmd))
+		check.Equal(t, 2, idx, "previous from the first item, command", cmd)
+		check.Equal(t, 1, len(log.at))
+		check.Equal(t, 2, log.at[0])
+		check.Equal(t, "c", log.val[0])
+	}
+
+	s := NewInteractiveSelector(items) // no bound index: the selector keeps its own
+	check.True(t, s.Handle(ui.DOWN))
+	check.Equal(t, 2, s.Index())
+	check.False(t, s.Handle(ui.ENTER))
+}
+
+// A bound index outside the items is clamped (not wrapped), at both ends: when
+// the selector is built, on ESC, BACK and Sync, and written back, without a
+// callback. A press starts from the selector's own index: a bound index that was
+// changed behind its back counts only once Sync (or ESC) has read it.
+func TestInteractiveSelectorClampsAnOutOfRangeBoundIndex(t *testing.T) {
+	items := []string{"a", "b", "c"}
+	for _, c := range []struct{ in, want int }{{3, 2}, {4, 2}, {99, 2}, {-1, 0}, {-5, 0}} {
+		idx := c.in
+		s := NewInteractiveSelector(items, WithSelectorIndex[string](&idx))
+		check.Equal(t, c.want, idx, "built with", c.in)
+		check.Equal(t, c.want, s.Index())
+	}
+
+	for name, reload := range map[string]func(*InteractiveSelector[string]) bool{
+		"ESC":  func(s *InteractiveSelector[string]) bool { return s.Handle(ui.ESC) },
+		"BACK": func(s *InteractiveSelector[string]) bool { return s.Handle(ui.BACK) },
+		"Sync": func(s *InteractiveSelector[string]) bool { s.Sync(); return true },
+		"Reset": func(s *InteractiveSelector[string]) bool {
+			s.Reset(false)
+			return true
+		},
+	} {
+		for _, c := range []struct{ in, want int }{{9, 2}, {-9, 0}} {
+			idx := 1
+			var log changeLog
+			s := NewInteractiveSelector(items, WithSelectorIndex[string](&idx), WithSelectorChange[string](log.fn()))
+			idx = c.in
+			check.True(t, reload(s), name)
+			check.Equal(t, c.want, idx, name, "with", c.in)
+			check.Equal(t, c.want, s.Index())
+			check.Equal(t, 0, len(log.at), name+" does not notify")
+		}
+	}
+
+	idx := 0
+	s := NewInteractiveSelector(items, WithSelectorIndex[string](&idx))
+	idx = 2 // behind the selector's back: its own index is still 0
+	check.True(t, s.Handle(ui.UP))
+	check.Equal(t, 1, idx)
+	check.Equal(t, 1, s.Index())
+}
+
+// A disabled selector, and one without items, consume nothing: not even ESC;
+// the index and the callback stay as they were.
+func TestInteractiveSelectorDisabledOrEmptyConsumesNothing(t *testing.T) {
+	idx := 0
+	var log changeLog
+	s := NewInteractiveSelector([]string{"a", "b"}, WithSelectorIndex[string](&idx), WithSelectorChange[string](log.fn()), WithSelectorDisabled[string]())
+	for _, cmd := range []ui.UserCommand{ui.UP, ui.DOWN, ui.ESC, ui.BACK} {
+		check.False(t, s.Handle(cmd), "disabled, command", cmd)
+	}
+	check.Equal(t, 0, idx)
+	check.Equal(t, 0, len(log.at))
+	s.SetEnabled(true)
+	check.True(t, s.Handle(ui.UP))
+	check.Equal(t, 1, idx)
+	check.Equal(t, 1, len(log.at))
+
+	empty := NewInteractiveSelector[string](nil)
+	check.False(t, empty.Handle(ui.UP))
+	check.False(t, empty.Handle(ui.ESC))
+	_, ok := empty.Current()
+	check.False(t, ok)
+}

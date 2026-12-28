@@ -73,7 +73,7 @@ func (r *RadioGroup) Index() int { return r.current() }
 // else changed it.
 func (r *RadioGroup) current() int {
 	r.sel.Sync()
-	return r.sel.index
+	return r.sel.Index()
 }
 
 // Interact implements ui.Widget. ENTER, ESC and BACK are not handled: they are
