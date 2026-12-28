@@ -1779,8 +1779,8 @@ type Icons struct {
 }
 
 // NewIcons builds the Icons pair. Everything the two versions draw with is
-// allocated here, but for the first draw of each widget.Icon, which decodes
-// its PNG: the first run of Via does it, and the runs after allocate nothing.
+// allocated here (the widget.Icons decode their PNGs when the image is set);
+// Via and Direct then allocate nothing, from the first run on.
 func NewIcons() *Icons {
 	n := 4 * iconSide
 	ic := &Icons{m: fb.NewRGB565(int16(n), iconSide, make([]uint16, n*iconSide), nil), bytes: make([]byte, 2*n*iconSide)}

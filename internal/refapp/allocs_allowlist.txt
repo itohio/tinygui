@@ -35,7 +35,7 @@ list/list.go IntValue 1  # setup: the closure is made once, when the row is decl
 list/list.go New 2  # constructor (setup)
 list/list.go Row.validate 2  # setup: called from New only (the panic messages); marked //tinygui:setup
 navigator.go NewNavigator 1  # constructor (setup)
-png/png.go Decode 4  # decoder state (reader, callback closure), run once per image: from newIconSheet at setup and from Icon.decode at an Icon's first draw; the overhead harness's icon pair is what links it (TG-SOLID-A1-PAIR-1228)
+png/png.go Decode 4  # decoder state (reader, callback closure, the decoder's own buffers), run once per image: from newIconSheet, and from Icon.show and Icon.load, which NewIcon, SetImage and SetImageProvider call (setup), and Icon.Draw when a provider has started to return another image; the overhead harness's icon pair is what links it (TG-SOLID-A1-PAIR-1228, TG-SOLID-A1-T4-1228)
 shift.go Shift 1  # setup: the wrapper is made once; marked //tinygui:setup
 valuepage/valuepage.go New 2  # constructor (setup)
 widget/bitmap.go NewBitmap16 1  # constructor (setup)
@@ -52,9 +52,8 @@ widget/dialog.go NewDialog 1  # constructor (setup)
 widget/dropdown.go NewDropdown 1  # constructor (setup)
 widget/gauge.go NewGauge 1  # constructor (setup)
 widget/gauge.go NewMultiGauge 1  # constructor (setup)
-widget/icon.go Icon.decode 1  # exception until T4 (S-11): first-draw allocation, the owner's 12-24 rule [TG-SOLID-A1-T4-1228]
 widget/icon.go NewIcon 1  # constructor (setup)
-widget/icon.go newIconSheet 2  # called from NewInteractiveIcon (setup): the pixel buffer and the decoded flags
+widget/icon.go newIconSheet 2  # called from NewIcon, NewInteractiveIcon and NewInteractiveIconChoice (setup): the pixel buffer and the decoded flags
 widget/interactive_choice.go NewInteractiveLabelChoice 2  # constructor (setup)
 widget/interactive_choice.go WithLabelChoiceColor 1  # option (setup)
 widget/interactive_choice.go WithLabelChoiceFont 1  # option (setup)

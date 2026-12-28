@@ -69,20 +69,31 @@ func TestIconDrawsDecodedPixels(t *testing.T) {
 	check.Equal(t, 2, icon.decodes)
 }
 
-// SetImage is called while an app runs (an icon that follows a state), so it
-// must not allocate: the library allocates only at setup.
-func TestIconSetImageDoesNotAllocate(t *testing.T) {
-	icon := NewIcon(4, 4, nil)
-	imgs := [2]string{testPNG(t, 4, 4, color.RGBA{255, 0, 0, 255}), testPNG(t, 4, 4, color.RGBA{0, 255, 0, 255})}
-	i := 0
-	allocs := testing.AllocsPerRun(100, func() {
-		icon.SetImage(imgs[i&1])
-		i++
-	})
-	if allocs != 0 {
-		t.Errorf("Icon.SetImage allocates %v per call, want 0", allocs)
+// The PNG is decoded when the image is set, so no draw of an icon that was set
+// up allocates: the first Draw of 100 icons, each one made by NewIcon with a
+// provider, by SetImage or by SetImageProvider, allocates nothing (averaged over
+// the 100 icons: a decoder that allocated in Draw would show as 15 or more).
+func TestIconFirstDrawAfterSetupAllocatesNothing(t *testing.T) {
+	img := testPNG(t, 8, 8, color.RGBA{255, 0, 0, 255})
+	rec := &bitmapRecorder{}
+	ctx := ui.NewContext(rec, 20, 20, 0, 0)
+	setups := map[string]func() *Icon{
+		"NewIcon":          func() *Icon { return NewIcon(8, 8, func() string { return img }) },
+		"SetImage":         func() *Icon { i := NewIcon(8, 8, nil); i.SetImage(img); return i },
+		"SetImageProvider": func() *Icon { i := NewIcon(8, 8, nil); i.SetImageProvider(func() string { return img }); return i },
 	}
-	check.Equal(t, imgs[(i-1)&1], icon.Image())
+	for name, setup := range setups {
+		icons := make([]*Icon, 101) // AllocsPerRun runs its function 101 times
+		for i := range icons {
+			icons[i] = setup()
+		}
+		n := 0
+		if allocs := testing.AllocsPerRun(100, func() { icons[n].Draw(&ctx); n++ }); allocs != 0 {
+			t.Errorf("%s: the first Draw allocates %v per icon, want 0", name, allocs)
+		}
+		check.Equal(t, 1, icons[0].decodes, name+": decoded once, at setup")
+		check.Equal(t, uint16(0xF800), rec.pixels[0], name+": the picture is drawn")
+	}
 }
 
 // SetImage and SetImageProvider replace each other: the last one called decides
@@ -99,4 +110,47 @@ func TestIconSetImageAndProviderReplaceEachOther(t *testing.T) {
 	check.Equal(t, a, icon.Image())
 	icon.SetImage("")
 	check.Equal(t, "", icon.Image())
+}
+
+// An image that does not decode draws nothing (not the pixels of the image
+// before it), is not decoded again every frame, and a good image after it
+// draws again.
+func TestIconWithAnUndecodableImageDrawsNothingAndRecovers(t *testing.T) {
+	red := testPNG(t, 4, 3, color.RGBA{255, 0, 0, 255})
+	green := testPNG(t, 4, 3, color.RGBA{0, 255, 0, 255})
+	icon := NewIcon(4, 3, nil)
+	rec := &bitmapRecorder{}
+	ctx := ui.NewContext(rec, 20, 20, 0, 0)
+
+	icon.SetImage(red)
+	icon.Draw(&ctx)
+	check.Equal(t, 1, rec.blits)
+
+	icon.SetImage("not a PNG")
+	icon.Draw(&ctx)
+	icon.Draw(&ctx)
+	check.Equal(t, 1, rec.blits, "the bad image is not drawn, and not as the red one")
+	check.Equal(t, 2, icon.decodes, "decoded once, not every frame")
+
+	icon.SetImage(green)
+	icon.Draw(&ctx)
+	check.Equal(t, 2, rec.blits)
+	check.Equal(t, uint16(0x07E0), rec.pixels[0], "green after the bad image")
+}
+
+// A slot that is decoded into again starts blank: an image smaller than the
+// icon, set after a bigger one, leaves no pixels of the first around it.
+func TestIconSetImageClearsThePixelsOfTheImageBefore(t *testing.T) {
+	big := testPNG(t, 4, 3, color.RGBA{255, 0, 0, 255})
+	small := testPNG(t, 2, 2, color.RGBA{0, 255, 0, 255})
+	icon := NewIcon(4, 3, nil)
+	rec := &bitmapRecorder{}
+	ctx := ui.NewContext(rec, 20, 20, 0, 0)
+
+	icon.SetImage(big)
+	icon.SetImage(small)
+	icon.Draw(&ctx)
+	check.Equal(t, 1, rec.blits)
+	check.Equal(t, uint16(0x07E0), rec.pixels[0], "the small image's green at 0, 0")
+	check.Equal(t, uint16(0), rec.pixels[3*4-1], "nothing of the big image's red at 3, 2, outside the small one")
 }
