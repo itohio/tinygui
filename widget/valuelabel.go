@@ -33,43 +33,67 @@ func (f *Format) Put(buf []byte, v int32) int {
 		return 0
 	}
 	dec := min(int(f.Decimals), maxDecimals)
+	var digits [10]byte // from the end: the least digit last
+	nd := putDigits(&digits, v, dec)
+	sign := f.signOf(v)
+	num, pad := f.layout(nd, dec, sign)
+	if len(f.Prefix)+pad+num+len(f.Suffix) > len(buf) {
+		return overflow(buf)
+	}
+	return f.write(buf, sign, pad, digits[len(digits)-nd:], dec)
+}
 
+// putDigits writes the decimal digits of |v| at the end of digits (the least
+// digit last), at least dec+1 of them: a digit before the point. It returns how
+// many.
+func putDigits(digits *[10]byte, v int32, dec int) (nd int) {
 	u := uint32(v)
 	if v < 0 {
 		u = -u // exact for the smallest int32 too
 	}
-	var digits [10]byte // from the end: the least digit last
-	nd := 0
-	for u > 0 || nd < dec+1 { // at least a digit before the point
+	for u > 0 || nd < dec+1 {
 		digits[len(digits)-1-nd] = byte('0' + u%10)
 		u /= 10
 		nd++
 	}
-	ds := digits[len(digits)-nd:]
+	return nd
+}
 
-	sign := byte(0)
+// signOf is the sign written before v: '-', '+' when Plus asks for it, or 0.
+func (f *Format) signOf(v int32) byte {
 	switch {
 	case v < 0:
-		sign = '-'
+		return '-'
 	case f.Plus:
-		sign = '+'
+		return '+'
 	}
-	num := nd
+	return 0
+}
+
+// layout is the width of the number with its sign and point, and the spaces
+// that pad it on the left to Width.
+func (f *Format) layout(nd, dec int, sign byte) (num, pad int) {
+	num = nd
 	if sign != 0 {
 		num++
 	}
 	if dec > 0 {
 		num++ // the point
 	}
-	pad := max(int(f.Width)-num, 0)
+	return num, max(int(f.Width)-num, 0)
+}
 
-	if len(f.Prefix)+pad+num+len(f.Suffix) > len(buf) {
-		for i := range buf {
-			buf[i] = '#'
-		}
-		return len(buf)
+// overflow fills all of buf with the mark and returns its length.
+func overflow(buf []byte) int {
+	for i := range buf {
+		buf[i] = '#'
 	}
+	return len(buf)
+}
 
+// write copies the text into buf, which is long enough: the prefix, the
+// padding, the sign, the digits with the point dec from the end, the suffix.
+func (f *Format) write(buf []byte, sign byte, pad int, ds []byte, dec int) int {
 	n := copy(buf, f.Prefix)
 	for range pad {
 		buf[n] = ' '
@@ -79,7 +103,7 @@ func (f *Format) Put(buf []byte, v int32) int {
 		buf[n] = sign
 		n++
 	}
-	whole := nd - dec
+	whole := len(ds) - dec
 	n += copy(buf[n:], ds[:whole])
 	if dec > 0 {
 		buf[n] = '.'
