@@ -80,49 +80,74 @@ func ParseResults(r io.Reader) (map[string]Row, error) {
 // "#" starts a comment. ref names the section to take; "" takes the last one.
 // It returns the name of the section taken.
 func ParseBaseline(r io.Reader, ref string) (string, map[string]Row, error) {
-	sections := map[string]map[string]Row{}
-	var order []string
-	var cur map[string]Row
+	b := baselineFile{sections: map[string]map[string]Row{}}
 	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
 		line := strings.TrimSpace(sc.Text())
+		var err error
 		switch {
 		case line == "" || strings.HasPrefix(line, "#"):
 		case strings.HasPrefix(line, "["):
-			f := strings.Fields(strings.Trim(line, "[]"))
-			if len(f) == 0 {
-				return "", nil, fmt.Errorf("line %d: empty section name", n)
-			}
-			cur = map[string]Row{}
-			sections[f[0]] = cur
-			order = append(order, f[0])
+			err = b.header(line, n)
 		default:
-			f := strings.Fields(line)
-			if len(f) != 7 || cur == nil {
-				return "", nil, fmt.Errorf("line %d: want a section, then 'pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect'", n)
-			}
-			var v [6]int
-			for i := range v {
-				x, err := strconv.Atoi(f[i+1])
-				if err != nil {
-					return "", nil, fmt.Errorf("line %d: %v", n, err)
-				}
-				v[i] = x
-			}
-			cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5]}
+			err = b.row(line, n)
+		}
+		if err != nil {
+			return "", nil, err
 		}
 	}
-	if len(order) == 0 {
+	if len(b.order) == 0 {
 		return "", nil, fmt.Errorf("no section in the baseline")
 	}
 	if ref == "" {
-		ref = order[len(order)-1]
+		ref = b.order[len(b.order)-1]
 	}
-	rows, ok := sections[ref]
+	rows, ok := b.sections[ref]
 	if !ok {
-		return "", nil, fmt.Errorf("no section %q in the baseline (have %v)", ref, order)
+		return "", nil, fmt.Errorf("no section %q in the baseline (have %v)", ref, b.order)
 	}
 	return ref, rows, sc.Err()
+}
+
+// baselineFile is what ParseBaseline has read so far: the sections by name, in
+// the order the file has them, and the one the next pair rows go into.
+type baselineFile struct {
+	sections map[string]map[string]Row
+	order    []string
+	cur      map[string]Row
+}
+
+// header starts the section a "[name commit]" line (line n) names; the name is
+// the first word.
+func (b *baselineFile) header(line string, n int) error {
+	f := strings.Fields(strings.Trim(line, "[]"))
+	if len(f) == 0 {
+		return fmt.Errorf("line %d: empty section name", n)
+	}
+	b.cur = map[string]Row{}
+	b.sections[f[0]] = b.cur
+	b.order = append(b.order, f[0])
+	return nil
+}
+
+// row adds the pair a "pair flashVia flashDirect ramVia ramDirect allocsVia
+// allocsDirect" line (line n) gives to the current section; a pair written
+// twice keeps the later row.
+func (b *baselineFile) row(line string, n int) error {
+	f := strings.Fields(line)
+	if len(f) != 7 || b.cur == nil {
+		return fmt.Errorf("line %d: want a section, then 'pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect'", n)
+	}
+	var v [6]int
+	for i := range v {
+		x, err := strconv.Atoi(f[i+1])
+		if err != nil {
+			return fmt.Errorf("line %d: %v", n, err)
+		}
+		v[i] = x
+	}
+	b.cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5]}
+	return nil
 }
 
 // Compare checks a run against a baseline and returns the failures and the

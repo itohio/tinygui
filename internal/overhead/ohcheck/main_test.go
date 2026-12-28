@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"os"
 	"strings"
 	"testing"
@@ -87,6 +88,61 @@ func TestParseResultsReadsTheHarnessTable(t *testing.T) {
 	}
 	if h := r["hold"]; h.FlashVia != -4380 || h.RAMVia != -60 || h.AllocsDirect != 1 {
 		t.Fatalf("hold %+v", h)
+	}
+}
+
+// ParseBaseline is the parser of the 32 B gate: a baseline it misreads, or an
+// error it words differently or places on another line, weakens the gate
+// without a failing build. Every error it returns today is pinned here, with
+// its text and its line number (lines count blanks and comments).
+func TestParseBaselineErrorsNameTheLineAndSayWhatIsWrong(t *testing.T) {
+	const want = "want a section, then 'pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect'"
+	for _, c := range []struct {
+		name, in, ref, err string
+	}{
+		{"an empty header", "[]\nknob 1 2 3 4 5 6\n", "", "line 1: empty section name"},
+		{"a blank header after comments", "# c\n\n[ ]\n", "", "line 3: empty section name"},
+		{"a row before any section", "knob 1 2 3 4 5 6\n", "", "line 1: " + want},
+		{"a row with too few fields", "[a x]\n\nknob 1 2 3 4 5\n", "", "line 3: " + want},
+		{"a row with too many fields", "[a x]\nknob 1 2 3 4 5 6 7\n", "", "line 2: " + want},
+		{"a number that is not one", "[a x]\nknob 1 2 x 4 5 6\n", "", `line 2: strconv.Atoi: parsing "x": invalid syntax`},
+		{"the first bad line stops the read", "[a x]\nknob 1 2 3 4 5 6\n# c\nbar 1 2 3 4 5 6 7\nbaz 1 2 y 4 5 6\n", "", "line 4: " + want},
+		{"no input", "", "", "no section in the baseline"},
+		{"comments only", "# a\n\n# b\n", "", "no section in the baseline"},
+		{"a section that is not there", "[a x]\n[b y]\n", "v9", `no section "v9" in the baseline (have [a b])`},
+	} {
+		name, rows, err := ParseBaseline(strings.NewReader(c.in), c.ref)
+		if err == nil || err.Error() != c.err {
+			t.Errorf("%s: error %v, want %q", c.name, err, c.err)
+		}
+		if name != "" || rows != nil {
+			t.Errorf("%s: returned %q and %v with the error, want nothing", c.name, name, rows)
+		}
+	}
+}
+
+// What it reads without an error: the last section by default, a named one on
+// request, the first word of a header as its name, and, for a pair written
+// twice in a section, the later row (no error is raised for a duplicate).
+func TestParseBaselineTakesTheSectionAndTheLaterOfTwoRows(t *testing.T) {
+	const in = "# head\n[a x]\nknob 1 2 0 0 0 0\n\n[b y z]\nknob 5 6 0 0 0 0\nknob 7 8 0 0 0 1\nbar 9 10 3 4 0 0\n"
+	name, r, err := ParseBaseline(strings.NewReader(in), "")
+	if err != nil || name != "b" || len(r) != 2 || r["knob"] != (Row{7, 8, 0, 0, 0, 1}) || r["bar"] != (Row{9, 10, 3, 4, 0, 0}) {
+		t.Fatalf("last section: %q %v %v", name, r, err)
+	}
+	name, r, err = ParseBaseline(strings.NewReader(in), "a")
+	if err != nil || name != "a" || len(r) != 1 || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+		t.Fatalf("section a: %q %v %v", name, r, err)
+	}
+}
+
+// A line longer than the scanner's limit stops the read; what was read so far
+// is returned with the scanner's error.
+func TestParseBaselineReturnsWhatItReadWithAScannerError(t *testing.T) {
+	in := "[a x]\nknob 1 2 0 0 0 0\n" + strings.Repeat("x", 70000)
+	name, r, err := ParseBaseline(strings.NewReader(in), "")
+	if err != bufio.ErrTooLong || name != "a" || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+		t.Fatalf("%q %v %v, want a, the knob row and bufio.ErrTooLong", name, r, err)
 	}
 }
 
