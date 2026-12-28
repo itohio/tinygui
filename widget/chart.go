@@ -3,6 +3,8 @@ package widget
 import (
 	"image/color"
 
+	"tinygo.org/x/drivers"
+
 	ui "github.com/itohio/tinygui"
 )
 
@@ -92,14 +94,28 @@ func (c *Chart) Draw(ctx ui.Context) {
 		return
 	}
 	ui.FillRect(d, ox, oy, int16(c.Width), int16(c.Height), th.BG)
-	// grid
+	c.drawGrid(d, th, x0, y0, pw, ph)
+	c.drawAxes(d, th, x0, y0, pw, ph)
+	c.drawSeries(d, x0, y0, pw, ph)
+	if c.YLabels {
+		c.drawYLabels(d, th, ox, oy)
+	}
+}
+
+// drawGrid draws the grid lines: DivX-1 vertical and DivY-1 horizontal, evenly
+// spread over the plot.
+func (c *Chart) drawGrid(d drivers.Displayer, th *ui.Theme, x0, y0, pw, ph int16) {
 	for i := 1; i < c.DivX; i++ {
 		ui.FillRect(d, x0+int16(int(pw)*i/c.DivX), y0, 1, ph, th.Dim)
 	}
 	for i := 1; i < c.DivY; i++ {
 		ui.FillRect(d, x0, y0+int16(int(ph)*i/c.DivY), pw, 1, th.Dim)
 	}
-	// axes with ticks
+}
+
+// drawAxes draws the rule on the left and on the bottom, and a tick on each at
+// every grid division.
+func (c *Chart) drawAxes(d drivers.Displayer, th *ui.Theme, x0, y0, pw, ph int16) {
 	ui.FillRect(d, x0, y0, 1, ph, th.Border)
 	ui.FillRect(d, x0, y0+ph-1, pw, 1, th.Border)
 	for i := 1; i < c.DivX; i++ {
@@ -108,7 +124,11 @@ func (c *Chart) Draw(ctx ui.Context) {
 	for i := 1; i < c.DivY; i++ {
 		ui.FillRect(d, x0, y0+int16(int(ph)*i/c.DivY), 3, 1, th.Border)
 	}
-	// series
+}
+
+// drawSeries draws every series: one vertical run per column, from the lowest
+// to the highest row of the column's samples and of the one before.
+func (c *Chart) drawSeries(d drivers.Displayer, x0, y0, pw, ph int16) {
 	for si := range c.Series {
 		s := &c.Series[si]
 		col := s.Color
@@ -132,11 +152,12 @@ func (c *Chart) Draw(ctx ui.Context) {
 			prev = c.row(int(s.Samples[min(i1, n)-1]), ph)
 		}
 	}
-	// y labels
-	if c.YLabels {
-		ui.DrawTextBytes(d, th.Font, ox, oy+th.LineH-3, appendInt(c.lbl[1][:0], c.Hi), th.FG)
-		ui.DrawTextBytes(d, th.Font, ox, oy+int16(c.Height)-2, appendInt(c.lbl[0][:0], c.Lo), th.FG)
-	}
+}
+
+// drawYLabels writes the range's two ends in the margin left of the plot.
+func (c *Chart) drawYLabels(d drivers.Displayer, th *ui.Theme, ox, oy int16) {
+	ui.DrawTextBytes(d, th.Font, ox, oy+th.LineH-3, appendInt(c.lbl[1][:0], c.Hi), th.FG)
+	ui.DrawTextBytes(d, th.Font, ox, oy+int16(c.Height)-2, appendInt(c.lbl[0][:0], c.Lo), th.FG)
 }
 
 // palette is the colour of series i with none of its own.
