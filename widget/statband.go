@@ -177,7 +177,8 @@ func (b *StatBand) zone() (z0, z1 int16) {
 // only its rows): zone and background, each column's band blended over
 // them, the dashed threshold lines, then the mean's line on top. Columns
 // are vertical runs (one fill each), read from the ring buffer across the
-// wrap, oldest at the left.
+// wrap, oldest at the left. Each step is one pass over what it draws, with its
+// loop whole: no loop body is behind a call but the fill.
 func (b *StatBand) Draw(ctx ui.Context) {
 	d := ctx.D()
 	if d == nil || b.Width == 0 || b.Height == 0 {
@@ -185,32 +186,56 @@ func (b *StatBand) Draw(ctx ui.Context) {
 	}
 	x0, y0 := ctx.DisplayPos()
 	w, h := int16(b.Width), int16(b.Height)
-	r0, r1 := int16(0), h // the rows to draw
-	if c, ok := d.(ui.Clipper); ok {
-		_, cy, _, ch := c.Clip()
-		r0, r1 = max(r0, cy-y0), min(r1, cy+ch-y0)
-	}
+	r0, r1 := visibleRows(d, y0, h)
 	if r0 >= r1 {
 		return
 	}
 	z0, z1 := b.zone()
 	st := struct{ BG, Zone, Threshold, Drift color.RGBA }{b.th.BG, b.th.Dim, b.th.Accent, b.th.FG}
-	// background and zone: three wide runs
-	if !isZeroColor(st.BG) {
-		vfill(d, x0, y0, w, 0, z0-1, r0, r1, st.BG)
-		vfill(d, x0, y0, w, z1+1, h-1, r0, r1, st.BG)
-	}
-	if z0 <= z1 && !isZeroColor(st.Zone) {
-		vfill(d, x0, y0, w, z0, z1, r0, r1, st.Zone)
-	}
+	paintBackdrop(d, x0, y0, w, h, r0, r1, z0, z1, st.BG, st.Zone)
+	first, start := b.window(w)
+	b.paintBands(d, x0, y0, w, h, r0, r1, z0, z1, first, start)
+	paintThresholds(d, x0, y0, w, r0, r1, z0, z1, st.Threshold)
+	b.paintMean(d, x0, y0, w, h, r0, r1, first, start, st.Drift)
+}
 
+// visibleRows is the rows to draw, relative to the strip's top: all of them,
+// or those inside the display's clip.
+func visibleRows(d drivers.Displayer, y0, h int16) (r0, r1 int16) {
+	r0, r1 = 0, h
+	if c, ok := d.(ui.Clipper); ok {
+		_, cy, _, ch := c.Clip()
+		r0, r1 = max(r0, cy-y0), min(r1, cy+ch-y0)
+	}
+	return r0, r1
+}
+
+// window is the drawn columns: the x of the leftmost one and the ring slot it
+// is read from; the newest column is always the one at the right edge.
+func (b *StatBand) window(w int16) (first int16, start int) {
 	n := min(b.n, int(w), len(b.cols))
-	first := w - int16(n) // the leftmost drawn column's x
-	start := b.head - n   // its slot
+	first = w - int16(n)
+	start = b.head - n
 	if start < 0 {
 		start += len(b.cols)
 	}
-	// bands, clipped to the widget, split where they cross the zone
+	return first, start
+}
+
+// paintBackdrop is the background and the zone: three wide runs.
+func paintBackdrop(d drivers.Displayer, x0, y0, w, h, r0, r1, z0, z1 int16, bg, zone color.RGBA) {
+	if !isZeroColor(bg) {
+		vfill(d, x0, y0, w, 0, z0-1, r0, r1, bg)
+		vfill(d, x0, y0, w, z1+1, h-1, r0, r1, bg)
+	}
+	if z0 <= z1 && !isZeroColor(zone) {
+		vfill(d, x0, y0, w, z0, z1, r0, r1, zone)
+	}
+}
+
+// paintBands is each column's band, clipped to the widget and split where it
+// crosses the zone.
+func (b *StatBand) paintBands(d drivers.Displayer, x0, y0, w, h, r0, r1, z0, z1, first int16, start int) {
 	slot := start
 	for x := first; x < w; x++ {
 		col := b.cols[slot]
@@ -230,16 +255,23 @@ func (b *StatBand) Draw(ctx ui.Context) {
 			slot = 0
 		}
 	}
-	// dashed threshold lines, 2 on 2 off, anchored at the right edge
-	if z0 <= z1 && !isZeroColor(st.Threshold) {
+}
+
+// paintThresholds is the dashed lines on the zone's top and bottom rows, 2 on
+// 2 off, anchored at the right edge.
+func paintThresholds(d drivers.Displayer, x0, y0, w, r0, r1, z0, z1 int16, threshold color.RGBA) {
+	if z0 <= z1 && !isZeroColor(threshold) {
 		for x := w - 2; x > -2; x -= 4 {
 			l := max(x, 0)
-			vfill(d, x0+l, y0, x+2-l, z0, z0, r0, r1, st.Threshold)
-			vfill(d, x0+l, y0, x+2-l, z1, z1, r0, r1, st.Threshold)
+			vfill(d, x0+l, y0, x+2-l, z0, z0, r0, r1, threshold)
+			vfill(d, x0+l, y0, x+2-l, z1, z1, r0, r1, threshold)
 		}
 	}
-	// the mean: a 1-px line, a column joined to the previous one by a
-	// vertical step so a fast drift stays connected
+}
+
+// paintMean is the mean: a 1-px line, a column joined to the previous one by
+// a vertical step so a fast drift stays connected.
+func (b *StatBand) paintMean(d drivers.Displayer, x0, y0, w, h, r0, r1, first int16, start int, drift color.RGBA) {
 	slot, prev := start, int16(0)
 	for x := first; x < w; x++ {
 		mid := min(int16(b.cols[slot].mid), h-1)
@@ -252,7 +284,7 @@ func (b *StatBand) Draw(ctx ui.Context) {
 				u = p - 1
 			}
 		}
-		vfill(d, x0+x, y0, 1, t, u, r0, r1, st.Drift)
+		vfill(d, x0+x, y0, 1, t, u, r0, r1, drift)
 		prev = mid
 		if slot++; slot == len(b.cols) {
 			slot = 0
