@@ -122,17 +122,47 @@ func TestParseBaselineErrorsNameTheLineAndSayWhatIsWrong(t *testing.T) {
 }
 
 // What it reads without an error: the last section by default, a named one on
-// request, the first word of a header as its name, and, for a pair written
-// twice in a section, the later row (no error is raised for a duplicate).
-func TestParseBaselineTakesTheSectionAndTheLaterOfTwoRows(t *testing.T) {
-	const in = "# head\n[a x]\nknob 1 2 0 0 0 0\n\n[b y z]\nknob 5 6 0 0 0 0\nknob 7 8 0 0 0 1\nbar 9 10 3 4 0 0\n"
+// request, the first word of a header as its name, and the same pair in two
+// sections, each keeping its own row.
+func TestParseBaselineTakesTheSection(t *testing.T) {
+	const in = "# head\n[a x]\nknob 1 2 0 0 0 0\n\n[b y z]\nknob 5 6 0 0 0 0\nbar 9 10 3 4 0 0\n"
 	name, r, err := ParseBaseline(strings.NewReader(in), "")
-	if err != nil || name != "b" || len(r) != 2 || r["knob"] != (Row{7, 8, 0, 0, 0, 1}) || r["bar"] != (Row{9, 10, 3, 4, 0, 0}) {
+	if err != nil || name != "b" || len(r) != 2 || r["knob"] != (Row{5, 6, 0, 0, 0, 0}) || r["bar"] != (Row{9, 10, 3, 4, 0, 0}) {
 		t.Fatalf("last section: %q %v %v", name, r, err)
 	}
 	name, r, err = ParseBaseline(strings.NewReader(in), "a")
 	if err != nil || name != "a" || len(r) != 1 || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
 		t.Fatalf("section a: %q %v %v", name, r, err)
+	}
+}
+
+// A pair written twice in one section is an error that names the pair, the
+// section and both lines: a later, looser row must not replace the one the 32 B
+// gate was set from without anyone seeing it. It is an error wherever the
+// repeat is, in a section that is not the one asked for as well, and it is
+// not one when two sections write the same pair.
+func TestParseBaselineRefusesAPairWrittenTwiceInASection(t *testing.T) {
+	for _, c := range []struct {
+		name, in, ref, err string
+	}{
+		{"next to each other", "[a x]\nknob 1 2 0 0 0 0\nknob 5 6 0 0 0 0\n", "", `line 3: pair "knob" is already in section a (line 2)`},
+		{"with comments and other pairs between", "[a x]\nknob 1 2 0 0 0 0\n\n# c\nbar 3 4 0 0 0 0\nknob 5 6 0 0 0 1\n", "", `line 6: pair "knob" is already in section a (line 2)`},
+		{"in a section that is not asked for", "[a x]\nknob 1 2 0 0 0 0\nknob 5 6 0 0 0 0\n[b y]\nknob 7 8 0 0 0 0\n", "b", `line 3: pair "knob" is already in section a (line 2)`},
+		{"in the second of two sections", "[a x]\nknob 1 2 0 0 0 0\n[b y]\nbar 3 4 0 0 0 0\nbar 5 6 0 0 0 0\n", "a", `line 5: pair "bar" is already in section b (line 4)`},
+		{"three times, the second is named", "[a x]\nknob 1 2 0 0 0 0\nknob 3 4 0 0 0 0\nknob 5 6 0 0 0 0\n", "", `line 3: pair "knob" is already in section a (line 2)`},
+	} {
+		name, rows, err := ParseBaseline(strings.NewReader(c.in), c.ref)
+		if err == nil || err.Error() != c.err {
+			t.Errorf("%s: error %v, want %q", c.name, err, c.err)
+		}
+		if name != "" || rows != nil {
+			t.Errorf("%s: returned %q and %v with the error, want nothing", c.name, name, rows)
+		}
+	}
+	// The same pair in two sections is how a baseline grows a release at a time.
+	const two = "[a x]\nknob 1 2 0 0 0 0\n[b y]\nknob 5 6 0 0 0 0\n"
+	if _, r, err := ParseBaseline(strings.NewReader(two), "a"); err != nil || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+		t.Errorf("section a of two: %v %v", r, err)
 	}
 }
 

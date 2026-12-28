@@ -110,11 +110,14 @@ func ParseBaseline(r io.Reader, ref string) (string, map[string]Row, error) {
 }
 
 // baselineFile is what ParseBaseline has read so far: the sections by name, in
-// the order the file has them, and the one the next pair rows go into.
+// the order the file has them, and the one the next pair rows go into (cur, its
+// name and the line each of its pairs was written on).
 type baselineFile struct {
 	sections map[string]map[string]Row
 	order    []string
 	cur      map[string]Row
+	curName  string
+	curLines map[string]int
 }
 
 // header starts the section a "[name commit]" line (line n) names; the name is
@@ -124,7 +127,7 @@ func (b *baselineFile) header(line string, n int) error {
 	if len(f) == 0 {
 		return fmt.Errorf("line %d: empty section name", n)
 	}
-	b.cur = map[string]Row{}
+	b.cur, b.curName, b.curLines = map[string]Row{}, f[0], map[string]int{}
 	b.sections[f[0]] = b.cur
 	b.order = append(b.order, f[0])
 	return nil
@@ -132,7 +135,7 @@ func (b *baselineFile) header(line string, n int) error {
 
 // row adds the pair a "pair flashVia flashDirect ramVia ramDirect allocsVia
 // allocsDirect" line (line n) gives to the current section; a pair written
-// twice keeps the later row.
+// twice in a section is an error naming both lines.
 func (b *baselineFile) row(line string, n int) error {
 	f := strings.Fields(line)
 	if len(f) != 7 || b.cur == nil {
@@ -146,6 +149,10 @@ func (b *baselineFile) row(line string, n int) error {
 		}
 		v[i] = x
 	}
+	if first, ok := b.curLines[f[0]]; ok {
+		return fmt.Errorf("line %d: pair %q is already in section %s (line %d)", n, f[0], b.curName, first)
+	}
+	b.curLines[f[0]] = n
 	b.cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5]}
 	return nil
 }
