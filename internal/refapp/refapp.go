@@ -86,6 +86,20 @@ func (o observer) OnNavigatorEvent(ui.NavigatorEvent) { *o.n++ }
 // New builds the app and draws a frame of every page: everything that
 // allocates (construction, first draws, lazily built pages) happens here.
 func New() *App {
+	a := newModel()
+	a.buildUI()
+	for i := range a.navs { // build every page and draw it once: first draws size their buffers
+		a.Show(i)
+		a.Frame()
+	}
+	a.Show(0)
+	a.Frame()
+	return a
+}
+
+// newModel is the app with the models and buffers the widgets show, and the
+// animation running.
+func newModel() *App {
 	a := &App{
 		FB:      fb.NewRGB565Band(W, H, BandH, make([]uint16, W*BandH), nil),
 		level:   40,
@@ -106,7 +120,12 @@ func New() *App {
 	a.curveTo[0] = 100
 	a.anim.Start(a.curveFrom[:], a.curveTo[:], 0)
 	a.lines = [3]string{"multiline", "label of", "three lines"}
+	return a
+}
 
+// buildUI makes the pages, the root column, the overlay, the context and the
+// dialog. The pages themselves are built on their first Show.
+func (a *App) buildUI() {
 	specs := []container.PageSpec{
 		{Name: "Widgets", Build: a.pageWidgets},
 		{Name: "Controls", Build: a.pageControls},
@@ -122,13 +141,6 @@ func New() *App {
 	a.overlay = container.NewOverlay(a.root)
 	a.ctx = ui.NewContext(a.FB, W, H, 0, 0)
 	a.dialog = widget.NewDialog(theme, "Reset?", []string{"All values return."}, []string{"Yes", "No"}, func(int) {}, func() {})
-	for i := range specs { // build every page and draw it once: first draws size their buffers
-		a.Show(i)
-		a.Frame()
-	}
-	a.Show(0)
-	a.Frame()
-	return a
 }
 
 func (a *App) newPage(l layout.Strategy, children ...ui.Widget) *container.Base[ui.Widget] {
@@ -274,14 +286,30 @@ func (a *App) done() {
 // allocation (of the caller, not of the library).
 func (a *App) Round() {
 	a.stepN = 0
-	// Widgets: focus moves over static widgets
+	a.roundWidgets()
+	a.roundControls()
+	a.roundList()
+	a.roundOverlays()
+	// Back through the page history
+	a.pages.Back()
+	a.done()
+	a.pages.Back()
+	a.done()
+}
+
+// roundWidgets is the Widgets page: focus moves over static widgets.
+func (a *App) roundWidgets() {
 	a.Show(0)
 	a.done()
 	a.navs[0].Next()
 	a.done()
 	a.navs[0].Prev()
 	a.done()
-	// Controls: toggle, edit the int, float and choice labels, the gauges, the widget choice
+}
+
+// roundControls is the Controls page: toggle, edit the int, float and choice
+// labels, the gauges, the widget choice.
+func (a *App) roundControls() {
 	a.Show(1)
 	a.done()
 	n := a.navs[1]
@@ -309,7 +337,11 @@ func (a *App) Round() {
 	n.Current().Interact(ui.ESC)
 	n.Back()
 	a.done()
-	// List: into the list, scroll down and back, out; log lines
+}
+
+// roundList is the List page: into the list, scroll down and back, out; log
+// lines.
+func (a *App) roundList() {
 	a.Show(2)
 	a.done()
 	l := a.navs[2]
@@ -333,7 +365,10 @@ func (a *App) Round() {
 	a.log.Interact(ui.UP)
 	a.log.Interact(ui.DOWN)
 	a.done()
-	// Overlays: the dropdown's list and a dialog
+}
+
+// roundOverlays is the Overlays page: the dropdown's list and a dialog.
+func (a *App) roundOverlays() {
 	a.Show(3)
 	a.done()
 	a.dropdown.Interact(ui.ENTER)
@@ -347,10 +382,5 @@ func (a *App) Round() {
 	a.overlay.Interact(ui.RIGHT)
 	a.done()
 	a.overlay.Interact(ui.ENTER)
-	a.done()
-	// Back through the page history
-	a.pages.Back()
-	a.done()
-	a.pages.Back()
 	a.done()
 }
