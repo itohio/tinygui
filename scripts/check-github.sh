@@ -18,6 +18,7 @@
 # The detached worktree is removed when the script ends (KEEP=1 keeps it and the temporary module).
 # Fetches: the Go module proxy (proxy.golang.org) and, for modules it does not serve, their GitHub repositories, read-only; the tinygui commit
 # itself is fetched by `go get` (that download is the check). Nothing else is fetched, pushed or installed.
+# TEST_WRAP: an optional command prefix for the `go test` run, such as a job scheduler (empty by default; split into words).
 set -uo pipefail
 
 repo=github.com/itohio/tinygui
@@ -130,7 +131,8 @@ if git -C "$here" worktree add --detach "$wt" "$rev" >"$work/log.worktree" 2>&1;
 	echo "     tree at $(git -C "$wt" rev-parse HEAD)"
 	export GOWORK=off GOFLAGS=-mod=readonly GOPROXY="$proxy" GOMODCACHE="$work/modcache" GOPATH="$work/gopath"
 	tree() ( cd "$wt" && "$@" )
-	run test tree go test ./...
+	# shellcheck disable=SC2086
+	run test tree ${TEST_WRAP:-} go test ./...
 	run vet tree go vet ./...
 	for row in "${BOARDS[@]}"; do
 		IFS='|' read -r name pkg target flags <<<"$row"

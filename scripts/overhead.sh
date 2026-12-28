@@ -7,6 +7,7 @@
 # 2. host go test -bench, 5 runs each: the fastest ns/op (the least disturbed run) and allocs/op of each pair's Via and Direct;
 # 3. tinygo build -size short for an RP2040 board (TARGET, default waveshare-rp2040-zero) of one program per variant under
 #    internal/overhead/size, minus the floor (size/base: a frame, a checksum, a println).
+# TEST_WRAP: an optional command prefix for the `go test` runs, such as a job scheduler (empty by default; split into words).
 # Run it from anywhere inside a tinygui checkout. Offline: it fetches nothing (GOPROXY=off GOTOOLCHAIN=local). Sizes are exact and repeat;
 # ns/op depends on the machine, so compare a run with an earlier run on the same machine. Cycles on the chip are examples/overheadchip,
 # built here but flashed only in a board slot.
@@ -20,10 +21,12 @@ export GOWORK=off GOFLAGS=-mod=readonly GOPROXY=off GOTOOLCHAIN=local
 pairs=(fill knob page banded theme button radio label bar hold tabs chart canvas fit scaledfont row shift gauge nav list input edit icon)
 
 echo "== pairs draw the same bytes" >&2
-go test -count=1 ./internal/overhead/... >&2
+# shellcheck disable=SC2086
+${TEST_WRAP:-} go test -count=1 ./internal/overhead/... >&2
 
 echo "== host benchmarks" >&2
-bench=$(go test -run '^$' -bench BenchmarkPairs -benchtime=200ms -count=5 ./internal/overhead/pairs)
+# shellcheck disable=SC2086
+bench=$(${TEST_WRAP:-} go test -run '^$' -bench BenchmarkPairs -benchtime=200ms -count=5 ./internal/overhead/pairs)
 echo "$bench" >&2
 
 size_of() { # prints "flash ram" of one size program
