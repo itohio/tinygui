@@ -1935,9 +1935,112 @@ func (r *RGB565Pair) Frame() []byte {
 	return r.bytes
 }
 
+// ---------------------------------------------------------------- scope
+
+// The frame of the scope pair: four widgets of the scope family on a 96 by 48
+// RGB565 frame.
+const (
+	sceneW, sceneH = 96, 48
+	sceneSamples   = 60
+	sceneCols      = 40
+)
+
+// sceneTheme gives every colour the four widgets read its own value.
+func sceneTheme() *ui.Theme {
+	return &ui.Theme{BG: color.RGBA{0x08, 0x0c, 0x12, 255}, FG: color.RGBA{0xe8, 0xe8, 0xe0, 255}, Dim: color.RGBA{0x2a, 0x30, 0x3c, 255},
+		Border: color.RGBA{0x46, 0x4e, 0x62, 255}, Ok: color.RGBA{0x3c, 0xc8, 0x78, 255}, Warn: color.RGBA{0xe6, 0xb4, 0x32, 255},
+		Bad: color.RGBA{0xe0, 0x46, 0x3c, 255}, Accent: color.RGBA{0x50, 0x96, 0xf0, 255}}
+}
+
+// ScopePair is a widget.Scope, a widget.StatBand with a tolerance zone, a
+// widget.Ring and two widget.Separators drawn on an RGB565 frame against the
+// same pixels replayed from a table of rectangles (scope_table.go), which
+// links none of the four widgets. The table is what the widgets draw, in order;
+// TestPairsDrawTheSameBytes fails when a widget draws something else, so a
+// change in what one of them draws means regenerating the table (the header of
+// scope_table.go says how).
+type ScopePair struct {
+	m     *fb.RGB565
+	pix   []uint16
+	bytes []byte
+
+	scope *widget.Scope
+	band  *widget.StatBand
+	ring  *widget.Ring[int]
+	hsep  *widget.Separator
+	vsep  *widget.Separator
+	ctx   [5]ui.ContextImpl
+	level int
+}
+
+// newScopeFrame makes the frame both versions draw into.
+func newScopeFrame() *ScopePair {
+	pix := make([]uint16, sceneW*sceneH)
+	return &ScopePair{pix: pix, bytes: make([]byte, 2*len(pix)), m: fb.NewRGB565(sceneW, sceneH, pix, nil)}
+}
+
+// NewScopeDirect builds what Direct needs: the frame, and no widget (a
+// constructor that made the widgets would link their code into the direct
+// size program too).
+func NewScopeDirect() *ScopePair { return newScopeFrame() }
+
+// NewScopePair builds the ScopePair pair: the frame and the four widgets at
+// their places. Everything the two versions draw with is allocated here; Via
+// and Direct then allocate nothing.
+func NewScopePair() *ScopePair {
+	p := newScopeFrame()
+	th := sceneTheme()
+	p.scope = widget.NewScope(40, 20, th)
+	p.scope.Lo, p.scope.Hi, p.scope.DivX, p.scope.DivY = 0, 255, 4, 4
+	p.scope.Samples = make([]uint16, sceneSamples)
+	for i := range p.scope.Samples {
+		p.scope.Samples[i] = uint16((i*37 + i*i) % 256)
+	}
+	p.scope.Trigger, p.scope.TrigAt = 128, 30
+	p.band = widget.NewStatBand(40, 16, 8, th, widget.WithBandZone(2))
+	for i := range sceneCols {
+		p.band.Push(float32(i%9-4)*0.8, 0.5+float32(i%5)*0.3, uint8(i/14))
+	}
+	p.level = 70
+	p.ring = widget.NewRing(24, 24, &p.level, 0, 100, th, widget.WithThickness(4), widget.WithCap(widget.RingCapRound))
+	p.hsep = widget.NewSeparator(90, 3, th.Border)
+	p.vsep = widget.NewSeparator(3, 20, th.Border)
+	for i, at := range [5][2]int16{{2, 2}, {2, 24}, {46, 2}, {2, 42}, {74, 2}} {
+		p.ctx[i] = ui.NewContext(p.m, sceneW, sceneH, at[0], at[1])
+	}
+	return p
+}
+
+// Via clears the frame and draws the four widgets.
+func (p *ScopePair) Via() {
+	p.m.FillScreen(color.RGBA{})
+	p.scope.Draw(&p.ctx[0])
+	p.band.Draw(&p.ctx[1])
+	p.ring.Draw(&p.ctx[2])
+	p.hsep.Draw(&p.ctx[3])
+	p.vsep.Draw(&p.ctx[4])
+}
+
+// Direct clears the frame and replays the rectangles.
+func (p *ScopePair) Direct() {
+	p.m.FillScreen(color.RGBA{})
+	for _, r := range scopeRects {
+		_ = p.m.FillRectangle(int16(r.x), int16(r.y), int16(r.w), int16(r.h), color.RGBA{r.r, r.g, r.b, 255})
+	}
+}
+
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
+func (p *ScopePair) Frame() []byte {
+	for i, v := range p.pix {
+		p.bytes[2*i], p.bytes[2*i+1] = byte(v>>8), byte(v)
+	}
+	return p.bytes
+}
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1963,6 +2066,7 @@ func All() []Pair {
 		{"edit", "widget.InteractiveGauge, InteractiveLabel and InteractiveMultiGauge running select, 2 UP, ENTER, select, UP, ESC, UP vs three hand-written pending/commit/revert editors", ed.Via, ed.Direct, ed.Frame},
 		{"icon", "two widget.Icons and a widget.InteractiveIcon (two 8 by 8 PNGs; drawn, pressed UP, drawn again) vs the same images decoded at setup and blitted by hand", ic.Via, ic.Direct, ic.Frame},
 		{"rgb565", "widget.Canvas painting a fill of the screen, three rectangles (one wider than the widget) and 24 pixels into an fb.RGB565 vs the same pixels written into a plain []uint16 by hand", rg.Via, rg.Direct, rg.Frame},
+		{"scope", "widget.Scope, widget.StatBand (with a zone), widget.Ring and two widget.Separators on an RGB565 frame vs the same pixels replayed from a table of rectangles with no widget", sp.Via, sp.Direct, sp.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
