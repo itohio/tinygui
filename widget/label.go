@@ -93,8 +93,11 @@ func (l *Label) SetColor(color color.RGBA) {
 }
 
 // SetText makes the label show text, replacing any provider. It does not
-// allocate: the label keeps the string itself. A text longer than 65,535 bytes
-// is cut to that.
+// allocate: the label keeps the string itself, as a pointer and a 16-bit
+// length, which is why the length is limited. A text longer than 65,535 bytes
+// is cut to its first 65,535 bytes, silently (no error, no panic). The cut
+// counts bytes, not characters: when it falls inside a multi-byte UTF-8
+// character, Text ends with that character's first bytes.
 func (l *Label) SetText(text string) {
 	if len(text) > math.MaxUint16 {
 		text = text[:math.MaxUint16]
