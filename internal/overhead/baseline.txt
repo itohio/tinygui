@@ -57,8 +57,10 @@ input 1072 1040 0 0 0 0
 # tabs: Pages tab strip, 26bfe07 (+16 B on via), and Home.OnHome and Pages.Touch, 8a70f00 (+48 B on via, +32 B on direct): feature costs; the pair's cost is +1344 B against +1312 B.
 # banded: 832 B on via from 44672 B, and 0 B RAM from 1336 B: the library shrank at 918dd49 (setup-only sites marked, one panic allocates nothing), so the harness's banded program no longer links the full frame. A recorded improvement, not a new cost.
 fill 544 480 0 0 0 0
-knob 7232 6896 0 0 0 0
-page 18880 15824 3800 3800 0 0
+# knob: measurement re-recorded, a decrease, TG-BASELINE-RERECORD-1229 (Leader's ruling of 2026-12-29, msg 01MB0HF6WR (b)): via 7232 to 7024 B (direct 6896 B unchanged); the pair's cost 336 to 128 B. Measured at main 048476ee with the MUTANTS, VGAUGE and BITMAP patches staged (the existing pairs measure the same without them), each program built twice with the same numbers. No code change in this commit and the commit that shrank it is not identified: a measurement, not a feature.
+knob 7024 6896 0 0 0 0
+# page: measurement re-recorded, a decrease, TG-BASELINE-RERECORD-1229 (Leader's ruling of 2026-12-29, msg 01MB0HF6WR (b)): via 18880 to 18480 B (-400), direct 15824 to 15632 B (-192); the pair's cost 3056 to 2848 B. Measured at main 048476ee with the MUTANTS, VGAUGE and BITMAP patches staged (the existing pairs measure the same without them), each program built twice with the same numbers. No code change in this commit and the commit that shrank it is not identified: a measurement, not a feature.
+page 18480 15632 3800 3800 0 0
 banded 832 608 0 0 0 0
 theme 2000 1024 0 0 0 0
 button 7136 6256 2712 2712 0 0
@@ -66,11 +68,13 @@ radio 7504 6048 2736 2736 0 0
 label 6744 6888 2792 2792 0 0
 bar 7120 6640 2712 2712 0 0
 hold -4252 -4412 -60 -60 0 0
-tabs 11848 10504 2792 2792 0 0
+# tabs: measurement re-recorded, a decrease, TG-BASELINE-RERECORD-1229 (Leader's ruling of 2026-12-29, msg 01MB0HF6WR (b)): via 11848 to 11784 B (-64), direct 10504 to 10456 B (-48); the pair's cost 1344 to 1328 B. Measured at main 048476ee with the MUTANTS, VGAUGE and BITMAP patches staged (the existing pairs measure the same without them), each program built twice with the same numbers. No code change in this commit and the commit that shrank it is not identified: a measurement, not a feature.
+tabs 11784 10456 2792 2792 0 0
 # chart: direct side changed, TG-PAIR-CHARTTWIN-1228 (Leader's ruling of 2026-12-28, 01MAYTQTYZ (a)): the twin drew its two y labels with ui.DrawText while widget.Chart draws them with ui.DrawTextBytes, so growing DrawText moved only the twin (via 0, direct +128, the cost fell 128) and a regression read as a saving. The twin now calls ui.DrawTextBytes on two package-level byte slices: same pixels (frame hash c378e67d360b before and after), direct 14368 to 14632 B flash and 2712 to 2720 B RAM, via unchanged; the cost 1104 to 840 B flash and 0 to -8 B RAM. Now growing DrawText moves neither side and growing DrawTextBytes moves both by the same.
 # chart: direct side changed again, TG-PAIR-CHART-TEXTWIDTH-1229 (a finding on TG-PAIR-CHARTTWIN-1228): the twin measured its label margin with ui.TextWidth on two strings while widget.Chart uses ui.TextWidthBytes, so the direct side linked a function the via side does not and growing TextWidth moved only direct. The twin now calls ui.TextWidthBytes on the two byte slices it already draws with: same pixels, direct 14632 to 14392 B flash (-240), RAM unchanged, via unchanged; the cost 840 to 1080 B flash (+240: direct no longer links TextWidth). Growing TextWidth now moves neither side, growing TextWidthBytes moves both by the same.
 chart 15472 14392 2712 2720 0 0
-canvas 8384 7520 0 0 0 0
+# canvas: measurement re-recorded, a decrease, TG-BASELINE-RERECORD-1229 (Leader's ruling of 2026-12-29, msg 01MB0HF6WR (b)): via 8384 to 8192 B (-192), direct 7520 to 7376 B (-144); the pair's cost 864 to 816 B. Measured at main 048476ee with the MUTANTS, VGAUGE and BITMAP patches staged (the existing pairs measure the same without them), each program built twice with the same numbers. No code change in this commit and the commit that shrank it is not identified: a measurement, not a feature.
+canvas 8192 7376 0 0 0 0
 # fit: lowered, TG-FINDINGS-F07B-LAND-1225: Label.SetText keeps its string (no closure), -16 B on this pair (2368 to 2352 B; the line was already 16 B above the pair measured at c808fae, so it drops 32 B). Recorded at the code as it is.
 fit 36892 34540 8840 8840 0 0
 scaledfont 7056 5056 2712 2712 0 0
@@ -78,7 +82,8 @@ row 35500 33724 8840 8840 0 0
 shift 8976 6704 2712 2712 0 0
 gauge 2928 2640 0 0 0 0
 nav 27844 26772 2912 2912 0 0
-list 17992 16616 4120 4120 0 0
+# list: measurement re-recorded, a decrease, TG-BASELINE-RERECORD-1229 (Leader's ruling of 2026-12-29, msg 01MB0HF6WR (b)): via 17992 to 17960 B (-32), direct 16616 to 16584 B (-32); the pair's cost 1376 B unchanged. Measured at main 048476ee with the MUTANTS, VGAUGE and BITMAP patches staged (the existing pairs measure the same without them), each program built twice with the same numbers. No code change in this commit and the commit that shrank it is not identified: a measurement, not a feature.
+list 17960 16584 4120 4120 0 0
 input 1072 1040 0 0 0 0
 # edit: new pair, TG-EDIT-GHOST-1 (Leader's order of 2026-12-24 covers this line): InteractiveGauge, InteractiveLabel and InteractiveMultiGauge driven through an edit, recorded at 0114e5b9 (it was 15344 and 11248 at b56aaa7c: both programs are 16 B smaller at the new base), before the fix for the edit that stayed open after ESC.
 edit 15328 11232 5840 5840 0 0
