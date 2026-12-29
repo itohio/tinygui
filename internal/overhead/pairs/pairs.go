@@ -630,6 +630,14 @@ func (c *Chart) Via() {
 	c.c.Draw(&c.ctx)
 }
 
+// chartHi and chartLo are the two y labels as bytes: widget.Chart draws its labels
+// with ui.DrawTextBytes, so the twin must call the same text function, or a change
+// in DrawText would move only the twin and a regression would read as a saving.
+var (
+	chartHi = []byte("100")
+	chartLo = []byte("-100")
+)
+
 func chartRow(v int) int16 { return int16(39 - (v+100)*39/200) }
 
 // Direct draws the same lines written out.
@@ -663,8 +671,8 @@ func (c *Chart) Direct() {
 			prev = chartRow(int(c.s[si][min(i1, 100)-1]))
 		}
 	}
-	ui.DrawText(c.m, f, 4, 4+12-3, "100", fb.Lit)
-	ui.DrawText(c.m, f, 4, 4+40-2, "-100", fb.Lit)
+	ui.DrawTextBytes(c.m, f, 4, 4+12-3, chartHi, fb.Lit)
+	ui.DrawTextBytes(c.m, f, 4, 4+40-2, chartLo, fb.Lit)
 }
 
 // Frame returns the bytes the last run left in the frame, which the pair's test
