@@ -2048,7 +2048,7 @@ func (p *ScopePair) Frame() []byte {
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp, ia := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair(), NewInteract()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp, ia, vg := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair(), NewInteract(), NewVGauge()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -2076,6 +2076,7 @@ func All() []Pair {
 		{"rgb565", "widget.Canvas painting a fill of the screen, three rectangles (one wider than the widget) and 24 pixels into an fb.RGB565 vs the same pixels written into a plain []uint16 by hand", rg.Via, rg.Direct, rg.Frame},
 		{"scope", "widget.Scope, widget.StatBand (with a zone), widget.Ring and two widget.Separators on an RGB565 frame vs the same pixels replayed from a table of rectangles with no widget", sp.Via, sp.Direct, sp.Frame},
 		{"interact", "container.Pages (with tab keys), container.Base and widget.ThresholdBar handling a script of 15 keys through Pages.Interact, then drawn vs the same handling written out as one switch per level, with only the bars' Draw linked", ia.Via, ia.Direct, ia.Frame},
+		{"vgauge", "two widget.VolumeGauge[float32] (12 and 10 bars), a widget.SolidGauge[float32] and a widget.MultiGauge[float32] (a mix as shares) on an RGB565 frame vs the same pixels drawn by hand: a table of the bars' colours, the geometry and the fill as integer and float32 arithmetic, with no widget", vg.Via, vg.Direct, vg.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
