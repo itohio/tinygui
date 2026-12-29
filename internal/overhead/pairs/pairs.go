@@ -2048,7 +2048,7 @@ func (p *ScopePair) Frame() []byte {
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp, ia, vg := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair(), NewInteract(), NewVGauge()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp, ia, vg, bm := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair(), NewInteract(), NewVGauge(), NewBitmaps()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -2077,6 +2077,7 @@ func All() []Pair {
 		{"scope", "widget.Scope, widget.StatBand (with a zone), widget.Ring and two widget.Separators on an RGB565 frame vs the same pixels replayed from a table of rectangles with no widget", sp.Via, sp.Direct, sp.Frame},
 		{"interact", "container.Pages (with tab keys), container.Base and widget.ThresholdBar handling a script of 15 keys through Pages.Interact, then drawn vs the same handling written out as one switch per level, with only the bars' Draw linked", ia.Via, ia.Direct, ia.Frame},
 		{"vgauge", "two widget.VolumeGauge[float32] (12 and 10 bars), a widget.SolidGauge[float32] and a widget.MultiGauge[float32] (a mix as shares) on an RGB565 frame vs the same pixels drawn by hand: a table of the bars' colours, the geometry and the fill as integer and float32 arithmetic, with no widget", vg.Via, vg.Direct, vg.Frame},
+		{"bitmap", "two widget.CellGrids (10 by 6 cells: round dots on a 5 px pitch and square 2 px tiles), a widget.Bitmap16 and a widget.Bitmap8 on an RGB565 frame vs the same pixels drawn by hand through the frame's own calls: a rectangle per dot and one bitmap call per image, with no widget", bm.Via, bm.Direct, bm.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }
