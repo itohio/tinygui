@@ -1830,9 +1830,114 @@ func (ic *Icons) Frame() []byte {
 	return ic.bytes
 }
 
+// ---------------------------------------------------------------- rgb565
+
+// RGB565 frame and widget of the rgb565 pair: a 48 by 32 frame, with a 40 by 28
+// widget at (4, 2).
+const (
+	rgbW, rgbH   = 48, 32
+	rgbX, rgbY   = 4, 2
+	rgbBW, rgbBH = 40, 28
+)
+
+// The colours of the pair: low bits set in every channel, so that a conversion
+// to RGB565 that keeps the wrong bits shows in the frame.
+var (
+	rgbBG    = color.RGBA{0x07, 0x0b, 0x0f, 255}
+	rgbPanel = color.RGBA{0x12, 0x35, 0x5b, 255}
+	rgbBar   = color.RGBA{0xe7, 0x4d, 0x23, 255}
+	rgbWide  = color.RGBA{0x2d, 0xc6, 0x47, 255}
+	rgbDot   = color.RGBA{0xf3, 0xe9, 0x5d, 255}
+)
+
+// RGB565Pair is a widget.Canvas painting into an fb.RGB565 (a screen fill, three
+// rectangles, one of them wider than the widget, and a run of pixels) against the
+// same pixels written into a plain []uint16 with no fb call: the colours are
+// converted once at setup by a copy of the conversion, and the rectangles and
+// pixels are written by hand, clipped to the widget as the canvas clips them.
+// The frame is the slice both versions write, so the pair's test compares them.
+type RGB565Pair struct {
+	m     *fb.RGB565
+	pix   []uint16
+	bytes []byte
+	w     *widget.Canvas
+	ctx   ui.ContextImpl
+	c     [5]uint16 // the direct version's colours, converted at setup
+}
+
+// NewRGB565Direct builds what Direct needs and nothing of fb: the frame's slice,
+// its bytes and the converted colours. The direct size program calls it, so that
+// it links no fb.RGB565 code (a constructor that made the widget would link
+// RGB565's methods into both programs and the pair would not see them change).
+func NewRGB565Direct() *RGB565Pair {
+	pix := make([]uint16, rgbW*rgbH)
+	r := &RGB565Pair{pix: pix, bytes: make([]byte, 2*len(pix))}
+	for i, c := range [5]color.RGBA{rgbBG, rgbPanel, rgbBar, rgbWide, rgbDot} {
+		r.c[i] = uint16(c.R&0xF8)<<8 | uint16(c.G&0xFC)<<3 | uint16(c.B)>>3
+	}
+	return r
+}
+
+// NewRGB565Pair builds the RGB565Pair pair: NewRGB565Direct and then the
+// fb.RGB565 over the same slice, the widget and its context. Everything the two
+// versions draw with is allocated here; Via and Direct then allocate nothing.
+func NewRGB565Pair() *RGB565Pair {
+	r := NewRGB565Direct()
+	r.m = fb.NewRGB565(rgbW, rgbH, r.pix, nil)
+	r.w = widget.NewCanvas(rgbBW, rgbBH, func(p fb.Canvas) {
+		p.Fill(0, 0, rgbBW, rgbBH, rgbPanel)
+		p.Fill(3, 3, 34, 6, rgbBar)
+		p.Fill(30, 12, 20, 8, rgbWide) // 10 columns past the widget's right edge
+		for i := range 24 {
+			p.SetPixel(int16(2+i), int16(10+i*3/4), rgbDot)
+		}
+	})
+	r.ctx = ui.NewContext(r.m, rgbW, rgbH, rgbX, rgbY)
+	return r
+}
+
+// Via fills the frame and draws the widget.Canvas into the fb.RGB565.
+func (r *RGB565Pair) Via() {
+	r.m.FillScreen(rgbBG)
+	r.w.Draw(&r.ctx)
+}
+
+// Direct writes the same pixels into the slice by hand.
+func (r *RGB565Pair) Direct() {
+	for i := range r.pix {
+		r.pix[i] = r.c[0]
+	}
+	r.fill(0, 0, rgbBW, rgbBH, r.c[1])
+	r.fill(3, 3, 34, 6, r.c[2])
+	r.fill(30, 12, 20, 8, r.c[3])
+	for i := range 24 {
+		x, y := 2+i, 10+i*3/4
+		r.pix[(rgbY+y)*rgbW+rgbX+x] = r.c[4]
+	}
+}
+
+// fill writes a w by h rectangle at (x, y) of the widget, clipped to the widget.
+func (r *RGB565Pair) fill(x, y, w, h int, v uint16) {
+	for j := y; j < min(y+h, rgbBH); j++ {
+		row := r.pix[(rgbY+j)*rgbW+rgbX:]
+		for i := x; i < min(x+w, rgbBW); i++ {
+			row[i] = v
+		}
+	}
+}
+
+// Frame returns the bytes the last run left in the frame, which the pair's test
+// compares between Via and Direct and Sum folds into one number.
+func (r *RGB565Pair) Frame() []byte {
+	for i, p := range r.pix {
+		r.bytes[2*i], r.bytes[2*i+1] = byte(p>>8), byte(p)
+	}
+	return r.bytes
+}
+
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -1857,6 +1962,7 @@ func All() []Pair {
 		{"input", "input.Encoder and input.Map turning 25 encoder readings (5 detents, a bounce and a missed edge) and 4 gestures into commands vs the same decoding with a transition table and the mapping as a switch", ip.Via, ip.Direct, ip.Frame},
 		{"edit", "widget.InteractiveGauge, InteractiveLabel and InteractiveMultiGauge running select, 2 UP, ENTER, select, UP, ESC, UP vs three hand-written pending/commit/revert editors", ed.Via, ed.Direct, ed.Frame},
 		{"icon", "two widget.Icons and a widget.InteractiveIcon (two 8 by 8 PNGs; drawn, pressed UP, drawn again) vs the same images decoded at setup and blitted by hand", ic.Via, ic.Direct, ic.Frame},
+		{"rgb565", "widget.Canvas painting a fill of the screen, three rectangles (one wider than the widget) and 24 pixels into an fb.RGB565 vs the same pixels written into a plain []uint16 by hand", rg.Via, rg.Direct, rg.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

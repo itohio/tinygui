@@ -26,6 +26,40 @@ func TestPairsDrawTheSameBytes(t *testing.T) {
 	}
 }
 
+// The rgb565 pair is only a guard of fb.RGB565 if Via draws through it and Direct
+// does not touch it: pointing the fb.RGB565 at another buffer shows which version
+// writes where.
+// lit counts the pixels of p that are not 0.
+func lit(p []uint16) (n int) {
+	for _, v := range p {
+		if v != 0 {
+			n++
+		}
+	}
+	return n
+}
+
+func TestRGB565PairViaDrawsThroughFbAndDirectDoesNot(t *testing.T) {
+	r := NewRGB565Pair()
+	other := make([]uint16, len(r.pix))
+	r.m.Pix = other
+	r.Via()
+	if lit(other) == 0 {
+		t.Error("Via did not write through the fb.RGB565")
+	}
+	if lit(r.pix) != 0 {
+		t.Error("Via wrote to the slice without the fb.RGB565")
+	}
+	clear(other)
+	r.Direct()
+	if lit(r.pix) == 0 {
+		t.Error("Direct did not write its slice")
+	}
+	if lit(other) != 0 {
+		t.Error("Direct called the fb.RGB565")
+	}
+}
+
 func TestPairsAllocateNothing(t *testing.T) {
 	for _, p := range All() {
 		if n := testing.AllocsPerRun(20, p.Via); n != 0 {
