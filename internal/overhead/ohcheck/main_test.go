@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -258,6 +259,35 @@ func TestCompareNotesViaFlashGrowthThatTheCostDoesNotShow(t *testing.T) {
 	cost := rows(t, strings.Replace(base, "bar 7120 6640", "bar 7200 6640", 1))
 	if fails, notes := Compare(rows(t, base), cost); len(fails) != 1 || len(notes) != 0 {
 		t.Fatalf("fails %v notes %v, want one failure and no note", fails, notes)
+	}
+}
+
+// A pair the baseline has no line for is held to no RAM figure: its RAM cost has
+// nothing to grow from, so a new pair with a RAM cost over the limit is a note,
+// not a failure (only a flash cost and allocations are checked for it).
+func TestCompareChecksNoRAMCostForAPairWithoutABaselineLine(t *testing.T) {
+	cur := rows(t, base+"row 100 90 140 0 0 0\n") // RAM cost +140, over the 32 B limit
+	fails, notes := Compare(rows(t, base), cur)
+	if len(fails) != 0 || len(notes) != 1 || !strings.Contains(notes[0], "row") {
+		t.Fatalf("fails %v notes %v, want no failure and one note naming row", fails, notes)
+	}
+}
+
+// The failures and the notes come in the order of the pair names, whatever the
+// order the maps hold them in, so two runs of the check print the same lines.
+func TestCompareListsFailuresAndNotesInPairNameOrder(t *testing.T) {
+	var inBase, inRun strings.Builder
+	inBase.WriteString("[v1 aaaaaaa]\n")
+	for i := 12; i >= 1; i-- {
+		fmt.Fprintf(&inBase, "b%02d 100 90 0 0 0 0\n", i) // in the baseline, not in the run: a failure each
+		fmt.Fprintf(&inRun, "a%02d 100 90 0 0 0 0\n", i)  // in the run, not in the baseline: a note each
+	}
+	fails, notes := Compare(rows(t, inBase.String()), rows(t, "[v1 aaaaaaa]\n"+inRun.String()))
+	if len(fails) != 12 || len(notes) != 12 {
+		t.Fatalf("%d failures and %d notes, want 12 of each", len(fails), len(notes))
+	}
+	if !sort.StringsAreSorted(fails) || !sort.StringsAreSorted(notes) {
+		t.Fatalf("not in pair-name order:\nfails %v\nnotes %v", fails, notes)
 	}
 }
 
