@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"tinygo.org/x/drivers"
+
 	ui "github.com/itohio/tinygui"
 )
 
@@ -47,6 +49,16 @@ func (s *Scope) Draw(ctx ui.Context) {
 	w, h := int16(s.Width), int16(s.Height)
 	th := s.th
 	ui.FillRect(d, x0, y0, w, h, th.BG)
+	s.drawGrid(d, th, x0, y0, w, h)
+	n := len(s.Samples)
+	if n > 0 {
+		s.drawTrace(d, th, x0, y0, w, n)
+	}
+	s.drawTicks(d, th, x0, y0, w, h, n)
+}
+
+// drawGrid draws the DivX×DivY grid, its centre lines in the border colour.
+func (s *Scope) drawGrid(d drivers.Displayer, th *ui.Theme, x0, y0, w, h int16) {
 	for i := 1; i < s.DivX; i++ {
 		c := th.Dim
 		if 2*i == s.DivX {
@@ -61,23 +73,30 @@ func (s *Scope) Draw(ctx ui.Context) {
 		}
 		ui.FillRect(d, x0, y0+int16(int(h)*i/s.DivY), w, 1, c)
 	}
-	n := len(s.Samples)
-	if n > 0 {
-		prev := s.y(int(s.Samples[0]))
-		for x := range int(w) {
-			i0 := x * n / int(w)
-			i1 := max(i0+1, (x+1)*n/int(w))
-			top, bot := prev, prev // join the previous column's last sample
-			for _, v := range s.Samples[i0:min(i1, n)] {
-				r := s.y(int(v))
-				top, bot = min(top, r), max(bot, r)
-			}
-			ui.FillRect(d, x0+int16(x), y0+top, 1, bot-top+1, th.Ok)
-			prev = s.y(int(s.Samples[min(i1, n)-1]))
+}
+
+// drawTrace draws the n samples, one column at a time: each column spans the
+// min…max of its samples, joined to the column before.
+func (s *Scope) drawTrace(d drivers.Displayer, th *ui.Theme, x0, y0, w int16, n int) {
+	prev := s.y(int(s.Samples[0]))
+	for x := range int(w) {
+		i0 := x * n / int(w)
+		i1 := max(i0+1, (x+1)*n/int(w))
+		top, bot := prev, prev // join the previous column's last sample
+		for _, v := range s.Samples[i0:min(i1, n)] {
+			r := s.y(int(v))
+			top, bot = min(top, r), max(bot, r)
 		}
+		ui.FillRect(d, x0+int16(x), y0+top, 1, bot-top+1, th.Ok)
+		prev = s.y(int(s.Samples[min(i1, n)-1]))
 	}
-	// the ticks are 3 px wide across their position, kept inside the widget
-	// at the edges (a level at Hi or Lo, a trigger point at either end)
+}
+
+// drawTicks draws the trigger level tick on the left edge and, with samples,
+// the trigger point tick on the top edge. The ticks are 3 px wide across
+// their position, kept inside the widget at the edges (a level at Hi or Lo,
+// a trigger point at either end).
+func (s *Scope) drawTicks(d drivers.Displayer, th *ui.Theme, x0, y0, w, h int16, n int) {
 	if s.Trigger >= 0 {
 		ui.FillRect(d, x0, y0+min(max(s.y(s.Trigger)-1, 0), h-3), 5, 3, th.Accent)
 	}
