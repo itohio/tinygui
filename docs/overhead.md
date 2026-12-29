@@ -58,6 +58,8 @@ A pair whose via flash grew by more than 32 B while its flash cost did not (the 
 
 **When it runs:** at every release point, before a tag. It builds a TinyGo program per variant and takes a few minutes, so it is not part of the LAND minimal gate (unit tests of the touched packages). The comparison itself is tested without TinyGo: `go test ./internal/overhead/ohcheck`; `RESULTS=docs/overhead-results.md scripts/overhead-check.sh` compares an existing table.
 
+**The tufty image line:** `internal/overhead/tufty-image.txt` holds one line, the flash and RAM of tufty's whole firmware image, and `scripts/tufty-size.sh <tufty-worktree>` builds the image against this tree and fails when either is more than 32 B over it, which covers the widgets no pair measures; the line is re-recorded only on Leader's word, at a tufty pin move.
+
 ## Results per release
 
 One frozen table per release, to compare sizes byte for byte: [v0.1.0](overhead-results-v0.1.0.md) (13 pairs, from the baseline's v0.1.0 section) and [v0.2.0](overhead-results-v0.2.0.md) (17 pairs, from the size-gate run before the tag). A new `docs/overhead-results-<tag>.md` is written at each tag, from that tag's size-gate run (`scripts/overhead-check.sh` runs the harness; its table is the one to keep). [`overhead-results.md`](overhead-results.md) is the file `scripts/overhead.sh` writes by default, so it is the latest run and is overwritten by the next one.

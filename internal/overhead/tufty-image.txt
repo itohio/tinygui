@@ -1,0 +1,6 @@
+# tinygui overhead: the size of tufty's whole firmware image, for scripts/tufty-size.sh.
+# One line: `tufty <flash> <ram>`, bytes as `tinygo build -target=tufty2040 -stack-size=6KB -size short` prints them, with no buildID flag.
+# The script fails when flash or RAM is more than 32 B over the line and says "re-record" when either is more than 32 B under it.
+# Recorded on tufty 36c93394 (tinytufty2040 branch tg-bump-1228, unpushed until the owner's boot check), against tinygui 048476ee plus the
+# LAND8 gate patches (they change no library code), TinyGo 0.43.0, go1.27.2, darwin/arm64. Re-recording it needs Leader's word, on a tufty pin move.
+tufty 406832 35212
