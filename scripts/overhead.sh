@@ -52,8 +52,9 @@ read -r base_flash base_ram < <(size_of base)
 		what=$(go run ./internal/overhead/whatis "$p")
 		tv=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/via" '$1 ~ "^"n"(-[0-9]+)?$" && (m == "" || $3 < m) {m = $3} END {print m}')
 		td=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/direct" '$1 ~ "^"n"(-[0-9]+)?$" && (m == "" || $3 < m) {m = $3} END {print m}')
-		av=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/via" '$1 ~ "^"n"(-[0-9]+)?$" {print $7; exit}')
-		ad=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/direct" '$1 ~ "^"n"(-[0-9]+)?$" {print $7; exit}')
+		# awk reads all of $bench (no `exit`): under pipefail an early exit leaves echo writing into a closed pipe, which dies with SIGPIPE (141)
+		av=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/via" '$1 ~ "^"n"(-[0-9]+)?$" && !s {print $7; s = 1}')
+		ad=$(echo "$bench" | awk -v n="BenchmarkPairs/$p/direct" '$1 ~ "^"n"(-[0-9]+)?$" && !s {print $7; s = 1}')
 		dt=$(awk -v a="$tv" -v b="$td" 'BEGIN {printf "%+.1f%%", (a-b)*100/b}')
 		printf '| %s | %s | %d | %d | %+d | %d | %d | %s | %s | %s | %s/%s |\n' "$p" "$what" \
 			$((fv - base_flash)) $((fd - base_flash)) $((fv - fd)) $((rv - base_ram)) $((rd - base_ram)) "$tv" "$td" "$dt" "$av" "$ad"
