@@ -2048,7 +2048,7 @@ func (p *ScopePair) Frame() []byte {
 
 // All returns every pair, freshly allocated.
 func All() []Pair {
-	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair()
+	f, k, p, b, th, bt, rd, lb, br, ho, tb, ch, cv, ft, st, rw, sh, ga, nv, ls, ip, ed, ic, rg, sp, ia := NewFill(), NewKnob(), NewPage(), NewBanded(), NewThemed(), NewButtons(), NewRadio(), NewLabel(), NewBar(), NewHold(), NewTabs(), NewChart(), NewCanvasPair(), NewFit(), NewScaledText(), NewRow(), NewShifted(), NewGauge(), NewNav(), NewList(), NewInput(), NewEdit(), NewIcons(), NewRGB565Pair(), NewScopePair(), NewInteract()
 	return []Pair{
 		{"fill", "fb.Canvas interface call vs *fb.Mono call", f.Via, f.Direct, f.Frame},
 		{"knob", "draw.Knob on fb.Canvas vs the same drawing on *fb.Mono", k.Via, k.Direct, k.Frame},
@@ -2075,6 +2075,7 @@ func All() []Pair {
 		{"icon", "two widget.Icons and a widget.InteractiveIcon (two 8 by 8 PNGs; drawn, pressed UP, drawn again) vs the same images decoded at setup and blitted by hand", ic.Via, ic.Direct, ic.Frame},
 		{"rgb565", "widget.Canvas painting a fill of the screen, three rectangles (one wider than the widget) and 24 pixels into an fb.RGB565 vs the same pixels written into a plain []uint16 by hand", rg.Via, rg.Direct, rg.Frame},
 		{"scope", "widget.Scope, widget.StatBand (with a zone), widget.Ring and two widget.Separators on an RGB565 frame vs the same pixels replayed from a table of rectangles with no widget", sp.Via, sp.Direct, sp.Frame},
+		{"interact", "container.Pages (with tab keys), container.Base and widget.ThresholdBar handling a script of 15 keys through Pages.Interact, then drawn vs the same handling written out as one switch per level, with only the bars' Draw linked", ia.Via, ia.Direct, ia.Frame},
 		{"theme", "colours from ui.Theme.Colors(state) vs the same colours as constants (24 cells)", th.Via, th.Direct, th.Frame},
 	}
 }

@@ -299,3 +299,92 @@ func TestScopePairTableGenerate(t *testing.T) {
 	}
 	t.Logf("%d rectangles", len(rec.rects))
 }
+
+// The interact pair's hand-written handling follows Pages, Base and ThresholdBar key by
+// key, past the script's end too: after every prefix of the script both are in the
+// same state (the page shown, each page's focused bar and whether its page has the
+// focus, the marks, the selected bars, the bar on its high mark) and draw the same frame.
+func TestInteractDirectFollowsThePagesKeyByKey(t *testing.T) {
+	for k := 0; k <= len(interactKeys); k++ {
+		via, direct := NewInteract(), NewInteract()
+		for _, key := range interactKeys[:k] {
+			via.pressVia(key)
+			direct.pressDirect(key)
+		}
+		if v, d := interactState(via, false), interactState(direct, true); v != d {
+			t.Fatalf("after %d keys: pages %+v, direct %+v", k, v, d)
+		}
+		// The direct version draws the real bars, whose high-mark flag only
+		// ThresholdBar.Interact sets, so it cannot draw a selected bar on its high
+		// mark: those prefixes (the script never ends on one) are compared by state only.
+		if st := interactState(via, false); anySelectedHigh(st) {
+			continue
+		}
+		via.m.Clear(fb.Dark)
+		via.pages.Draw(&via.ctx)
+		direct.m.Clear(fb.Dark)
+		direct.drawDirect()
+		if !bytes.Equal(via.Frame(), direct.Frame()) {
+			t.Fatalf("after %d keys the frames differ (state %+v)", k, interactState(via, false))
+		}
+	}
+}
+
+func anySelectedHigh(s interactSnapshot) bool {
+	for i := range s.selected {
+		if s.selected[i] && s.highMarks[i] {
+			return true
+		}
+	}
+	return false
+}
+
+// interactSnapshot is what a run of the interact pair leaves.
+type interactSnapshot struct {
+	page      int
+	focus     [2]int
+	active    [2]bool
+	marks     [4][2]int16
+	selected  [4]bool
+	highMarks [4]bool
+}
+
+// interactState reads the state out of the widgets (direct false) or out of the
+// hand-written version's own fields (direct true).
+func interactState(n *Interact, direct bool) (s interactSnapshot) {
+	s.marks = n.marks
+	for i, b := range n.bars {
+		s.selected[i] = b.Selected()
+	}
+	if direct {
+		s.page, s.focus, s.active, s.highMarks = n.cur, n.idx, n.act, n.high
+		return s
+	}
+	s.page = int(n.pages.Index())
+	for p, b := range n.page {
+		s.focus[p], s.active[p] = b.Index(), b.Active()
+	}
+	for i, b := range n.bars {
+		s.highMarks[i] = b.EditingHigh()
+	}
+	return s
+}
+
+// The script ends on page 1 with its first bar selected on its low mark and the
+// first page's bar edited, and a run leaves nothing behind: a second run draws the
+// same frame and ends in the same state.
+func TestInteractScriptEndsWhereItShouldAndRepeats(t *testing.T) {
+	n := NewInteract()
+	n.Via()
+	first, state := append([]byte(nil), n.Frame()...), interactState(n, false)
+	if state.page != 1 || state.focus != [2]int{0, 0} || state.selected != [4]bool{false, false, true, false} {
+		t.Fatalf("the script should end on page 1 with its first bar selected, got %+v", state)
+	}
+	if state.marks[0] != [2]int16{30, 65} || state.marks[2] != [2]int16{15, 90} {
+		t.Fatalf("the edited marks are wrong: %v", state.marks)
+	}
+	n.Via()
+	if !bytes.Equal(first, n.Frame()) || interactState(n, false) != state {
+		t.Fatal("a second run ends elsewhere: the reset left state behind")
+	}
+}
