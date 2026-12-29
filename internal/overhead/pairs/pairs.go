@@ -644,7 +644,7 @@ func chartRow(v int) int16 { return int16(39 - (v+100)*39/200) }
 func (c *Chart) Direct() {
 	c.m.Clear(fb.Dark)
 	f := ui.DefaultFont
-	m := max(ui.TextWidth(f, "-100"), ui.TextWidth(f, "100")) + 2 // the label margin
+	m := max(ui.TextWidthBytes(f, chartLo), ui.TextWidthBytes(f, chartHi)) + 2 // the label margin, measured as widget.Chart does
 	x0, pw := 4+m, 100-m
 	ui.FillRect(c.m, 4, 4, 100, 40, fb.Dark)
 	for i := int16(1); i < 4; i++ {
