@@ -5,6 +5,8 @@
 # Made by running scripts/overhead.sh in a clean worktree of each commit (go1.27.2, TinyGo 0.43.0, darwin/arm64).
 # The check compares a run with the LAST section; the earlier one is history (scripts/overhead-check.sh v0.1.0).
 # When a pair is added or gets cheaper, change its line in the same commit as the change.
+# A pair in the run with no line in the last section fails the check. A pair taken out of the harness on purpose has its line
+# replaced by "pair retired" (two words): it is then not wanted in the run, and fails if it is still there.
 
 [v0.1.0 ba6e2c670189a9893fb9daa9ee0790f10f48f4e1]
 fill 544 480 0 0 0 0

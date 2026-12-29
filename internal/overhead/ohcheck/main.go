@@ -8,9 +8,13 @@
 // It fails, naming the pair, when:
 //   - a pair's flash cost (via minus direct) grew by more than 32 B over the baseline's;
 //   - a pair allocates (allocs per run above 0, via or direct);
-//   - a pair in the baseline is not in the run.
+//   - a pair in the baseline is not in the run;
+//   - a pair is in the run and has no line in the baseline's last section (the
+//     default; against an older -ref it is a note, the section is history);
+//   - a pair the last section marks "pair retired" is still in the run.
 //
-// A pair that is in the run and not in the baseline is reported and passes.
+// A pair is taken out of the harness on purpose by changing its baseline line to
+// "pair retired", not by deleting the line.
 package main
 
 import (
@@ -35,6 +39,9 @@ type Row struct {
 	FlashVia, FlashDirect   int
 	RAMVia, RAMDirect       int
 	AllocsVia, AllocsDirect int
+	// Retired marks a baseline row that says "pair retired": the pair was
+	// taken out of the harness on purpose.
+	Retired bool
 }
 
 // Cost is what the abstraction adds in flash: via minus direct.
@@ -67,7 +74,7 @@ func ParseResults(r io.Reader) (map[string]Row, error) {
 		if !ok || e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil || e6 != nil {
 			continue // the header and the rule
 		}
-		out[c[1]] = Row{fv, fd, rv, rd, a1, a2}
+		out[c[1]] = Row{fv, fd, rv, rd, a1, a2, false}
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("no pair rows in the results")
@@ -144,6 +151,14 @@ func (b *baselineFile) header(line string, n int) error {
 // twice in a section is an error naming both lines.
 func (b *baselineFile) row(line string, n int) error {
 	f := strings.Fields(line)
+	if len(f) == 2 && f[1] == "retired" && b.cur != nil {
+		if first, ok := b.curLines[f[0]]; ok {
+			return fmt.Errorf("line %d: pair %q is already in section %s (line %d)", n, f[0], b.curName, first)
+		}
+		b.curLines[f[0]] = n
+		b.cur[f[0]] = Row{Retired: true}
+		return nil
+	}
 	if len(f) != 7 || b.cur == nil {
 		return fmt.Errorf("line %d: want a section, then 'pair flashVia flashDirect ramVia ramDirect allocsVia allocsDirect'", n)
 	}
@@ -159,13 +174,27 @@ func (b *baselineFile) row(line string, n int) error {
 		return fmt.Errorf("line %d: pair %q is already in section %s (line %d)", n, f[0], b.curName, first)
 	}
 	b.curLines[f[0]] = n
-	b.cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5]}
+	b.cur[f[0]] = Row{v[0], v[1], v[2], v[3], v[4], v[5], false}
 	return nil
 }
 
-// Compare checks a run against a baseline and returns the failures and the
-// notes (pairs the baseline does not have), each naming the pair.
+// Compare checks a run against any section of the baseline and returns the
+// failures and the notes (pairs the section does not have), each naming the
+// pair. An older section is history and lacks the pairs added since, so a pair
+// it does not have is a note.
 func Compare(baseline, run map[string]Row) (fails, notes []string) {
+	return compare(baseline, run, false)
+}
+
+// CompareLast checks a run against the last section, the one the pairs of today
+// are held to: a pair in the run that the section has no line for fails, so a
+// pair's guard cannot be dropped by deleting its line, and a new pair comes with
+// its line.
+func CompareLast(baseline, run map[string]Row) (fails, notes []string) {
+	return compare(baseline, run, true)
+}
+
+func compare(baseline, run map[string]Row, last bool) (fails, notes []string) {
 	names := make([]string, 0, len(run)+len(baseline))
 	seen := map[string]bool{}
 	for n := range baseline {
@@ -181,8 +210,16 @@ func Compare(baseline, run map[string]Row) (fails, notes []string) {
 		b, inBase := baseline[n]
 		r, inRun := run[n]
 		switch {
+		case inBase && b.Retired && inRun:
+			fails = append(fails, fmt.Sprintf("%s: the baseline says the pair is retired and it is in the run: remove it from the harness, or give it a line again", n))
+			continue
+		case inBase && b.Retired:
+			continue
 		case !inRun:
 			fails = append(fails, fmt.Sprintf("%s: the pair is in the baseline and not in the run", n))
+			continue
+		case !inBase && last:
+			fails = append(fails, fmt.Sprintf("%s: the pair is in the run and not in the baseline's last section: add its line there in the same change (a pair taken out of the harness on purpose gets the line '%s retired')", n, n))
 			continue
 		case !inBase:
 			notes = append(notes, fmt.Sprintf("%s: new pair (not in the baseline), flash cost %+d B", n, r.Cost()))
@@ -228,7 +265,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "ohcheck:", err)
 		os.Exit(2)
 	}
-	fails, notes := Compare(base, run)
+	compareRun := Compare
+	if *ref == "" {
+		compareRun = CompareLast
+	}
+	fails, notes := compareRun(base, run)
 	for _, n := range notes {
 		fmt.Println("note:", n)
 	}

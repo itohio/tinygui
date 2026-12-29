@@ -2,9 +2,14 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/itohio/tinygui/internal/overhead/pairs"
 )
 
 const base = `# a test baseline
@@ -127,11 +132,11 @@ func TestParseBaselineErrorsNameTheLineAndSayWhatIsWrong(t *testing.T) {
 func TestParseBaselineTakesTheSection(t *testing.T) {
 	const in = "# head\n[a x]\nknob 1 2 0 0 0 0\n\n[b y z]\nknob 5 6 0 0 0 0\nbar 9 10 3 4 0 0\n"
 	name, r, err := ParseBaseline(strings.NewReader(in), "")
-	if err != nil || name != "b" || len(r) != 2 || r["knob"] != (Row{5, 6, 0, 0, 0, 0}) || r["bar"] != (Row{9, 10, 3, 4, 0, 0}) {
+	if err != nil || name != "b" || len(r) != 2 || r["knob"] != (Row{5, 6, 0, 0, 0, 0, false}) || r["bar"] != (Row{9, 10, 3, 4, 0, 0, false}) {
 		t.Fatalf("last section: %q %v %v", name, r, err)
 	}
 	name, r, err = ParseBaseline(strings.NewReader(in), "a")
-	if err != nil || name != "a" || len(r) != 1 || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+	if err != nil || name != "a" || len(r) != 1 || r["knob"] != (Row{1, 2, 0, 0, 0, 0, false}) {
 		t.Fatalf("section a: %q %v %v", name, r, err)
 	}
 }
@@ -161,7 +166,7 @@ func TestParseBaselineRefusesAPairWrittenTwiceInASection(t *testing.T) {
 	}
 	// The same pair in two sections is how a baseline grows a release at a time.
 	const two = "[a x]\nknob 1 2 0 0 0 0\n[b y]\nknob 5 6 0 0 0 0\n"
-	if _, r, err := ParseBaseline(strings.NewReader(two), "a"); err != nil || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+	if _, r, err := ParseBaseline(strings.NewReader(two), "a"); err != nil || r["knob"] != (Row{1, 2, 0, 0, 0, 0, false}) {
 		t.Errorf("section a of two: %v %v", r, err)
 	}
 }
@@ -195,7 +200,7 @@ func TestParseBaselineRefusesASectionWrittenTwice(t *testing.T) {
 func TestParseBaselineReturnsWhatItReadWithAScannerError(t *testing.T) {
 	in := "[a x]\nknob 1 2 0 0 0 0\n" + strings.Repeat("x", 70000)
 	name, r, err := ParseBaseline(strings.NewReader(in), "")
-	if err != bufio.ErrTooLong || name != "a" || r["knob"] != (Row{1, 2, 0, 0, 0, 0}) {
+	if err != bufio.ErrTooLong || name != "a" || r["knob"] != (Row{1, 2, 0, 0, 0, 0, false}) {
 		t.Fatalf("%q %v %v, want a, the knob row and bufio.ErrTooLong", name, r, err)
 	}
 }
@@ -253,5 +258,137 @@ func TestCompareNotesViaFlashGrowthThatTheCostDoesNotShow(t *testing.T) {
 	cost := rows(t, strings.Replace(base, "bar 7120 6640", "bar 7200 6640", 1))
 	if fails, notes := Compare(rows(t, base), cost); len(fails) != 1 || len(notes) != 0 {
 		t.Fatalf("fails %v notes %v, want one failure and no note", fails, notes)
+	}
+}
+
+// TestHelperProcess runs main with the arguments after "--": the tests below run
+// the check as a user does, with the exit code and the output it gives.
+func TestHelperProcess(t *testing.T) {
+	if os.Getenv("OHCHECK_HELPER") != "1" {
+		t.Skip("helper of the tests that run the check")
+	}
+	args := os.Args
+	for i, a := range args {
+		if a == "--" {
+			os.Args = append([]string{"ohcheck"}, args[i+1:]...)
+			break
+		}
+	}
+	main()
+}
+
+// runCheck runs ohcheck on a baseline and a results table (given as text) and
+// returns its exit code and output.
+func runCheck(t *testing.T, baseline, results string, extra ...string) (int, string) {
+	t.Helper()
+	dir := t.TempDir()
+	b, r := filepath.Join(dir, "baseline.txt"), filepath.Join(dir, "results.md")
+	if err := os.WriteFile(b, []byte(baseline), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(r, []byte(results), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args := append([]string{"-test.run=^TestHelperProcess$", "--", "-baseline", b, "-results", r}, extra...)
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Env = append(os.Environ(), "OHCHECK_HELPER=1")
+	out, err := cmd.CombinedOutput()
+	code := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		code = ee.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	return code, string(out)
+}
+
+// tableOf is the results table of a run that costs what the baseline's rows say.
+func tableOf(rows map[string]Row) string {
+	var b strings.Builder
+	b.WriteString("| pair | what | via flash | direct flash | cost | via ram | direct ram | via ns | direct ns | ns | allocs |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n")
+	for n, r := range rows {
+		if r.Retired {
+			continue
+		}
+		fmt.Fprintf(&b, "| %s | x | %d | %d | %+d | %d | %d | 1 | 1 | +0.0%% | %d/%d |\n", n, r.FlashVia, r.FlashDirect, r.Cost(), r.RAMVia, r.RAMDirect, r.AllocsVia, r.AllocsDirect)
+	}
+	return b.String()
+}
+
+// Deleting a pair's line from the baseline must not let the pair pass: the check
+// exits 1 and names it. A pair is added with its baseline line in the same
+// change, and retired with a line that says so.
+func TestCheckFailsWhenAMeasuredPairHasNoBaselineLine(t *testing.T) {
+	committed, err := os.ReadFile("../baseline.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := ParseBaseline(strings.NewReader(string(committed)), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := tableOf(rows)
+	if code, out := runCheck(t, string(committed), table); code != 0 {
+		t.Fatalf("the committed baseline against a run that costs what it says: exit %d\n%s", code, out)
+	}
+	for name := range rows {
+		var kept []string
+		for _, l := range strings.Split(string(committed), "\n") {
+			if !strings.HasPrefix(l, name+" ") {
+				kept = append(kept, l)
+			}
+		}
+		code, out := runCheck(t, strings.Join(kept, "\n"), table)
+		if code != 1 || !strings.Contains(out, "FAIL: "+name+":") {
+			t.Errorf("%s: its line removed from the last section, exit %d, output:\n%s", name, code, out)
+		}
+	}
+}
+
+// An older section is history: a pair it never had is a note, as before.
+func TestCheckKeepsANewPairANoteAgainstAnOlderSection(t *testing.T) {
+	in := "[v1 a]\nknob 7232 6896 0 0 0 0\n[v2 b]\nknob 7232 6896 0 0 0 0\nbar 7120 6640 2712 2712 0 0\n"
+	run := tableOf(rows(t, in))
+	if code, out := runCheck(t, in, run, "-ref", "v1"); code != 0 || !strings.Contains(out, "note: bar: new pair") {
+		t.Fatalf("against v1: exit %d\n%s", code, out)
+	}
+	if code, out := runCheck(t, in, run); code != 0 {
+		t.Fatalf("against the last section, which has both: exit %d\n%s", code, out)
+	}
+}
+
+// A pair is retired on purpose by a line "pair retired" in the last section: it
+// is then not wanted in the run, and still in the run it fails.
+func TestCheckRetiresAPairByAnExplicitLine(t *testing.T) {
+	const live = "[v2 b]\nknob 7232 6896 0 0 0 0\nbar 7120 6640 2712 2712 0 0\n"
+	const retired = "[v2 b]\nknob 7232 6896 0 0 0 0\nbar retired\n"
+	gone := tableOf(rows(t, "[v2 b]\nknob 7232 6896 0 0 0 0\n"))
+	if code, out := runCheck(t, live, gone); code != 1 || !strings.Contains(out, "FAIL: bar:") {
+		t.Fatalf("a pair gone with no retired line: exit %d\n%s", code, out)
+	}
+	if code, out := runCheck(t, retired, gone); code != 0 {
+		t.Fatalf("a retired pair gone from the run: exit %d\n%s", code, out)
+	}
+	if code, out := runCheck(t, retired, tableOf(rows(t, live))); code != 1 || !strings.Contains(out, "FAIL: bar:") {
+		t.Fatalf("a retired pair still in the run: exit %d\n%s", code, out)
+	}
+}
+
+// Every pair of the harness has a baseline row in the last section, without
+// running TinyGo: a pair added to pairs.All without its line fails here.
+func TestEveryHarnessPairHasABaselineRow(t *testing.T) {
+	f, err := os.Open("../baseline.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	name, r, err := ParseBaseline(f, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pairs.All() {
+		if row, ok := r[p.Name]; !ok || row.Retired {
+			t.Errorf("pair %s has no live row in the baseline section %s", p.Name, name)
+		}
 	}
 }

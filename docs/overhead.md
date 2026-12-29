@@ -47,9 +47,11 @@ It needs `go` and `tinygo` and fetches nothing. Sizes come from `tinygo build -s
 - a pair's flash cost (via minus direct) grew by more than 32 B over the baseline's;
 - a pair's RAM cost (static RAM via minus direct) grew by more than 32 B over the baseline's;
 - a pair allocates (allocs per run above 0);
-- a pair that is in the baseline is gone.
+- a pair that is in the baseline is gone;
+- a pair is in the run and the last section has no line for it (against an older section, which is history, it is a note);
+- a pair the last section marks `retired` is still in the run.
 
-A pair whose via flash grew by more than 32 B while its flash cost did not (the direct program grew with it) is listed in a note and passes. A pair that is new is listed and passes; add its numbers to the baseline when it lands. A cost that fell is not a failure; lower the baseline's number in the same change so the gain is kept.
+A pair whose via flash grew by more than 32 B while its flash cost did not (the direct program grew with it) is listed in a note and passes. A new pair lands with its line in the same change. A pair is taken out of the harness on purpose by changing its baseline line to `pair retired`, not by deleting it. A cost that fell is not a failure; lower the baseline's number in the same change so the gain is kept.
 
 **When it runs:** at every release point, before a tag. It builds a TinyGo program per variant and takes a few minutes, so it is not part of the LAND minimal gate (unit tests of the touched packages). The comparison itself is tested without TinyGo: `go test ./internal/overhead/ohcheck`; `RESULTS=docs/overhead-results.md scripts/overhead-check.sh` compares an existing table.
 
