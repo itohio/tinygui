@@ -194,7 +194,9 @@ func CompareLast(baseline, run map[string]Row) (fails, notes []string) {
 	return compare(baseline, run, true)
 }
 
-func compare(baseline, run map[string]Row, last bool) (fails, notes []string) {
+// pairNames is every pair the baseline or the run has, sorted: the order the
+// failures and notes come in.
+func pairNames(baseline, run map[string]Row) []string {
 	names := make([]string, 0, len(run)+len(baseline))
 	seen := map[string]bool{}
 	for n := range baseline {
@@ -206,36 +208,95 @@ func compare(baseline, run map[string]Row, last bool) (fails, notes []string) {
 		}
 	}
 	sort.Strings(names)
-	for _, n := range names {
-		b, inBase := baseline[n]
-		r, inRun := run[n]
-		switch {
-		case inBase && b.Retired && inRun:
-			fails = append(fails, fmt.Sprintf("%s: the baseline says the pair is retired and it is in the run: remove it from the harness, or give it a line again", n))
-			continue
-		case inBase && b.Retired:
-			continue
-		case !inRun:
-			fails = append(fails, fmt.Sprintf("%s: the pair is in the baseline and not in the run", n))
-			continue
-		case !inBase && last:
-			fails = append(fails, fmt.Sprintf("%s: the pair is in the run and not in the baseline's last section: add its line there in the same change (a pair taken out of the harness on purpose gets the line '%s retired')", n, n))
-			continue
-		case !inBase:
-			notes = append(notes, fmt.Sprintf("%s: new pair (not in the baseline), flash cost %+d B", n, r.Cost()))
-		case r.Cost()-b.Cost() > MaxGrowth:
-			fails = append(fails, fmt.Sprintf("%s: flash cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.Cost(), b.Cost(), r.Cost()-b.Cost(), MaxGrowth))
-		case r.FlashVia-b.FlashVia > MaxGrowth:
-			notes = append(notes, fmt.Sprintf("%s: via flash grew by %d B (%d to %d) while the cost did not: the direct side grew too", n, r.FlashVia-b.FlashVia, b.FlashVia, r.FlashVia))
-		}
-		if inBase && r.RAMCost()-b.RAMCost() > MaxGrowth {
-			fails = append(fails, fmt.Sprintf("%s: RAM cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.RAMCost(), b.RAMCost(), r.RAMCost()-b.RAMCost(), MaxGrowth))
-		}
-		if r.AllocsVia > 0 || r.AllocsDirect > 0 {
-			fails = append(fails, fmt.Sprintf("%s: allocates %d/%d per run (via/direct), must be 0/0", n, r.AllocsVia, r.AllocsDirect))
-		}
+	return names
+}
+
+// presence judges a pair that is retired, missing from the run or missing from
+// the last section; done says it is settled and no cost check follows.
+func presence(n string, b Row, inBase, inRun, last bool) (fails []string, done bool) {
+	switch {
+	case inBase && b.Retired && inRun:
+		return []string{fmt.Sprintf("%s: the baseline says the pair is retired and it is in the run: remove it from the harness, or give it a line again", n)}, true
+	case inBase && b.Retired:
+		return nil, true
+	case !inRun:
+		return []string{fmt.Sprintf("%s: the pair is in the baseline and not in the run", n)}, true
+	case !inBase && last:
+		return []string{fmt.Sprintf("%s: the pair is in the run and not in the baseline's last section: add its line there in the same change (a pair taken out of the harness on purpose gets the line '%s retired')", n, n)}, true
+	}
+	return nil, false
+}
+
+// costs holds a pair that is in the run to its baseline line: the flash cost,
+// the RAM cost (only when it has a line) and the allocations.
+func costs(n string, b Row, inBase bool, r Row) (fails, notes []string) {
+	switch {
+	case !inBase:
+		notes = append(notes, fmt.Sprintf("%s: new pair (not in the baseline), flash cost %+d B", n, r.Cost()))
+	case r.Cost()-b.Cost() > MaxGrowth:
+		fails = append(fails, fmt.Sprintf("%s: flash cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.Cost(), b.Cost(), r.Cost()-b.Cost(), MaxGrowth))
+	case r.FlashVia-b.FlashVia > MaxGrowth:
+		notes = append(notes, fmt.Sprintf("%s: via flash grew by %d B (%d to %d) while the cost did not: the direct side grew too", n, r.FlashVia-b.FlashVia, b.FlashVia, r.FlashVia))
+	}
+	if inBase && r.RAMCost()-b.RAMCost() > MaxGrowth {
+		fails = append(fails, fmt.Sprintf("%s: RAM cost %+d B, baseline %+d B: grew by %d B (limit %d)", n, r.RAMCost(), b.RAMCost(), r.RAMCost()-b.RAMCost(), MaxGrowth))
+	}
+	if r.AllocsVia > 0 || r.AllocsDirect > 0 {
+		fails = append(fails, fmt.Sprintf("%s: allocates %d/%d per run (via/direct), must be 0/0", n, r.AllocsVia, r.AllocsDirect))
 	}
 	return fails, notes
+}
+
+func compare(baseline, run map[string]Row, last bool) (fails, notes []string) {
+	for _, n := range pairNames(baseline, run) {
+		b, inBase := baseline[n]
+		r, inRun := run[n]
+		f, done := presence(n, b, inBase, inRun, last)
+		fails = append(fails, f...)
+		if done {
+			continue
+		}
+		f, nt := costs(n, b, inBase, r)
+		fails, notes = append(fails, f...), append(notes, nt...)
+	}
+	return fails, notes
+}
+
+// load reads the baseline's section ref (the last when ref is empty) and the
+// results table.
+func load(basePath, resPath, ref string) (name string, base, run map[string]Row, err error) {
+	bf, err := os.Open(basePath)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	defer bf.Close()
+	if name, base, err = ParseBaseline(bf, ref); err != nil {
+		return "", nil, nil, err
+	}
+	rf, err := os.Open(resPath)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	defer rf.Close()
+	run, err = ParseResults(rf)
+	return name, base, run, err
+}
+
+// report prints the notes and the failures and returns the exit status: 1 when
+// there is a failure, 0 otherwise.
+func report(name string, pairs int, fails, notes []string) int {
+	for _, n := range notes {
+		fmt.Println("note:", n)
+	}
+	for _, f := range fails {
+		fmt.Println("FAIL:", f)
+	}
+	if len(fails) > 0 {
+		fmt.Printf("ohcheck: %d pair(s) over the baseline %s\n", len(fails), name)
+		return 1
+	}
+	fmt.Printf("ohcheck: ok, %d pairs within %d B of the baseline %s, no allocations\n", pairs, MaxGrowth, name)
+	return 0
 }
 
 func main() {
@@ -243,24 +304,7 @@ func main() {
 	resPath := flag.String("results", "docs/overhead-results.md", "the table scripts/overhead.sh wrote")
 	ref := flag.String("ref", "", "baseline section to compare with (default: the last)")
 	flag.Parse()
-	bf, err := os.Open(*basePath)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "ohcheck:", err)
-		os.Exit(2)
-	}
-	defer bf.Close()
-	name, base, err := ParseBaseline(bf, *ref)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "ohcheck:", err)
-		os.Exit(2)
-	}
-	rf, err := os.Open(*resPath)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "ohcheck:", err)
-		os.Exit(2)
-	}
-	defer rf.Close()
-	run, err := ParseResults(rf)
+	name, base, run, err := load(*basePath, *resPath, *ref)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ohcheck:", err)
 		os.Exit(2)
@@ -270,15 +314,5 @@ func main() {
 		compareRun = CompareLast
 	}
 	fails, notes := compareRun(base, run)
-	for _, n := range notes {
-		fmt.Println("note:", n)
-	}
-	for _, f := range fails {
-		fmt.Println("FAIL:", f)
-	}
-	if len(fails) > 0 {
-		fmt.Printf("ohcheck: %d pair(s) over the baseline %s\n", len(fails), name)
-		os.Exit(1)
-	}
-	fmt.Printf("ohcheck: ok, %d pairs within %d B of the baseline %s, no allocations\n", len(run), MaxGrowth, name)
+	os.Exit(report(name, len(run), fails, notes))
 }
